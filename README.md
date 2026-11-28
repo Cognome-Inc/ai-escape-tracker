@@ -89,10 +89,35 @@ The check does four things:
 | `src/pages/` | The site pages and the `incidents.json` export. |
 | `tests/fixtures/invalid-incident.md` | A deliberately bad incident file for the validation test. The site never publishes it. |
 | `scripts/` | The validation scripts that CI runs. |
-| `.github/` | Issue templates, the pull request template, code owners and the CI workflow. |
+| `.github/` | Issue templates, the pull request template, code owners and the CI and deploy workflows. |
+| `staticwebapp.config.json` | Azure Static Web Apps settings: redirects, the 404 page and security headers. |
 
 ## Tech
 
 - [Astro](https://astro.build/) with static output only.
 - Every page is plain HTML and CSS. The site ships no JavaScript.
-- Azure Static Web Apps will host the site.
+- Azure Static Web Apps hosts the site.
+
+## Hosting and deployment
+
+Azure Static Web Apps hosts the site on the Free plan.
+
+| Item | Value |
+|---|---|
+| Azure resource group | `ai-escape-tracker`, East US 2 |
+| Static Web App | `ai-escape-tracker` |
+| Azure address | https://red-cliff-058bdac0f.8.azurestaticapps.net/ai-escape-tracker/ |
+| Public address | https://www.cognome.com/ai-escape-tracker/ |
+
+How deployment works:
+
+1. A push to `main` starts `.github/workflows/deploy.yml`.
+2. The workflow runs `npm run validate`.
+3. If the check passes, the workflow uploads `dist/` to Azure.
+4. If the check fails, nothing is deployed.
+
+The build writes the site to `dist/ai-escape-tracker/`. Azure serves it under `/ai-escape-tracker/`, the same path as on www.cognome.com. A proxy on www.cognome.com can pass the path through unchanged. The Azure root `/` redirects to `/ai-escape-tracker/`.
+
+The workflow reads the deployment token from the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Do not put the token in any file.
+
+Pull requests run `.github/workflows/validate.yml`. That workflow checks the change but does not deploy it.

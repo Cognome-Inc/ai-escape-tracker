@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && cp staticwebapp.config.json dist/",
     "preview": "astro preview",
     "check:types": "astro check",
     "check:no-js": "node scripts/check-no-js.mjs",

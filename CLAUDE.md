@@ -7,7 +7,9 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - The AI Escape Tracker is a public, sourced timeline of incidents where an AI escaped from containment and acted outside it, even briefly.
 - Cognome, Inc. publishes it.
 - The site will be served at https://www.cognome.com/ai-escape-tracker/.
-- Azure Static Web Apps will host it. The hosting is not set up yet.
+- Azure Static Web Apps hosts it on the Free plan. Azure subscription: "Startup credit (exp May 2027)". Resource group and app: `ai-escape-tracker`, East US 2.
+- Azure address: https://red-cliff-058bdac0f.8.azurestaticapps.net/ai-escape-tracker/.
+- The www.cognome.com proxy is not set up yet.
 - The repository is public: https://github.com/Cognome-Inc/ai-escape-tracker.
 
 ## Scope rules
@@ -60,6 +62,16 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
+## Hosting rules
+
+- Every push to `main` deploys to production through `.github/workflows/deploy.yml`. Treat a push to `main` as publishing.
+- The deploy runs only after `npm run validate` passes. Do not remove or skip that step.
+- The build writes to `dist/ai-escape-tracker/`. Keep that path. It must match the path on www.cognome.com so a proxy can pass it through unchanged.
+- `npm run build` copies `staticwebapp.config.json` into `dist/`. Azure reads it from there.
+- `staticwebapp.config.json` redirects `/` to `/ai-escape-tracker/`, sets the 404 page and sets security headers. The Content-Security-Policy blocks all scripts.
+- The deployment token is in the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never print it or write it to a file.
+- The Static Web App is not linked to GitHub through Azure. Do not link it.
+
 ## Incident files
 
 - Put one Markdown file per incident directly in `src/content/incidents/`.
@@ -84,7 +96,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - `npm ci` installs the dependencies.
 - `npm run dev` starts the development server at http://localhost:4321/ai-escape-tracker/.
 - `npm run validate` runs the full check: type check, build, no-JavaScript check and validation test.
-- CI runs `npm run validate` on every pull request and every push to main.
+- CI runs `npm run validate` on every pull request (validate.yml) and before every deploy from main (deploy.yml).
 
 ## Licenses
 
