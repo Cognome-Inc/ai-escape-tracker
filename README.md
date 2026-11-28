@@ -90,7 +90,7 @@ The check does four things:
 | `tests/fixtures/invalid-incident.md` | A deliberately bad incident file for the validation test. The site never publishes it. |
 | `scripts/` | The validation scripts that CI runs. |
 | `.github/` | Issue templates, the pull request template, code owners and the CI and deploy workflows. |
-| `staticwebapp.config.json` | Azure Static Web Apps settings: redirects, the 404 page and security headers. |
+| `azure/` | Files copied to the top of `dist/` for Azure: `staticwebapp.config.json` (redirects, 404 page, security headers) and a fallback `index.html` that links to `/ai-escape-tracker/`. |
 
 ## Tech
 

@@ -67,8 +67,8 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Every push to `main` deploys to production through `.github/workflows/deploy.yml`. Treat a push to `main` as publishing.
 - The deploy runs only after `npm run validate` passes. Do not remove or skip that step.
 - The build writes to `dist/ai-escape-tracker/`. Keep that path. It must match the path on www.cognome.com so a proxy can pass it through unchanged.
-- `npm run build` copies `staticwebapp.config.json` into `dist/`. Azure reads it from there.
-- `staticwebapp.config.json` redirects `/` to `/ai-escape-tracker/`, sets the 404 page and sets security headers. The Content-Security-Policy blocks all scripts.
+- `npm run build` copies `azure/staticwebapp.config.json` and `azure/index.html` into `dist/`. Azure reads the config from there. The Azure uploader needs an `index.html` at the top of `dist/`, so keep `azure/index.html`.
+- `azure/staticwebapp.config.json` redirects `/` to `/ai-escape-tracker/`, sets the 404 page and sets security headers. The Content-Security-Policy blocks all scripts.
 - The deployment token is in the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never print it or write it to a file.
 - The Static Web App is not linked to GitHub through Azure. Do not link it.
 
