@@ -9,6 +9,8 @@ body:
         Use this form to report an error or to dispute an incident.
         Include a public source for each correction.
         Do not include personal data about private individuals or any patient data.
+
+        GitHub issues are public. To contact the tracker privately, email tracker@cognome.com.
   - type: input
     id: incident_url
     attributes:
