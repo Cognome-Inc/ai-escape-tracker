@@ -33,8 +33,13 @@ if (existsSync(target)) {
 let failed = false;
 try {
   copyFileSync(fixture, target);
-  const result = spawnSync(astro, ['sync'], { cwd: root, encoding: 'utf8' });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  const result = spawnSync(astro, ['sync'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+  });
+  // CI runners force colored output. Remove ANSI codes before matching text.
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.replace(/\x1b\[[0-9;]*m/g, '');
 
   if (result.status === 0) {
     console.error('FAIL: astro sync accepted the invalid test fixture. The schema is not strict enough.');

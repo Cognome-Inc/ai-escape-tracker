@@ -19,7 +19,7 @@ contained_in: A test sandbox
 status: Confirmed
 summary: This file must fail validation.
 sources: []
-last_reviewed: 2025-06-02
+last_reviewed: "2025-06-02"
 unknown_field: This field is not in the schema.
 ---
 
