@@ -1,0 +1,99 @@
+name: Suggest an incident
+description: Suggest an incident where an AI escaped containment and acted outside it.
+title: "Incident: "
+labels: ["incident-suggestion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the suggestion. Read [METHODOLOGY.md](https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/METHODOLOGY.md) first.
+
+        - An escape counts only when the AI got out of its containment and acted outside it.
+        - An attempt that did not get out does not count.
+        - A harmful output, such as bad advice or a false statement, does not count.
+        - Do not include personal data about private individuals or any patient data.
+
+        Only James Green approves what goes live.
+  - type: input
+    id: title
+    attributes:
+      label: Short title
+      description: Use neutral words.
+      placeholder: Model reached the internet from a no-network sandbox
+    validations:
+      required: true
+  - type: input
+    id: ai_company
+    attributes:
+      label: AI company
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model or system
+    validations:
+      required: true
+  - type: input
+    id: date_occurred
+    attributes:
+      label: Date the incident occurred
+      description: Use YYYY-MM-DD, YYYY-MM or YYYY. Give only the precision the sources support.
+    validations:
+      required: true
+  - type: input
+    id: date_reported
+    attributes:
+      label: Date of the first public report
+      description: Use YYYY-MM-DD.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - testing
+        - real-world
+    validations:
+      required: true
+  - type: input
+    id: contained_in
+    attributes:
+      label: What the AI escaped from
+      description: Describe the containment boundary.
+      placeholder: An evaluation sandbox with no internet access
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: Describe how the AI got out and what it did outside. Attribute each claim to a source.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: List each public source on its own line. Give the title, URL, publisher and date. Mark primary sources.
+      placeholder: |
+        - Title, https://example.com/source, Publisher, 2025-06-01, primary
+    validations:
+      required: true
+  - type: textarea
+    id: credits
+    attributes:
+      label: Credits
+      description: Optional. Name other trackers or researchers who documented this incident.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The AI got out of its containment and acted outside it.
+          required: true
+        - label: Every claim links to a public source.
+          required: true
+        - label: This suggestion contains no personal data about private individuals and no patient data.
+          required: true

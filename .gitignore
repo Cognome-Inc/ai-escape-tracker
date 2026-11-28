@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+*.log
+.env
+.env.*
+
+# Temporary copy made by scripts/test-validation.mjs. Never commit it.
+src/content/incidents/zz-validation-test-fixture.md

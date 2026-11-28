@@ -1,0 +1,96 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import StatusBadge from '../../components/StatusBadge.astro';
+import { formatDate } from '../../lib/dates';
+import { getIncidents, REPO_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
+
+export async function getStaticPaths() {
+  const incidents = await getIncidents();
+  return incidents.map((incident) => ({ params: { id: incident.id }, props: { incident } }));
+}
+
+interface Props {
+  incident: Incident;
+}
+
+const { incident } = Astro.props;
+const d = incident.data;
+const { Content } = await render(incident);
+const base = import.meta.env.BASE_URL;
+const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact month not known)' }[
+  d.date_occurred_precision
+];
+const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${encodeURIComponent(
+  `Correction: ${d.title}`,
+)}`;
+---
+
+<Base title={d.title} description={d.summary}>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">{d.ai_company} · {formatDate(d.date_occurred)}</p>
+      <h1>{d.title}</h1>
+      <p class="lede">{d.summary}</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="panel" aria-labelledby="facts-heading">
+      <h2 id="facts-heading">Facts</h2>
+      <dl class="facts">
+        <dt>Status</dt>
+        <dd><StatusBadge status={d.status} /> <span class="meta">{STATUS_MEANING[d.status]}</span></dd>
+        <dt>Date occurred</dt>
+        <dd>{formatDate(d.date_occurred)}{precisionNote}</dd>
+        <dt>Date reported</dt>
+        <dd>{formatDate(d.date_reported)}</dd>
+        <dt>AI company</dt>
+        <dd>{d.ai_company}</dd>
+        <dt>Model</dt>
+        <dd>{d.model}</dd>
+        <dt>Environment</dt>
+        <dd>{d.environment === 'testing' ? 'Testing' : 'Real world'}</dd>
+        <dt>Escaped from</dt>
+        <dd>{d.contained_in}</dd>
+        <dt>Last reviewed</dt>
+        <dd>{formatDate(d.last_reviewed)}</dd>
+      </dl>
+    </section>
+
+    <section class="panel prose" aria-labelledby="account-heading">
+      <h2 id="account-heading">Full account</h2>
+      <Content />
+    </section>
+
+    <section class="panel" aria-labelledby="sources-heading">
+      <h2 id="sources-heading">Sources</h2>
+      <ol class="sources">
+        {d.sources.map((s) => (
+          <li>
+            <a href={s.url}>{s.title}</a>. {s.publisher}, {formatDate(s.date)}.
+            {s.primary && <span class="tag">Primary source</span>}
+          </li>
+        ))}
+      </ol>
+      {d.credits && d.credits.length > 0 && (
+        <>
+          <h3>Credits</h3>
+          <ul>
+            {d.credits.map((c) => (
+              <li>
+                {c.url ? <a href={c.url}>{c.name}</a> : c.name}
+                {c.note && <span>. {c.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+
+    <p class="notice">
+      See an error? <a href={correctionUrl}>Request a correction →</a>
+      <br /><a href={base}>← Back to the tracker</a>
+    </p>
+  </div>
+</Base>

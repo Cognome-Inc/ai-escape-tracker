@@ -1,0 +1,149 @@
+---
+import Base from '../layouts/Base.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { formatDate } from '../lib/dates';
+import {
+  buildTimeline,
+  getIncidents,
+  incidentPath,
+  REPO_URL,
+  STATUSES,
+  STATUS_MEANING,
+} from '../lib/incidents';
+
+const base = import.meta.env.BASE_URL;
+const incidents = await getIncidents();
+const timeline = buildTimeline(incidents);
+const counts = Object.fromEntries(STATUSES.map((s) => [s, incidents.filter((i) => i.data.status === s).length]));
+const companies = new Set(incidents.map((i) => i.data.ai_company)).size;
+const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
+---
+
+<Base
+  title="AI Escape Tracker"
+  description="A public, sourced timeline of incidents where an AI escaped containment and acted outside it. Published by Cognome."
+>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Published by Cognome</p>
+      <h1>AI Escape Tracker</h1>
+      <p class="lede">
+        A public, sourced timeline of incidents where an AI escaped from containment and acted outside it, even
+        briefly. Each incident sits at the date it happened, not the date it was reported.
+      </p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="panel" aria-labelledby="summary-heading">
+      <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+      <dl class="summary">
+        <div><dt>Incidents</dt><dd>{incidents.length}</dd></div>
+        <div><dt>Escaped</dt><dd>{counts.Escaped}</dd></div>
+        <div><dt>Reported</dt><dd>{counts.Reported}</dd></div>
+        <div><dt>Disputed</dt><dd>{counts.Disputed}</dd></div>
+        <div><dt>AI companies</dt><dd>{companies}</dd></div>
+        <div><dt>Last reviewed</dt><dd class="small">{lastReviewed ? formatDate(lastReviewed) : 'None yet'}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel timeline" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading">Timeline by AI company</h2>
+      <ul class="legend" aria-label="Legend">
+        {STATUSES.map((s) => (
+          <li><span class={`swatch ${s.toLowerCase()}`} aria-hidden="true"></span>{s}</li>
+        ))}
+        <li><span class="swatch bar" aria-hidden="true"></span>A bar covers the month or year when the exact day is not known</li>
+      </ul>
+
+      {timeline ? (
+        <>
+          <div class="tl-axis" aria-hidden="true">
+            <span></span>
+            <div class="tl-track">
+              {timeline.years.map((y) => <span class="tl-year" style={`left:${y.left}%`}>{y.year}</span>)}
+            </div>
+          </div>
+          <ul class="tl-rows">
+            {timeline.rows.map((row) => (
+              <li class="tl-row">
+                <div class="tl-company">
+                  {row.company}
+                  <small>{row.incidents.length} {row.incidents.length === 1 ? 'incident' : 'incidents'}</small>
+                </div>
+                <div class="tl-track" style={`--lanes:${row.lanes}`}>
+                  {timeline.years.map((y) => <span class="tl-grid" style={`left:${y.left}%`} aria-hidden="true"></span>)}
+                  {row.markers.map((m) => (
+                    <a
+                      class={`marker ${m.incident.data.status.toLowerCase()} ${m.incident.data.date_occurred_precision}`}
+                      style={`left:${m.left}%;width:${m.width}%;--lane:${m.lane}`}
+                      href={incidentPath(base, m.incident.id)}
+                      title={`${formatDate(m.incident.data.date_occurred)}: ${m.incident.data.title} (${m.incident.data.status})`}
+                    >
+                      <span class="visually-hidden">
+                        {formatDate(m.incident.data.date_occurred)}: {m.incident.data.title}. Status: {m.incident.data.status}.
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div class="empty">
+          <p><strong>No incidents are published yet.</strong></p>
+          <p>
+            Know of one? <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>Suggest an incident →</a>
+          </p>
+        </div>
+      )}
+    </section>
+
+    {incidents.length > 0 && (
+      <section class="panel" aria-labelledby="list-heading">
+        <h2 id="list-heading">All incidents</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date occurred</th>
+                <th scope="col">AI company</th>
+                <th scope="col">Incident</th>
+                <th scope="col">Environment</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {incidents.map((i) => (
+                <tr>
+                  <td class="date">{formatDate(i.data.date_occurred)}</td>
+                  <td>{i.data.ai_company}</td>
+                  <td>
+                    <a href={incidentPath(base, i.id)}>{i.data.title}</a>
+                    <br /><span class="meta">{i.data.model}</span>
+                  </td>
+                  <td><span class="tag">{i.data.environment === 'testing' ? 'Testing' : 'Real world'}</span></td>
+                  <td><StatusBadge status={i.data.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <section class="panel" aria-labelledby="statuses-heading">
+      <h2 id="statuses-heading">What the statuses mean</h2>
+      <dl class="facts">
+        {STATUSES.map((s) => (
+          <>
+            <dt><StatusBadge status={s} /></dt>
+            <dd>{STATUS_MEANING[s]}</dd>
+          </>
+        ))}
+      </dl>
+      <p class="meta"><a href={`${base}about/`}>Read what counts as an escape →</a></p>
+    </section>
+  </div>
+</Base>

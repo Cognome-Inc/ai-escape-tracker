@@ -1,0 +1,63 @@
+---
+// Base layout. Plain HTML and CSS only. Do not add client-side scripts.
+import '../styles/global.css';
+import logo from '../assets/brand/cognome-name-horizontal-purple.svg';
+import { REPO_URL, SITE_URL } from '../lib/incidents';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' : `${title} | AI Escape Tracker`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/json" href={`${base}/incidents.json`} title="All incidents (JSON)" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="logo" href="https://www.cognome.com/"><img src={logo.src} width="150" height="32" alt="Cognome" /></a>
+        <nav aria-label="Main">
+          <a href={`${base}/`}>Tracker</a>
+          <a href={`${base}/about/`}>About</a>
+          <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>Suggest an incident</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          The AI Escape Tracker is published by Cognome, Inc. Every claim links to a public source.
+        </p>
+        <p>
+          Incident data is licensed under
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Credit
+          "Cognome, Inc." and link to <a href={SITE_URL}>{SITE_URL.replace('https://', '')}</a>. Site code
+          is <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT licensed</a>.
+          <a href={REPO_URL}>Source and data on GitHub</a>.
+          <a href={`${base}/incidents.json`}>Download all incidents (JSON)</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { REPO_URL, SITE_URL, STATUSES, STATUS_MEANING } from '../lib/incidents';
+---
+
+<Base
+  title="About"
+  description="What the AI Escape Tracker counts, what each status means, and how to suggest an incident or a correction."
+>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">About</p>
+      <h1>About the tracker</h1>
+    </div>
+  </section>
+  <div class="wrap">
+    <section class="panel prose">
+      <h2>What counts as an escape</h2>
+      <p>
+        An escape is an incident where an AI got out of the environment it was contained in and acted outside it, even
+        briefly.
+      </p>
+      <ul>
+        <li>Escapes during testing count.</li>
+        <li>Escapes in real-world use count.</li>
+        <li>Attempts that did not get out do not count.</li>
+        <li>Harmful outputs, such as bad advice or false statements, do not count.</li>
+      </ul>
+      <p>Each incident sits on the timeline at the date it happened, not the date it was reported.</p>
+
+      <h2>Statuses</h2>
+      <dl class="facts">
+        {STATUSES.map((s) => (
+          <>
+            <dt><StatusBadge status={s} /></dt>
+            <dd>{STATUS_MEANING[s]}</dd>
+          </>
+        ))}
+      </dl>
+
+      <h2>Sources</h2>
+      <p>
+        Every claim links to a public source. Each incident page lists its sources and marks primary sources. A primary
+        source is the AI company, the researchers who saw the incident, or an official record.
+      </p>
+
+      <h2>Suggest an incident or a correction</h2>
+      <p>
+        Use GitHub to suggest a change. Open an issue to
+        <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>suggest an incident</a> or to
+        <a href={`${REPO_URL}/issues/new?template=correction.yml`}>request a correction</a>. You can also open a pull
+        request. Cognome reviews every suggestion before it goes live. The site has no comments.
+      </p>
+
+      <h2>Reuse the data</h2>
+      <p>
+        The incident data is licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Credit "Cognome, Inc." and link to
+        <a href={SITE_URL}>{SITE_URL.replace('https://', '')}</a>. The site code is MIT licensed.
+      </p>
+    </section>
+  </div>
+</Base>

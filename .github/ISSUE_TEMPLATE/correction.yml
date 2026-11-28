@@ -1,0 +1,59 @@
+name: Correction
+description: Report an error in a published incident.
+title: "Correction: "
+labels: ["correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to report an error or to dispute an incident.
+        Include a public source for each correction.
+        Do not include personal data about private individuals or any patient data.
+  - type: input
+    id: incident_url
+    attributes:
+      label: Incident URL
+      placeholder: https://www.cognome.com/ai-escape-tracker/incidents/...
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: What is wrong
+      description: Quote the field or the sentence that is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: The correct information
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: List each public source that supports the correction. Give the title, URL, publisher and date.
+    validations:
+      required: true
+  - type: dropdown
+    id: affiliation
+    attributes:
+      label: Your relationship to the incident
+      description: This helps the reviewer handle disputes.
+      options:
+        - No relationship
+        - I work for the AI company named in the incident
+        - I am a researcher who documented the incident
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: Each correction links to a public source.
+          required: true
+        - label: This report contains no personal data about private individuals and no patient data.
+          required: true

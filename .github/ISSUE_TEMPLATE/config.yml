@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Methodology
+    url: https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/METHODOLOGY.md
+    about: Read what counts as an escape and which sources we accept.

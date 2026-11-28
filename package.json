@@ -1,0 +1,26 @@
+{
+  "name": "ai-escape-tracker",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check:types": "astro check",
+    "check:no-js": "node scripts/check-no-js.mjs",
+    "test:validation": "node scripts/test-validation.mjs",
+    "validate": "npm run check:types && npm run build && npm run check:no-js && npm run test:validation"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

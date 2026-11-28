@@ -1,0 +1,8 @@
+---
+interface Props {
+  status: 'Escaped' | 'Reported' | 'Disputed';
+}
+const { status } = Astro.props;
+---
+
+<span class={`badge ${status.toLowerCase()}`}>{status}</span>

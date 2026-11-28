@@ -1,0 +1,33 @@
+AI Escape Tracker incident data
+Copyright (c) 2026 Cognome, Inc.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary: https://creativecommons.org/licenses/by/4.0/
+
+SCOPE
+
+This license covers:
+- Every file in src/content/incidents/.
+- The incident data that the site publishes, including incidents.json.
+
+This license does not cover:
+- The code in this repository. See LICENSE.
+- The third-party sources that incidents link to. Their owners keep their rights.
+- The Cognome name and logo. These are trademarks of Cognome, Inc.
+
+ATTRIBUTION
+
+You can share and adapt this data for any purpose, including commercial use.
+You must give attribution. Use this form or an equivalent:
+
+  AI Escape Tracker by Cognome, Inc.
+  https://www.cognome.com/ai-escape-tracker
+  Licensed under CC BY 4.0.
+
+You must also:
+- Link to the license.
+- Say if you changed the data.
+- Not suggest that Cognome, Inc. endorses you or your use.
+
+The legal code at the link above is the full and binding text of this license.
