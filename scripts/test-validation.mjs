@@ -22,6 +22,7 @@ const expected = [
   'environment',
   'status',
   'sources: List at least one source.',
+  'escape_method',
   'unknown_field',
 ];
 

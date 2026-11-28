@@ -8,6 +8,7 @@
 #   - date_reported is not quoted.
 #   - environment and status use values that are not allowed.
 #   - sources is empty.
+#   - escape_method is missing.
 #   - unknown_field is not in the schema.
 title: "Test fixture: invalid incident"
 date_occurred: "2025-13"

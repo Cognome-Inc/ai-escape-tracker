@@ -12,6 +12,7 @@ import {
   precisionOf,
   todayUTC,
 } from './lib/dates';
+import { METHOD_KEYS } from './lib/methods';
 
 const FILE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 
@@ -71,6 +72,7 @@ export const incidentSchema = z
     environment: z.enum(['testing', 'real-world']),
     contained_in: text(300),
     status: z.enum(['Escaped', 'Reported', 'Disputed']),
+    escape_method: z.enum(METHOD_KEYS),
     summary: text(500),
     sources: z.array(source).min(1, 'List at least one source.'),
     credits: z.array(credit).optional(),

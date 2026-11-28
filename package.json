@@ -9,9 +9,9 @@
     "build": "astro build && cp azure/staticwebapp.config.json azure/index.html dist/",
     "preview": "astro preview",
     "check:types": "astro check",
-    "check:no-js": "node scripts/check-no-js.mjs",
     "test:validation": "node scripts/test-validation.mjs",
-    "validate": "npm run check:types && npm run build && npm run check:no-js && npm run test:validation"
+    "validate": "npm run check:types && npm run build && npm run check:static && npm run test:validation",
+    "check:static": "node scripts/check-static.mjs"
   },
   "dependencies": {
     "astro": "^7.4.13"

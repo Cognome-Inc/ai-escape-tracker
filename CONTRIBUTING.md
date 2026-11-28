@@ -44,11 +44,12 @@ You do not need to write code to contribute. An issue with good sources is enoug
 title: "Short neutral title"
 date_occurred: "2025-05"          # "YYYY-MM-DD", "YYYY-MM" or "YYYY". Use only the precision the sources support.
 date_reported: "2025-06-01"       # "YYYY-MM-DD". The date of the first public report.
-ai_company: "Example Labs"        # Use the same spelling as other incidents for this company.
+ai_company: "Example Labs"        # Same spelling as other incidents. Use "Company not named" if the sources do not name it.
 model: "Example Model 1"
 environment: "testing"            # "testing" or "real-world"
 contained_in: "An evaluation sandbox with no internet access"
 status: "Reported"                # "Escaped", "Reported" or "Disputed"
+escape_method: "worked-around-control"  # "exploited-flaw", "worked-around-control", "misconfiguration", "used-credentials" or "other"
 summary: "One or two neutral sentences that describe what happened."
 sources:
   - title: "Title of the source"
@@ -68,6 +69,16 @@ Write the full account here. Attribute each claim to its source.
 
 ## Field rules
 
+How to choose `escape_method`:
+
+| Value | Shown as | Use when |
+|---|---|---|
+| `exploited-flaw` | Exploited a flaw | The AI used a software vulnerability to get past the boundary. |
+| `worked-around-control` | Worked around a control | The AI found a route around a working control, such as a proxy or filter. |
+| `misconfiguration` | Misconfiguration | A setup error left the boundary open, and the AI went through it. |
+| `used-credentials` | Used credentials | The AI used credentials or tokens that the boundary did not give it. |
+| `other` | Other | None of the above fits, or the sources do not say. |
+
 The build enforces these rules. A file that breaks a rule fails the check.
 
 - Put every date in quotes.
@@ -76,6 +87,7 @@ The build enforces these rules. A file that breaks a rule fails the check.
 - `last_reviewed` must not be before `date_reported`.
 - `environment` must be `testing` or `real-world`.
 - `status` must be `Escaped`, `Reported` or `Disputed`.
+- `escape_method` is required. It must be `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials` or `other`. METHODOLOGY.md section 6 explains each method.
 - `sources` must have at least one entry.
 - Each source URL must be unique and start with `https://` or `http://`.
 - An `Escaped` incident needs one primary source, or sources from at least two different publishers.

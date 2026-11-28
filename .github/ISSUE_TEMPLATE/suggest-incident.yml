@@ -57,6 +57,20 @@ body:
         - real-world
     validations:
       required: true
+  - type: dropdown
+    id: escape_method
+    attributes:
+      label: How the AI got out
+      description: Choose the method that first got it past the boundary. Choose "Not sure" if the sources do not say.
+      options:
+        - Exploited a flaw
+        - Worked around a control
+        - Misconfiguration
+        - Used credentials
+        - Other
+        - Not sure
+    validations:
+      required: true
   - type: input
     id: contained_in
     attributes:

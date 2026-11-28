@@ -1,22 +1,41 @@
 ---
+// Home page.
+// The static HTML holds everything: counts, a timeline drawn at build time, and the
+// full incidents table. The script at the end adds controls and redraws the chart.
+// Without JavaScript, nothing important is missing.
 import Base from '../layouts/Base.astro';
 import StatusBadge from '../components/StatusBadge.astro';
-import { formatDate } from '../lib/dates';
+import { formatDate, todayUTC } from '../lib/dates';
+import { getIncidents, incidentPath, REPO_URL, STATUSES, STATUS_MEANING } from '../lib/incidents';
+import { METHODS, METHOD_KEYS } from '../lib/methods';
 import {
-  buildTimeline,
-  getIncidents,
-  incidentPath,
-  REPO_URL,
-  STATUSES,
-  STATUS_MEANING,
-} from '../lib/incidents';
+  computeStats,
+  dotSvg,
+  monthLabel,
+  orderCompanies,
+  rangeStart,
+  RANGES,
+  renderTimeline,
+  toPoint,
+} from '../lib/chart';
 
 const base = import.meta.env.BASE_URL;
+const today = todayUTC();
 const incidents = await getIncidents();
-const timeline = buildTimeline(incidents);
-const counts = Object.fromEntries(STATUSES.map((s) => [s, incidents.filter((i) => i.data.status === s).length]));
-const companies = new Set(incidents.map((i) => i.data.ai_company)).size;
-const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
+const points = incidents.map((i) =>
+  toPoint({ id: i.id, url: incidentPath(base, i.id), ...i.data }),
+);
+const stats = computeStats(points, today);
+const companies = orderCompanies(points.map((p) => p.company));
+const start = rangeStart('all', today, points);
+const staticSvg = points.length
+  ? renderTimeline(points, { start, end: today.slice(0, 7), width: 1000, companies })
+  : '';
+const methodsUsed = METHOD_KEYS;
+const data = JSON.stringify({ today, points }).replace(/</g, '\\u003c');
+const legendDot = (key: (typeof METHOD_KEYS)[number], hollow = false) =>
+  `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${dotSvg(9, 9, key, hollow, 7)}</svg>`;
+const envLabel = (e: string) => (e === 'testing' ? 'Testing' : 'Real world');
 ---
 
 <Base
@@ -29,7 +48,7 @@ const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
       <h1>AI Escape Tracker</h1>
       <p class="lede">
         A public, sourced timeline of incidents where an AI escaped from containment and acted outside it, even
-        briefly. Each incident sits at the date it happened, not the date it was reported.
+        briefly. Each incident sits at the month it happened, not the month it was reported.
       </p>
     </div>
   </section>
@@ -38,58 +57,86 @@ const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
     <section class="panel" aria-labelledby="summary-heading">
       <h2 id="summary-heading" class="visually-hidden">Summary</h2>
       <dl class="summary">
-        <div><dt>Incidents</dt><dd>{incidents.length}</dd></div>
-        <div><dt>Escaped</dt><dd>{counts.Escaped}</dd></div>
-        <div><dt>Reported</dt><dd>{counts.Reported}</dd></div>
-        <div><dt>Disputed</dt><dd>{counts.Disputed}</dd></div>
-        <div><dt>AI companies</dt><dd>{companies}</dd></div>
-        <div><dt>Last reviewed</dt><dd class="small">{lastReviewed ? formatDate(lastReviewed) : 'None yet'}</dd></div>
+        <div><dt>Escapes shown</dt><dd id="stat-shown">{stats.shown}</dd></div>
+        <div>
+          <dt>Days since last escape</dt>
+          <dd id="stat-days">{stats.daysSinceLast ?? '—'}</dd>
+        </div>
+        <div><dt>AI companies</dt><dd id="stat-companies">{stats.companies}</dd></div>
+        <div><dt>Real-world escapes</dt><dd id="stat-realworld">{stats.realWorld}</dd></div>
       </dl>
+      <p class="meta stat-note" id="stat-note">
+        Counts as of {formatDate(today)}. Days since last escape uses the latest date the sources allow.
+      </p>
     </section>
 
-    <section class="panel timeline" aria-labelledby="timeline-heading">
-      <h2 id="timeline-heading">Timeline by AI company</h2>
-      <ul class="legend" aria-label="Legend">
-        {STATUSES.map((s) => (
-          <li><span class={`swatch ${s.toLowerCase()}`} aria-hidden="true"></span>{s}</li>
-        ))}
-        <li><span class="swatch bar" aria-hidden="true"></span>A bar covers the month or year when the exact day is not known</li>
-      </ul>
+    <section class="panel chart-panel" aria-labelledby="chart-heading">
+      <h2 id="chart-heading">Timeline</h2>
 
-      {timeline ? (
-        <>
-          <div class="tl-axis" aria-hidden="true">
-            <span></span>
-            <div class="tl-track">
-              {timeline.years.map((y) => <span class="tl-year" style={`left:${y.left}%`}>{y.year}</span>)}
+      {points.length > 0 && (
+        <div class="controls" id="chart-controls" hidden>
+          <div class="control-row">
+            <div class="seg" role="group" aria-label="View">
+              <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
+              <button type="button" data-view="lines" aria-pressed="false">Escapes over time</button>
+            </div>
+            <div class="seg" role="group" aria-label="Time range">
+              {RANGES.map((r) => (
+                <button type="button" data-range={r.key} aria-pressed={r.key === 'all' ? 'true' : 'false'}>{r.label}</button>
+              ))}
             </div>
           </div>
-          <ul class="tl-rows">
-            {timeline.rows.map((row) => (
-              <li class="tl-row">
-                <div class="tl-company">
-                  {row.company}
-                  <small>{row.incidents.length} {row.incidents.length === 1 ? 'incident' : 'incidents'}</small>
-                </div>
-                <div class="tl-track" style={`--lanes:${row.lanes}`}>
-                  {timeline.years.map((y) => <span class="tl-grid" style={`left:${y.left}%`} aria-hidden="true"></span>)}
-                  {row.markers.map((m) => (
-                    <a
-                      class={`marker ${m.incident.data.status.toLowerCase()} ${m.incident.data.date_occurred_precision}`}
-                      style={`left:${m.left}%;width:${m.width}%;--lane:${m.lane}`}
-                      href={incidentPath(base, m.incident.id)}
-                      title={`${formatDate(m.incident.data.date_occurred)}: ${m.incident.data.title} (${m.incident.data.status})`}
-                    >
-                      <span class="visually-hidden">
-                        {formatDate(m.incident.data.date_occurred)}: {m.incident.data.title}. Status: {m.incident.data.status}.
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
+          <div class="control-row">
+            <span class="chip-label" id="lbl-method">Escape method</span>
+            <div class="chips" role="group" aria-labelledby="lbl-method">
+              {methodsUsed.map((k) => (
+                <button type="button" class="chip" data-filter="method" data-value={k} aria-pressed="true">
+                  <Fragment set:html={legendDot(k)} />{METHODS[k].label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="chip-label" id="lbl-company">Company</span>
+            <div class="chips" role="group" aria-labelledby="lbl-company">
+              {companies.map((c) => (
+                <button type="button" class="chip" data-filter="company" data-value={c} aria-pressed="true">{c}</button>
+              ))}
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="chip-label" id="lbl-env">Environment</span>
+            <div class="chips" role="group" aria-labelledby="lbl-env">
+              <button type="button" class="chip" data-filter="environment" data-value="testing" aria-pressed="true">Testing</button>
+              <button type="button" class="chip" data-filter="environment" data-value="real-world" aria-pressed="true">Real world</button>
+            </div>
+            <span class="chip-label" id="lbl-status">Status</span>
+            <div class="chips" role="group" aria-labelledby="lbl-status">
+              {STATUSES.map((s) => (
+                <button type="button" class="chip" data-filter="status" data-value={s} aria-pressed="true">{s}</button>
+              ))}
+            </div>
+            <button type="button" class="reset" id="reset-filters">Reset filters</button>
+          </div>
+        </div>
+      )}
+
+      <ul class="legend" id="legend-methods" aria-label="Legend">
+        {METHOD_KEYS.map((k) => (
+          <li><Fragment set:html={legendDot(k)} />{METHODS[k].label}</li>
+        ))}
+        <li><Fragment set:html={legendDot('other', true).replace(/#C9A4D2/g, '#FFFFFF')} />Hollow: only the year is known. Placed at the month reported.</li>
+      </ul>
+      <ul class="legend" id="legend-companies" aria-label="Legend" hidden></ul>
+
+      {points.length > 0 ? (
+        <div class="chart-wrap" id="chart">
+          <div class="chart-scroll" id="chart-scroll" tabindex="0" aria-label="Timeline chart. Scroll sideways to see all months.">
+            <Fragment set:html={staticSvg} />
+          </div>
+          <div class="hovercard" id="hovercard" role="tooltip" hidden></div>
+          <p class="empty" id="chart-empty" hidden>No escapes match these filters.</p>
+        </div>
       ) : (
         <div class="empty">
           <p><strong>No incidents are published yet.</strong></p>
@@ -97,6 +144,12 @@ const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
             Know of one? <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>Suggest an incident →</a>
           </p>
         </div>
+      )}
+      {points.length > 0 && (
+        <p class="meta" id="chart-caption">
+          {monthLabel(start)} to {monthLabel(today.slice(0, 7))}. Each dot is one incident. Dots in the same month stack.
+          Select a dot to open the incident.
+        </p>
       )}
     </section>
 
@@ -107,23 +160,25 @@ const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
           <table>
             <thead>
               <tr>
-                <th scope="col">Date occurred</th>
+                <th scope="col">Date</th>
                 <th scope="col">AI company</th>
                 <th scope="col">Incident</th>
+                <th scope="col">Escape method</th>
                 <th scope="col">Environment</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
-              {incidents.map((i) => (
+              {incidents.map((i, n) => (
                 <tr>
-                  <td class="date">{formatDate(i.data.date_occurred)}</td>
-                  <td>{i.data.ai_company}</td>
+                  <td class="date">{points[n].dateLabel}</td>
+                  <td>{points[n].company}</td>
                   <td>
                     <a href={incidentPath(base, i.id)}>{i.data.title}</a>
                     <br /><span class="meta">{i.data.model}</span>
                   </td>
-                  <td><span class="tag">{i.data.environment === 'testing' ? 'Testing' : 'Real world'}</span></td>
+                  <td class="method"><Fragment set:html={legendDot(i.data.escape_method)} />{METHODS[i.data.escape_method].label}</td>
+                  <td><span class="tag">{envLabel(i.data.environment)}</span></td>
                   <td><StatusBadge status={i.data.status} /></td>
                 </tr>
               ))}
@@ -143,7 +198,21 @@ const lastReviewed = incidents.map((i) => i.data.last_reviewed).sort().at(-1);
           </>
         ))}
       </dl>
+      <h2 class="h2-spaced">What the escape methods mean</h2>
+      <dl class="facts">
+        {METHOD_KEYS.map((k) => (
+          <>
+            <dt class="method"><Fragment set:html={legendDot(k)} />{METHODS[k].label}</dt>
+            <dd>{METHODS[k].description}</dd>
+          </>
+        ))}
+      </dl>
       <p class="meta"><a href={`${base}about/`}>Read what counts as an escape →</a></p>
     </section>
   </div>
+
+  {points.length > 0 && <script type="application/json" id="tracker-data" set:html={data} />}
+  <script>
+    import '../scripts/tracker';
+  </script>
 </Base>

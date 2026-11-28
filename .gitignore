@@ -8,3 +8,6 @@ dist/
 
 # Temporary copy made by scripts/test-validation.mjs. Never commit it.
 src/content/incidents/zz-validation-test-fixture.md
+
+# Research candidates. Local only. Never commit or publish.
+candidates/

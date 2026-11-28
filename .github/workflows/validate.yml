@@ -36,8 +36,8 @@ jobs:
       - name: Build the site and validate every incident
         run: npm run build
 
-      - name: Confirm the site contains no JavaScript
-        run: npm run check:no-js
+      - name: Check scripts and the no-JavaScript version
+        run: npm run check:static
 
       - name: Confirm the schema rejects the invalid test fixture
         run: npm run test:validation

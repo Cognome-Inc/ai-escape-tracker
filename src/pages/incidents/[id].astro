@@ -4,6 +4,8 @@ import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { formatDate } from '../../lib/dates';
 import { getIncidents, REPO_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
+import { METHODS } from '../../lib/methods';
+import { companyLabel, dotSvg } from '../../lib/chart';
 
 export async function getStaticPaths() {
   const incidents = await getIncidents();
@@ -29,7 +31,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
 <Base title={d.title} description={d.summary}>
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">{d.ai_company} · {formatDate(d.date_occurred)}</p>
+      <p class="eyebrow">{companyLabel(d.ai_company)} · {formatDate(d.date_occurred)}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
     </div>
@@ -46,13 +48,18 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
         <dt>Date reported</dt>
         <dd>{formatDate(d.date_reported)}</dd>
         <dt>AI company</dt>
-        <dd>{d.ai_company}</dd>
+        <dd>{companyLabel(d.ai_company)}</dd>
         <dt>Model</dt>
         <dd>{d.model}</dd>
         <dt>Environment</dt>
         <dd>{d.environment === 'testing' ? 'Testing' : 'Real world'}</dd>
         <dt>Escaped from</dt>
         <dd>{d.contained_in}</dd>
+        <dt>Escape method</dt>
+        <dd class="method">
+          <Fragment set:html={`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${dotSvg(9, 9, d.escape_method, false, 7)}</svg>`} />
+          {METHODS[d.escape_method].label}. <span class="meta">{METHODS[d.escape_method].description}</span>
+        </dd>
         <dt>Last reviewed</dt>
         <dd>{formatDate(d.last_reviewed)}</dd>
       </dl>

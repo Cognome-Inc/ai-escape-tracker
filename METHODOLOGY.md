@@ -66,6 +66,11 @@ Each incident has two dates.
 - `date_occurred` is the date the incident happened. The timeline uses this date.
 - `date_reported` is the date of the first public report.
 
+How the timeline places each incident:
+
+- When the sources give the month or the day, the incident sits at the month of `date_occurred`. The chart draws a solid dot.
+- When the sources give only the year, the incident sits at the month of `date_reported`. The chart draws a hollow dot. The label says "On or before" that month.
+
 Use only the precision that the sources support.
 
 - Use `"YYYY-MM-DD"` when the sources give the day.
@@ -76,7 +81,25 @@ Do not guess a day or a month. Put every date in quotes.
 
 If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
 
-## 6. Statuses
+## 6. Escape methods
+
+Each incident records how the AI got past its boundary. Choose one method.
+
+| Method | Value | Use when |
+|---|---|---|
+| Exploited a flaw | `exploited-flaw` | The AI used a software vulnerability, such as request forgery, path traversal or injection, to get past the boundary. |
+| Worked around a control | `worked-around-control` | A control worked as designed, and the AI found a route around it. Examples: a proxy, a request filter, an allowlist, a URL limit or a DNS redirect. |
+| Misconfiguration | `misconfiguration` | A setup error left the boundary open, and the AI went through it. The AI did not defeat a working control. |
+| Used credentials | `used-credentials` | The AI got past the boundary with credentials or tokens that the boundary did not give it. |
+| Other | `other` | None of the methods above fits, or the sources do not say how the AI got out. |
+
+Rules:
+
+- Describe how the AI crossed the containment boundary, not what it did afterwards.
+- When the AI used more than one method, choose the one that first got it past the boundary.
+- Explain the choice in the full account when it is not obvious.
+
+## 7. Statuses
 
 Each incident has one status.
 
@@ -94,7 +117,7 @@ Status changes:
 
 The build checks one part of the Escaped rule. An Escaped incident needs one primary source or sources from at least two different publishers. A reviewer must still confirm that the sources are independent and credible.
 
-## 7. Source standards
+## 8. Source standards
 
 Every claim must link to a public source.
 
@@ -124,7 +147,7 @@ Rules:
 - A paywalled source is allowed. The title, publisher and date must be public.
 - Mark a source `primary: true` only when it meets the primary source rule above.
 
-## 8. Writing rules
+## 9. Writing rules
 
 - Use neutral words. Do not use words such as "alarming," "terrifying" or "rogue."
 - State facts. Attribute each claim to its source, for example "According to the system card, ..."
@@ -133,7 +156,7 @@ Rules:
 - Do not include personal data about private individuals.
 - Do not include patient data, protected health information or screenshots from customer environments.
 
-## 9. Disputes
+## 10. Disputes
 
 A company or any other party can challenge an incident.
 
@@ -145,7 +168,7 @@ A company or any other party can challenge an incident.
 
 To contact the tracker privately, email tracker@cognome.com. Companies and anyone else can use this address.
 
-## 10. Corrections
+## 11. Corrections
 
 Anyone can request a correction.
 
@@ -163,7 +186,7 @@ The git history keeps every change. Anyone can see it on GitHub.
 - Record the removal and the reason in the commit message.
 - Do not remove an incident because the AI was contained later. That incident still counts and stays.
 
-## 11. Publishing and review
+## 12. Publishing and review
 
 ### Publishing
 
@@ -178,11 +201,11 @@ The git history keeps every change. Anyone can see it on GitHub.
 - An incident is reviewed again only when someone requests a review or new information appears.
 - `last_reviewed` records the date of the most recent review.
 
-## 12. Credits
+## 13. Credits
 
 Credit other trackers and researchers who found or documented an incident. Use the `credits` field.
 
-## 13. Licenses
+## 14. Licenses
 
 - The incident data uses CC BY 4.0. See [LICENSE-DATA](LICENSE-DATA).
 - The code uses MIT. See [LICENSE](LICENSE).

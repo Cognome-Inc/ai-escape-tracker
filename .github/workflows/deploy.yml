@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate (type check, build, no-JavaScript check, validation test)
+      - name: Validate (type check, build, script and no-JavaScript check, validation test)
         run: npm run validate
 
       - name: Deploy to Azure Static Web Apps
