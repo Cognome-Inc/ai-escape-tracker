@@ -62,6 +62,49 @@ const credit = z.strictObject({
   note: text(300).optional(),
 });
 
+// Reach: how far the AI got. Keep in agreement with METHODOLOGY.md section 7.
+const reach = z.number().int().min(1, 'reach must be 1 to 5.').max(5, 'reach must be 1 to 5.');
+
+// Optional story beats. Every statement must cite at least one of the incident's sources.
+// Write "Not published" when the sources do not cover a beat; it may then have no sources.
+const NOT_PUBLISHED = 'Not published';
+const storyItem = z.strictObject({
+  label: text(60).optional(),
+  date: partialDate.optional(),
+  text: text(400),
+  sources: z.array(httpUrl).min(1, 'Every story statement needs a source.'),
+});
+const beat = z.strictObject({
+  text: text(900),
+  sources: z.array(httpUrl),
+  items: z.array(storyItem).optional(),
+});
+const storyEvent = z.strictObject({
+  date: fullDate,
+  stop: text(40),
+  system: z.enum(['sandbox', 'library', 'internet', 'modal', 'hugging-face', 'openai']),
+  text: text(300),
+  sources: z.array(httpUrl).min(1, 'Every story event needs a source.'),
+});
+const storyFigure = z.strictObject({
+  key: z.string().regex(/^[a-z_]+$/),
+  value: z.number(),
+  text: text(300),
+  sources: z.array(httpUrl).min(1, 'Every story figure needs a source.'),
+});
+const story = z.strictObject({
+  mission: beat,
+  wall: beat,
+  exploit: beat,
+  got_what_it_wanted: beat,
+  side_quest: beat,
+  who_got_hit: beat,
+  who_noticed: beat,
+  company_response: beat,
+  timeline: z.array(storyEvent).optional(),
+  figures: z.array(storyFigure).optional(),
+});
+
 export const incidentSchema = z
   .strictObject({
     title: text(150),
@@ -73,10 +116,12 @@ export const incidentSchema = z
     contained_in: text(300),
     status: z.enum(['Escaped', 'Reported', 'Disputed']),
     escape_method: z.enum(METHOD_KEYS),
+    reach,
     summary: text(500),
     sources: z.array(source).min(1, 'List at least one source.'),
     credits: z.array(credit).optional(),
     last_reviewed: fullDate,
+    story: story.optional(),
   })
   .superRefine((data, ctx) => {
     const today = todayUTC();
@@ -110,6 +155,28 @@ export const incidentSchema = z
       }
       urls.add(s.url);
     });
+
+    // Story statements may cite only this incident's own sources.
+    if (data.story) {
+      const allowed = new Set(data.sources.map((s) => s.url));
+      const check = (urls: string[], path: (string | number)[]) =>
+        urls.forEach((u, i) => {
+          if (!allowed.has(u)) {
+            ctx.addIssue({ code: 'custom', path: [...path, i], message: 'Story sources must be listed in sources.' });
+          }
+        });
+      const beats = ['mission', 'wall', 'exploit', 'got_what_it_wanted', 'side_quest', 'who_got_hit', 'who_noticed', 'company_response'] as const;
+      for (const b of beats) {
+        const bt = data.story[b];
+        if (bt.text !== NOT_PUBLISHED && bt.sources.length === 0) {
+          ctx.addIssue({ code: 'custom', path: ['story', b, 'sources'], message: `Cite a source, or write "${NOT_PUBLISHED}".` });
+        }
+        check(bt.sources, ['story', b, 'sources']);
+        bt.items?.forEach((it, i) => check(it.sources, ['story', b, 'items', i, 'sources']));
+      }
+      data.story.timeline?.forEach((e, i) => check(e.sources, ['story', 'timeline', i, 'sources']));
+      data.story.figures?.forEach((f, i) => check(f.sources, ['story', 'figures', i, 'sources']));
+    }
 
     // Escaped needs a primary source or two sources from different publishers.
     // A reviewer must still confirm that the publishers are independent and credible.

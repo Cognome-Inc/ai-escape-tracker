@@ -1,0 +1,35 @@
+// Company display settings for the chart.
+//
+// Chart colors are exempt from the Cognome palette. They were given in the
+// project brief and tested with the dataviz validator (all pairs):
+//   colorblind separation worst pair 8.6, normal-vision worst pair 15.2.
+// Two shades were adjusted to pass:
+//   Alibaba            #6250D6 -> #6339C0 (was too close to Meta's blue)
+//   Company not named  #A8A7A1 -> #B8B7B1 (was too close to Google's green)
+// Google's green and the grey are below 3:1 on white, so the company name is
+// always shown in text next to them (chart labels, hover card, table).
+
+export const COMPANY_NOT_NAMED = 'Company not named';
+
+export const COMPANY_COLORS: Record<string, string> = {
+  OpenAI: '#111111',
+  Anthropic: '#EB6834',
+  Google: '#1BAF7A',
+  Meta: '#2A78D6',
+  Alibaba: '#6339C0',
+  [COMPANY_NOT_NAMED]: '#B8B7B1',
+};
+
+/** Color for companies not in the list above. */
+export const FALLBACK_COLOR = '#8A8A85';
+
+export function companyColor(company: string): string {
+  return COMPANY_COLORS[company] ?? FALLBACK_COLOR;
+}
+
+/**
+ * Official logo files, by company. Empty until each company gives permission.
+ * Put an approved file in src/assets/logos/ and record its source in
+ * src/assets/logos/SOURCES.md before adding it here. Never recolor a logo.
+ */
+export const COMPANY_LOGOS: Record<string, string> = {};

@@ -1,7 +1,8 @@
 // Checks the built site.
 // 1. Scripts load only from the site itself. No inline scripts run. No outside hosts.
 // 2. Without JavaScript, the home page still has every incident: one dot per
-//    incident in the static timeline and one row per incident in the table.
+//    incident in the static chart and one row per incident in the table, and the
+//    safety sign shows the real number of days.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ for (const file of files) {
     const body = m[2].trim();
     const src = /\bsrc\s*=\s*"([^"]*)"/i.exec(attrs)?.[1];
     const type = /\btype\s*=\s*"([^"]*)"/i.exec(attrs)?.[1]?.toLowerCase();
-    if (type === 'application/json') continue;
+    if (type === 'application/json' || type === 'application/ld+json') continue;
     if (!src) {
       if (body) problems.push(`${rel}: inline script. The security policy blocks it. Load it from a file.`);
       continue;
@@ -53,12 +54,19 @@ for (const file of files) {
 // The home page must work without JavaScript.
 const index = readFileSync(path.join(site, 'index.html'), 'utf8');
 const { incidents } = JSON.parse(readFileSync(path.join(site, 'incidents.json'), 'utf8'));
-const dots = (index.match(/<a class="dot"/g) || []).length;
+const dots = (index.match(/<a class="dot[" ]/g) || []).length;
 const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(index)?.[1] ?? '';
 const rows = (tbody.match(/<tr\b/g) || []).length;
-if (dots !== incidents.length) problems.push(`index.html: static timeline has ${dots} dots for ${incidents.length} incidents.`);
+if (dots !== incidents.length) problems.push(`index.html: static chart has ${dots} dots for ${incidents.length} incidents.`);
 if (rows !== incidents.length) problems.push(`index.html: table has ${rows} rows for ${incidents.length} incidents.`);
-if (/id="chart-scroll"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static timeline is hidden.');
+if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static chart is hidden.');
+// The safety sign must hold the real number in plain HTML.
+const flip = /<p class="flip" id="flip" data-days(?:="(\d*)")?[^>]*>([\s\S]*?)<\/p>/.exec(index);
+if (!flip) problems.push('index.html: the safety sign is missing.');
+else if (incidents.some((i) => i.date_occurred.split('-').length === 3)) {
+  const shown = flip[2].replace(/<[^>]+>/g, '').replace(/\s/g, '');
+  if (!flip[1] || Number(shown) !== Number(flip[1])) problems.push(`index.html: the sign shows "${shown}", not the number of days (${flip[1]}).`);
+}
 
 const pages = files.filter((f) => f.endsWith('.html')).length;
 if (problems.length > 0) {

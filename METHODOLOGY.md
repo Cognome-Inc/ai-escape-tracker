@@ -79,6 +79,8 @@ Use only the precision that the sources support.
 
 Do not guess a day or a month. Put every date in quotes.
 
+**Days since the last escape.** The home page counts days from the most recent incident whose `date_occurred` has day precision. Incidents with only a month or a year never count toward this number, because their exact day is unknown.
+
 If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
 
 ## 6. Escape methods
@@ -99,7 +101,24 @@ Rules:
 - When the AI used more than one method, choose the one that first got it past the boundary.
 - Explain the choice in the full account when it is not obvious.
 
-## 7. Statuses
+## 7. Reach
+
+Each incident records how far the AI got, on a scale of 1 to 5. Score it from what the sources say. Do not infer.
+
+| Reach | Label | Use when |
+|---|---|---|
+| 1 | Got past a control | The source says the AI got around a restriction but does not name what it reached. |
+| 2 | Stayed inside the lab | The AI reached only the AI company's own systems. |
+| 3 | Reached the open internet | The AI got out, with no sign that it touched anyone else's systems. |
+| 4 | Touched someone else's systems | The AI sent requests to, logged in to, or ran code on a third party's systems. |
+| 5 | Took over or took something | The AI got administrator access, copied data, harvested credentials, or planted code on someone else's systems. |
+
+Rules:
+
+- Score the furthest point the sources describe for this incident.
+- When two scores fit, choose the lower one and explain why in the full account.
+
+## 8. Statuses
 
 Each incident has one status.
 
@@ -117,7 +136,7 @@ Status changes:
 
 The build checks one part of the Escaped rule. An Escaped incident needs one primary source or sources from at least two different publishers. A reviewer must still confirm that the sources are independent and credible.
 
-## 8. Source standards
+## 9. Source standards
 
 Every claim must link to a public source.
 
@@ -147,7 +166,15 @@ Rules:
 - A paywalled source is allowed. The title, publisher and date must be public.
 - Mark a source `primary: true` only when it meets the primary source rule above.
 
-## 9. Writing rules
+## 10. Stories
+
+An incident can also have a story: a short, sourced account in eight beats. The beats are mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed and company_response.
+
+- Every statement in a story must cite one of the incident's listed sources.
+- Do not infer. When the sources do not cover a beat, write "Not published".
+- Numbers and dates in the story come from the sources, or are counted directly from sourced dates.
+
+## 11. Writing rules
 
 - Use neutral words. Do not use words such as "alarming," "terrifying" or "rogue."
 - State facts. Attribute each claim to its source, for example "According to the system card, ..."
@@ -156,7 +183,7 @@ Rules:
 - Do not include personal data about private individuals.
 - Do not include patient data, protected health information or screenshots from customer environments.
 
-## 10. Disputes
+## 12. Disputes
 
 A company or any other party can challenge an incident.
 
@@ -168,7 +195,7 @@ A company or any other party can challenge an incident.
 
 To contact the tracker privately, email tracker@cognome.com. Companies and anyone else can use this address.
 
-## 11. Corrections
+## 13. Corrections
 
 Anyone can request a correction.
 
@@ -186,7 +213,7 @@ The git history keeps every change. Anyone can see it on GitHub.
 - Record the removal and the reason in the commit message.
 - Do not remove an incident because the AI was contained later. That incident still counts and stays.
 
-## 12. Publishing and review
+## 14. Publishing and review
 
 ### Publishing
 
@@ -201,11 +228,11 @@ The git history keeps every change. Anyone can see it on GitHub.
 - An incident is reviewed again only when someone requests a review or new information appears.
 - `last_reviewed` records the date of the most recent review.
 
-## 13. Credits
+## 15. Credits
 
 Credit other trackers and researchers who found or documented an incident. Use the `credits` field.
 
-## 14. Licenses
+## 16. Licenses
 
 - The incident data uses CC BY 4.0. See [LICENSE-DATA](LICENSE-DATA).
 - The code uses MIT. See [LICENSE](LICENSE).

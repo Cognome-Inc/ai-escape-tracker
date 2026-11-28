@@ -1,5 +1,8 @@
 ---
-// Base layout. Plain HTML and CSS only. Do not add client-side scripts.
+// Base layout. Every page is complete as plain HTML and CSS.
+// Only the home page adds a script, and only from this site.
+import '@fontsource/source-serif-4/600.css';
+import '@fontsource/source-serif-4/700.css';
 import '../styles/global.css';
 import logo from '../assets/brand/cognome-name-horizontal-purple.svg';
 import { REPO_URL, SITE_URL } from '../lib/incidents';
@@ -7,9 +10,14 @@ import { REPO_URL, SITE_URL } from '../lib/incidents';
 interface Props {
   title: string;
   description: string;
+  /** Absolute URL of the share image. */
+  image?: string;
+  /** Structured data (schema.org) for this page. */
+  jsonLd?: Record<string, unknown>;
+  ogType?: 'website' | 'article';
 }
 
-const { title, description } = Astro.props;
+const { title, description, image, jsonLd, ogType = 'website' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' : `${title} | AI Escape Tracker`;
@@ -27,7 +35,14 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="AI Escape Tracker" />
+    {image && <meta property="og:image" content={image} />}
+    {image && <meta property="og:image:width" content="1200" />}
+    {image && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    {image && <meta name="twitter:image" content={image} />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

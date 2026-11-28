@@ -79,7 +79,7 @@ The check does four things:
 
 1. It type-checks the project.
 2. It builds the site. The build fails if an incident file breaks the schema.
-3. It confirms that scripts load only from the site itself and that the home page shows every incident without JavaScript.
+3. It confirms that scripts load only from the site itself, and that the home page shows every incident and the real day count without JavaScript.
 4. It confirms that the schema rejects a known bad incident file.
 
 ## Project layout
@@ -90,7 +90,10 @@ The check does four things:
 | `src/content.config.ts` | The strict incident schema. |
 | `src/pages/` | The site pages and the `incidents.json` export. |
 | `src/lib/chart.ts` | Chart layout and SVG drawing. The build and the browser script share it. |
-| `src/scripts/tracker.ts` | The interactive layer for the home page chart. |
+| `src/lib/companies.ts` | Company chart colors and approved logo files. |
+| `src/scripts/home.ts` | The flip counter and the interactive chart. |
+| `src/scripts/story.ts` | The story player. |
+| `src/assets/logos/SOURCES.md` | Why there are no company logos yet, and how to add an approved one. |
 | `tests/fixtures/invalid-incident.md` | A deliberately bad incident file for the validation test. The site never publishes it. |
 | `scripts/` | The validation scripts that CI runs. |
 | `.github/` | Issue templates, the pull request template, code owners and the CI and deploy workflows. |
@@ -100,7 +103,8 @@ The check does four things:
 
 - [Astro](https://astro.build/) with static output only.
 - Every page is complete as plain HTML and CSS. Search engines and AI tools read everything without JavaScript.
-- On the home page, one small script from the site itself adds the interactive chart: views, filters and hover cards. It loads nothing from outside.
+- On the home page, a script from the site itself adds the flip counter, the interactive chart and the incident stories. It uses D3, bundled with the site. It loads nothing from outside.
+- Incident pages with a story also show it as plain HTML, with a share image and structured data.
 - Azure Static Web Apps hosts the site.
 
 ## Hosting and deployment

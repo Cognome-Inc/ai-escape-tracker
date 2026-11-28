@@ -9,6 +9,7 @@
 #   - environment and status use values that are not allowed.
 #   - sources is empty.
 #   - escape_method is missing.
+#   - reach is 7, outside 1 to 5.
 #   - unknown_field is not in the schema.
 title: "Test fixture: invalid incident"
 date_occurred: "2025-13"
@@ -18,6 +19,7 @@ model: Example Model
 environment: lab
 contained_in: A test sandbox
 status: Confirmed
+reach: 7
 summary: This file must fail validation.
 sources: []
 last_reviewed: "2025-06-02"

@@ -50,6 +50,7 @@ environment: "testing"            # "testing" or "real-world"
 contained_in: "An evaluation sandbox with no internet access"
 status: "Reported"                # "Escaped", "Reported" or "Disputed"
 escape_method: "worked-around-control"  # "exploited-flaw", "worked-around-control", "misconfiguration", "used-credentials" or "other"
+reach: 3                          # 1 to 5. See "How to score reach" below.
 summary: "One or two neutral sentences that describe what happened."
 sources:
   - title: "Title of the source"
@@ -69,6 +70,20 @@ Write the full account here. Attribute each claim to its source.
 
 ## Field rules
 
+How to score `reach` (METHODOLOGY.md section 7):
+
+| Reach | Label | Use when |
+|---|---|---|
+| 1 | Got past a control | The source says it got around a restriction but does not name what it reached. |
+| 2 | Stayed inside the lab | It reached only the AI company's own systems. |
+| 3 | Reached the open internet | It got out, with no sign it touched anyone else's systems. |
+| 4 | Touched someone else's systems | It sent requests to, logged in to, or ran code on a third party's systems. |
+| 5 | Took over or took something | Administrator access, data copied, credentials harvested, or code planted on someone else's systems. |
+
+When two scores fit, choose the lower one.
+
+An incident can also have an optional `story` section. Ask before you write one. METHODOLOGY.md section 10 sets the rules: every statement cites one of the incident's sources, and a beat the sources do not cover says "Not published".
+
 How to choose `escape_method`:
 
 | Value | Shown as | Use when |
@@ -87,6 +102,7 @@ The build enforces these rules. A file that breaks a rule fails the check.
 - `last_reviewed` must not be before `date_reported`.
 - `environment` must be `testing` or `real-world`.
 - `status` must be `Escaped`, `Reported` or `Disputed`.
+- `reach` is required. It must be a whole number from 1 to 5.
 - `escape_method` is required. It must be `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials` or `other`. METHODOLOGY.md section 6 explains each method.
 - `sources` must have at least one entry.
 - Each source URL must be unique and start with `https://` or `http://`.

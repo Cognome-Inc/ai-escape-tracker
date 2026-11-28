@@ -69,30 +69,57 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 
 ## Look
 
-- The site looks like a status page.
-- The home page chart has two views: "Timeline" (one row per AI company, months left to right) and "Escapes over time" (one cumulative line per company, labeled at the end with the name and total).
-- A dot sits at the month of `date_occurred` when the month or day is known, drawn solid.
-- When `date_occurred` is year-only, the dot sits at the month of `date_reported`, drawn hollow, labeled "On or before <month year>".
-- Do not draw bars for date ranges.
-- Dot color is the escape method. Dots in the same month stack vertically.
-- Method colors (src/lib/methods.ts): Exploited a flaw #320E3B, Worked around a control #0097A7, Misconfiguration #FFAB40, Used credentials #EEFF41, Other #C9A4D2. They pass colorblind and normal-vision checks on all pairs. Every dot has a #320E3B outline so light colors meet the 3:1 rule. Run the dataviz skill's validator before you change them.
-- Never use color alone. The legend, hover card, table and incident page always name the method.
-- Show "Company not named" as the company when the sources do not name it. Sort that row last.
-- Controls above the chart: view, range (All time, 12 months, 6 months, 90 days) and filter chips for method, company, environment and status. The counts (escapes shown, days since last escape, AI companies, real-world escapes) follow the filters.
+Home page, top to bottom:
+
+1. A factory safety sign: a rounded panel with a dark green band reading "Industry safety record", then "This industry has gone", flip-card digits, and "days without an AI escape*", with the footnote "*That we know of. Escapes are often disclosed weeks or months after they happen."
+2. The headline "The rule was in the way" and one sentence under it.
+3. One quiet row of controls: company buttons (with "All companies"), an "All escape methods" dropdown, an "All events" dropdown (Confirmed, Not yet confirmed, Disputed) and an "Exact dates only" switch, off by default.
+4. The chart: escapes over time, dots only. One staircase per company: x is the month, y is that company's running total. No lines connect the dots.
+5. A size key under the chart: five circles and "Dot size: how far it got".
+6. The full incidents table, then "How to read this".
+
+Chart rules:
+
+- Every dot is solid. Year-only incidents sit at the month of `date_reported`; the hover card says "On or before <month year>".
+- Dot radius follows `reach`: about 2.5, 4.6, 6.8, 9.2 and 12 px at desktop width. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
+- Overlapping dots push apart into small clusters (`d3-force` collision in `src/lib/chart.ts`). No dot may hide another.
+- Hairline gridlines, recessive axis labels, generous white space. Labels sit on the chart (company name and total at the end of each staircase), not in legends.
+- Dot color is the company. Colors live in `src/lib/companies.ts` and are exempt from the Cognome palette: OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, Company not named #B8B7B1. They pass colorblind and normal-vision checks on all pairs. Run the dataviz skill's validator before you change them.
+- A dot with a story gets a thin ring. Clicking it starts the story in place.
+- The hover card shows title, company, date (or "On or before"), reach label, escape method and status. Mouse click or Enter opens the incident page. On touch, the first tap shows the card and the second tap opens it.
+
+Story rules:
+
+- `src/scripts/story.ts` plays a story as full-width frames. Next, Back, arrow keys, scrolling and swiping move between frames. On phones, frames are full-screen panels.
+- Every number and statement in a story comes from the incident's `story` data or cites one of its sources. Do not add facts from memory.
+- `?story=<id>&frame=<n>` opens a story at a frame. `&static=1` shows end states without animation. `&shot=1` hides the page above the story, for review screenshots only.
+- The incident page shows the same story as plain HTML with numbered citations, plus its own share image (`og.png`), structured data and canonical link.
+
+Brand rules:
+
+- Typography, buttons and layout follow the Cognome brand (Inter body, Barlow labels, pill buttons).
+- Exceptions requested by the project brief: serif headlines (Source Serif 4, self-hosted from `@fontsource/source-serif-4`), the chart colors, and the sign's green band (#1E5A3C). Nothing else may be off-brand.
+- Lines are 1 px or finer. No shadows or gradients.
 - Caption text uses #5F6F78, not Blue Grey, so small text meets 4.5:1.
-- Use the Cognome brand: Deep Purple, Bright Purple, Inter and Barlow. Load the cognome-brand skill for visual changes.
-- Host fonts with the site. Do not load fonts from Google Fonts or other outside services.
-- Show status with text as well as color.
+- Host fonts with the site. Do not load fonts from outside services.
+- Never use color alone. Text always names the company, method and status.
+- Company logos: do not add any logo without written permission from the company. OpenAI, Meta and Google require permission. `src/assets/logos/SOURCES.md` records the terms and how to add an approved file. Never recolor a logo.
+
+Motion:
+
+- Respect "reduce motion" everywhere. Show the end state of every animation at once.
+- The flip counter runs from 00 to the real number in about 2 seconds, fast first and slow at the end. The plain HTML always holds the final number.
 
 ## Tech rules
 
 - Use Astro with static output only. Do not add an adapter or server code.
 - Every page must be complete as plain HTML without JavaScript. Search engines and AI tools must read everything.
-- JavaScript is a layer on top, only on the home page. Without it, the page shows the counts, a static timeline drawn at build time, and the full incidents table.
-- Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">`.
-- Do not add a chart library. `src/lib/chart.ts` draws both the static and the interactive chart.
+- JavaScript is a layer on top, only on the home page. Without it, the page shows the sign with the real number, a static chart drawn at build time, and the full incidents table.
+- Use D3 for the chart and transitions. It is bundled from `node_modules` and served from the site. Import `d3-transition` explicitly in any script that uses `.transition()`: the bundler drops it otherwise.
+- Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
+- `src/lib/chart.ts` lays out and draws the chart for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
-- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, or if the static home page is missing any incident.
+- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident, or if the sign does not show the real number.
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
@@ -113,7 +140,10 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Do not put any other `.md` file in that folder. The build treats every `.md` file there as an incident.
 - The schema is in `src/content.config.ts`. Keep it strict. A bad file must fail the build.
 - Put every date in quotes. Unquoted YAML dates are unsafe: the parser turns `2025-02-30` into March 2 without an error.
-- Front matter fields: `title`, `date_occurred`, `date_reported`, `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `summary`, `sources`, `credits` (optional), `last_reviewed`.
+- Front matter fields: `title`, `date_occurred`, `date_reported`, `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
+- `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
+- `story` has eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
+- Days since the last escape count only from incidents whose `date_occurred` has day precision.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.
 - Each source has `title`, `url`, `publisher`, `date` and `primary`.

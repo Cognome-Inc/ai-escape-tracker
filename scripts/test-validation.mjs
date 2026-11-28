@@ -23,6 +23,7 @@ const expected = [
   'status',
   'sources: List at least one source.',
   'escape_method',
+  'reach must be 1 to 5.',
   'unknown_field',
 ];
 
