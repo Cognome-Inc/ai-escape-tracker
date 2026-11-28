@@ -18,7 +18,15 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Real-world escapes count.
 - Attempts that did not get out do not count.
 - Harmful outputs, such as bad advice or false statements, do not count.
-- METHODOLOGY.md holds the full rules. It is a draft until James Green approves it.
+- An escape into a simulated environment does not count. If evaluators built the fake system that the AI reached, the AI did not reach a real system.
+- Prompt injection does not count. If a person tricked or instructed the AI through injected content and it then acted outside its scope, leave the incident out.
+- A capture-the-flag escape counts only if the AI crossed a real boundary that the evaluators did not intend it to cross. It does not count if the escape was the intended path through the task.
+- METHODOLOGY.md holds the full rules. James Green decided every open question. The DRAFT banner stays until James Green removes it. Do not remove it yourself.
+
+## Contact
+
+- The private contact address is tracker@cognome.com. Companies and anyone else can use it.
+- Mention this address wherever the docs explain disputes, corrections or how to contribute.
 
 ## Editorial rules
 
@@ -30,11 +38,26 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Do not add personal data about private individuals.
 - Do not add patient data, protected health information or screenshots from customer environments.
 
-## Approval rules
+## Publishing rules
 
-- Only James Green approves what goes live.
+- Only James Green can publish changes.
 - Others suggest changes through issues or pull requests.
+- James Green merges or closes each pull request.
+- The CI check must pass before anything is published.
 - Do not merge a pull request. Do not push incident changes to main unless James Green tells you to in the session.
+
+## Removal rules
+
+- Remove an incident only when new information shows that it never met the definition. For example, a source was wrong, or the AI never got out.
+- Put the removal and the reason in the commit message.
+- Do not remove an incident because the AI was contained later. That incident still counts and stays.
+
+## Review rules
+
+- There is no review schedule.
+- Review an incident again only when someone requests a review or new information appears.
+- Set `last_reviewed` to the date of the most recent review.
+- Do not add a check that flags incidents as overdue for review.
 
 ## Status rules
 

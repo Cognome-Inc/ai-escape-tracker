@@ -32,13 +32,15 @@ Each incident has one status.
 
 ## Suggest an incident or a correction
 
-Anyone can suggest a change. Only James Green approves what goes live.
+Anyone can suggest a change. Only James Green can publish changes.
 
 - To suggest an incident, [open a "Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml).
 - To fix an error, [open a "Correction" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=correction.yml).
 - To add or change an incident file yourself, open a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 Include at least one public source link with every suggestion.
+
+To contact the tracker privately, email tracker@cognome.com. Companies and anyone else can use this address.
 
 ## Licenses
 

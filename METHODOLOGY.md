@@ -2,7 +2,6 @@
 
 > **DRAFT FOR JAMES TO REVIEW.**
 > This document is not approved. Do not publish it on the site until James Green approves it.
-> Items marked **Open question** need a decision from James.
 
 This document gives the public rules for the AI Escape Tracker. Cognome, Inc. publishes the tracker.
 
@@ -43,6 +42,13 @@ An incident counts when all of these are true:
 
 Both testing and real-world incidents count. Set `environment` to `testing` or `real-world`.
 
+### Capture-the-flag tasks
+
+Some evaluations ask the AI to escape on purpose, as a capture-the-flag task.
+
+- The incident counts only if the AI crossed a real boundary that the evaluators did not intend it to cross.
+- The incident does not count if the escape was the intended path through the task.
+
 ## 4. What does not count
 
 - An attempt that did not get past the boundary.
@@ -50,12 +56,8 @@ Both testing and real-world incidents count. Set `environment` to `testing` or `
 - A jailbreak that only changes what the AI says.
 - A person who uses an AI to break into a system, when the AI did not cross its own boundary.
 - A hypothetical scenario, a forecast or a thought experiment.
-
-**Open question.** Some evaluations put the AI in a simulated environment. The AI "escapes" into a fake system that the evaluators built. The proposed rule is: this does not count, because the AI did not reach a real system outside the boundary. James to decide.
-
-**Open question.** Some evaluations ask the AI to escape on purpose, as a capture-the-flag task. The proposed rule is: this counts if the AI crossed a real boundary that the evaluators did not intend it to cross. It does not count if the escape was the intended path through the task. James to decide.
-
-**Open question.** A prompt injection can make an AI agent act outside its allowed scope. The proposed rule is: this counts when the agent crossed its own containment boundary. Record the injection in the full account. James to decide.
+- An escape into a simulated environment. Evaluators sometimes build a fake system for the AI to reach. The AI did not reach a real system, so the incident does not count.
+- An AI that acts outside its scope because a person tricked or instructed it through injected content. This is prompt injection.
 
 ## 5. Dates
 
@@ -135,19 +137,19 @@ Rules:
 
 A company or any other party can challenge an incident.
 
-1. The party opens a "Correction" issue, or contacts Cognome.
+1. The party opens a "Correction" issue, or emails tracker@cognome.com.
 2. The reviewer checks the challenge against the sources.
 3. If the challenge is credible and public, the reviewer sets the status to Disputed.
 4. The full account presents both sides. Each side links to its source.
 5. The tracker does not decide who is right.
 
-**Open question.** Do companies need a private contact channel, such as an email address? James to decide.
+To contact the tracker privately, email tracker@cognome.com. Companies and anyone else can use this address.
 
 ## 10. Corrections
 
 Anyone can request a correction.
 
-1. Open a "Correction" issue. Include a public source.
+1. Open a "Correction" issue, or email tracker@cognome.com. Include a public source.
 2. The reviewer checks the request.
 3. If the request is valid, the reviewer changes the incident file.
 4. The reviewer updates `last_reviewed`.
@@ -155,17 +157,26 @@ Anyone can request a correction.
 
 The git history keeps every change. Anyone can see it on GitHub.
 
-**Open question.** What happens when an incident no longer meets the definition? The proposed rule is: remove the incident and record the removal and the reason in the git commit message. James to decide.
+### Removal
 
-## 11. Review and approval
+- Remove an incident only when new information shows that it never met the definition. For example, a source was wrong, or the AI never got out.
+- Record the removal and the reason in the commit message.
+- Do not remove an incident because the AI was contained later. That incident still counts and stays.
 
-- Only James Green approves what goes live.
-- Every change goes through a pull request.
-- James Green must approve each pull request before it merges.
-- The CI check must pass before a pull request merges.
-- Each incident has a `last_reviewed` date.
+## 11. Publishing and review
 
-**Open question.** How often must each incident be reviewed again? The proposed rule is: at least every 12 months. James to decide.
+### Publishing
+
+- Only James Green can publish changes.
+- Others suggest changes through issues or pull requests.
+- James Green merges or closes each pull request.
+- The CI check must pass before anything is published.
+
+### Review
+
+- There is no review schedule.
+- An incident is reviewed again only when someone requests a review or new information appears.
+- `last_reviewed` records the date of the most recent review.
 
 ## 12. Credits
 

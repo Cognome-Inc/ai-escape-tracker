@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide tells you how to suggest a change.
 
-Only James Green approves what goes live. A suggestion does not guarantee publication.
+Only James Green can publish changes. A suggestion does not guarantee publication.
 
 Read [METHODOLOGY.md](METHODOLOGY.md) before you start. It defines an escape and sets the source standards.
 
@@ -13,6 +13,7 @@ Read [METHODOLOGY.md](METHODOLOGY.md) before you start. It defines an escape and
 | Suggest a new incident | Open a ["Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml). |
 | Fix an error | Open a ["Correction" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=correction.yml). |
 | Write the incident file yourself | Open a pull request. Follow the steps below. |
+| Contact the tracker privately | Email tracker@cognome.com. |
 
 You do not need to write code to contribute. An issue with good sources is enough.
 
@@ -102,8 +103,9 @@ To see your incident on the site, run `npm run dev`. Then open http://localhost:
 
 1. The CI check runs on your pull request.
 2. James Green reviews the pull request.
-3. James Green can ask for changes, approve it or close it.
-4. When James Green approves and merges it, the incident goes live.
+3. James Green can ask for changes.
+4. James Green merges or closes the pull request.
+5. When James Green merges it, the incident goes live.
 
 ## License of your contribution
 

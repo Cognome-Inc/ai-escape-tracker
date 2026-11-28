@@ -13,4 +13,4 @@
 - [ ] The change contains no personal data about private individuals and no patient data.
 - [ ] `npm run validate` passes on my computer.
 
-Only James Green approves what goes live.
+Only James Green can publish changes.

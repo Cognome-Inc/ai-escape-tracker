@@ -13,7 +13,7 @@ body:
         - A harmful output, such as bad advice or a false statement, does not count.
         - Do not include personal data about private individuals or any patient data.
 
-        Only James Green approves what goes live.
+        Only James Green can publish changes. To contact the tracker privately, email tracker@cognome.com.
   - type: input
     id: title
     attributes:
