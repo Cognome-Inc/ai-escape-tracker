@@ -20,10 +20,11 @@ This playbook covers the process. [STORY_STYLE.md](STORY_STYLE.md) covers how a 
 - Find the twist: the fact that makes a reader stop. Examples: "most already had the answer"; "it realized the company was real and kept going."
 - Find a foil if there is one: another model or person who did the opposite.
 
-## 4. Pick one metaphor
-- One everyday image that maps onto how the incident actually worked. Examples: a prison with a library, for Hugging Face; burglars training on a film set next to a real house, for Opus 4.7.
+## 4. Pick a metaphor, if the story needs one
+- Complex stories may need a metaphor to simplify them. A simple incident can be told literally, in plain words.
+- If you use a metaphor, pick one everyday image that maps onto how the incident actually worked. Examples: a prison with a library, for Hugging Face; burglars training on a film set next to a real house, for Opus 4.7.
 - Introduce it in the first two frames. Use it all the way through. Never mix metaphors.
-- Explain a technical term through the metaphor the first time it appears. STORY_STYLE.md sets the jargon rule.
+- Explain a technical term the first time it appears, through the metaphor or in plain words. STORY_STYLE.md sets the jargon rule.
 
 ## 5. Frame structure
 6 to 10 frames. Default order:
@@ -45,6 +46,6 @@ Cut any frame that repeats another. Prefer a quiet words-only frame over a busy 
 Build everything, then stop before publishing and deliver:
 1. The preview link to the story.
 2. Screenshots of every frame, desktop and phone, in `candidates/screenshots/<story>/`.
-3. A one-page review sheet: the one-sentence story, the metaphor, the copy of every frame, the fact table, unknowns, contradictions, and anything you changed in the incident file.
+3. A one-page review sheet: the one-sentence story, the metaphor, if there is one, the copy of every frame, the fact table, unknowns, contradictions, and anything you changed in the incident file.
 
 James reviews and tweaks. Nothing is published until he approves.
