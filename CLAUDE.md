@@ -38,6 +38,14 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Do not add personal data about private individuals.
 - Do not add patient data, protected health information or screenshots from customer environments.
 
+## Working rule
+
+- Never commit to `main` directly.
+- Do each task on its own branch.
+- Open a pull request when the work is ready. The preview workflow (`.github/workflows/preview.yml`) deploys it to an Azure Static Web Apps preview URL and posts the URL on the pull request.
+- Merge to `main` only after James Green approves the preview. Merging to `main` is what deploys to production.
+- Another session may be working in this folder at the same time. Commit only the files you changed for your task. Never use bare `git stash` or `git add -A`.
+
 ## Publishing rules
 
 - Only James Green can publish changes.
@@ -153,6 +161,8 @@ Motion:
 - `azure/staticwebapp.config.json` redirects `/` to `/ai-escape-tracker/`, sets the 404 page and sets security headers. The Content-Security-Policy allows scripts from the site itself only (`script-src 'self'`).
 - The deployment token is in the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never print it or write it to a file.
 - The Static Web App is not linked to GitHub through Azure. Do not link it.
+- `.github/workflows/preview.yml` deploys each pull request from a branch of this repository to its own preview URL, after `npm run validate` passes, and removes it when the pull request closes. Pull requests from forks get no preview: they have no access to the token. The Free plan allows 3 previews at a time.
+- Search engines must not index the site until it moves to www.cognome.com: every page carries `<meta name="robots" content="noindex">` (`src/layouts/Base.astro`) and every response carries `X-Robots-Tag: noindex` (`azure/staticwebapp.config.json`). Remove both when path routing from cognome.com goes live.
 
 ## Incident files
 
@@ -183,7 +193,7 @@ Motion:
 - `npm ci` installs the dependencies.
 - `npm run dev` starts the development server at http://localhost:4321/ai-escape-tracker/.
 - `npm run validate` runs the full check: type check, build, script and no-JavaScript check, and validation test.
-- CI runs `npm run validate` on every pull request (validate.yml) and before every deploy from main (deploy.yml).
+- CI runs `npm run validate` on every pull request (validate.yml), before every preview deploy (preview.yml) and before every deploy from main (deploy.yml).
 
 ## Licenses
 
