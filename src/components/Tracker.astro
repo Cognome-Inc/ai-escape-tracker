@@ -19,6 +19,7 @@ import {
   type Point,
 } from '../lib/chart';
 import { renderPanel } from '../lib/panel';
+import { salesLines } from '../lib/sales-lines';
 
 interface Props {
   selected?: string;
@@ -53,7 +54,7 @@ const linksFor = (p: Point) => ({
 const stories = Object.fromEntries(
   incidents.filter((i) => i.data.story).map((i) => [i.id, { title: i.data.title, sources: i.data.sources, story: i.data.story }]),
 );
-const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, points, stories, selected: selected ?? null }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, points, stories, selected: selected ?? null, salesLines: salesLines() }).replace(/</g, '\\u003c');
 ---
 
 <div class="tracker">
@@ -103,6 +104,8 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
       <figure class="chart" id="chart">
         <div class="chart-area" id="chart-area"><Fragment set:html={chartSvg} /></div>
         <p class="chart-prompt" id="chart-prompt" hidden={!!sel}>Click any dot to see what happened.</p>
+        {/* The rotating Cognome message. JavaScript fills and places it; without JavaScript it stays hidden. */}
+        <aside class="sales-line" id="sales-line" aria-label="From Cognome" hidden></aside>
         <div class="hovercard" id="hovercard" role="tooltip" hidden></div>
         <p class="empty" id="chart-empty" hidden>No escapes match these filters.</p>
       </figure>
@@ -113,6 +116,9 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
       {sel && <Fragment set:html={renderPanel(sel, linksFor(sel))} />}
     </aside>
   </div>
+
+  {/* On phones the Cognome message sits here, under the chart. */}
+  <div class="sales-line-slot" id="sales-line-slot"></div>
 
   <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
 

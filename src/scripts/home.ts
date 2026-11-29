@@ -80,6 +80,25 @@ function flipCounter() {
 interface Data {
   today: string; start: string; base: string; site: string;
   points: Point[]; stories: Record<string, any>; selected: string | null;
+  salesLines: { number: number; question: string; linkText: string; href: string }[];
+}
+
+// ---------- the Cognome message ----------
+
+/**
+ * One message per visit, in order, looping at the end. The last number shown
+ * is stored in localStorage. If storage fails, a random message shows.
+ */
+function pickSalesLine(lines: Data['salesLines']) {
+  const KEY = 'ai-escape-tracker.sales-line';
+  try {
+    const last = Number(window.localStorage.getItem(KEY));
+    const next = lines.find((l) => l.number > last) ?? lines[0];
+    window.localStorage.setItem(KEY, String(next.number));
+    return next;
+  } catch {
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
 }
 
 function initTracker(data: Data) {
@@ -169,6 +188,107 @@ function initTracker(data: Data) {
     lm.select('tspan.muted').text((d) => ` ${d.total}`);
     tr(lm).attr('x', (d: Layout['labels'][number]) => d.x).attr('y', (d: Layout['labels'][number]) => d.y + 4);
     paintSelection();
+    placeSalesLine();
+  }
+
+  // The Cognome message sits below the chart's top-left note. It must never
+  // cover a dot, a selection ring, a callout or a company label: if this view
+  // leaves no room, it hides until a view that does. On phones it sits under
+  // the chart instead. It is hidden while a story plays (CSS).
+  const lineEl = document.getElementById('sales-line');
+  const lineSlot = document.getElementById('sales-line-slot');
+  const chartFig = document.getElementById('chart');
+  const phone = window.matchMedia('(max-width: 720px)');
+  const line = data.salesLines.length ? pickSalesLine(data.salesLines) : null;
+  if (lineEl && line) {
+    lineEl.innerHTML =
+      `<p class="sl-question">${esc(line.question)}</p>` +
+      `<a class="sl-link" href="${esc(line.href)}">${esc(line.linkText)}<span aria-hidden="true"> →</span></a>` +
+      `<p class="sl-tagline">Smarter Safer Secure AI</p>`;
+    lineEl.dataset.number = String(line.number);
+  }
+  const measure = document.createElement('canvas').getContext('2d');
+  const textWidth = (s: string, font: string) => {
+    if (!measure) return s.length * 7;
+    measure.font = font;
+    return measure.measureText(s).width;
+  };
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  function lineCollides(box: Box): boolean {
+    for (const n of layout.nodes) {
+      // The ring is r + 3.5; keep a little air beyond it.
+      const r = n.r + 3.5 + 3;
+      const cx = Math.max(box.x0, Math.min(n.x, box.x1)), cy = Math.max(box.y0, Math.min(n.y, box.y1));
+      if ((n.x - cx) ** 2 + (n.y - cy) ** 2 < r * r) return true;
+    }
+    for (const c of layout.callouts) {
+      const w = textWidth(c.text, '600 12px Inter');
+      const x0 = c.anchor === 'end' ? c.x - w : c.x;
+      if (overlaps(box, { x0: x0 - 3, y0: c.y - 13, x1: x0 + w + 3, y1: c.y + 5 })) return true;
+      // The leader line from the dot to the label.
+      const ex = c.x + (c.anchor === 'end' ? 4 : -4), ey = c.y - 4, qx = (c.ax + c.x) / 2;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const x = (1 - t) ** 2 * c.ax + 2 * (1 - t) * t * qx + t * t * ex;
+        const y = (1 - t) ** 2 * c.ay + 2 * (1 - t) * t * c.ay + t * t * ey;
+        if (x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1) return true;
+      }
+    }
+    for (const l of layout.labels) {
+      const w = textWidth(l.company, '600 12px Inter') + textWidth(` ${l.total}`, '400 12px Inter');
+      if (overlaps(box, { x0: l.x - 3, y0: l.y + 4 - 13, x1: l.x + w + 3, y1: l.y + 4 + 5 })) return true;
+    }
+    const ctm = (svg.node() as SVGSVGElement).getScreenCTM();
+    if (ctm && !prompt.hidden && getComputedStyle(prompt).display !== 'none') {
+      // The prompt is HTML: convert its page box into chart units.
+      const p = prompt.getBoundingClientRect(), k = ctm.a || 1;
+      const u = (x: number, y: number) => ({ x: (x - ctm.e) / k, y: (y - ctm.f) / k });
+      const a = u(p.left, p.top), b = u(p.right, p.bottom);
+      if (overlaps(box, { x0: a.x - 6, y0: a.y - 4, x1: b.x + 6, y1: b.y + 4 })) return true;
+    }
+    return false;
+  }
+  let lineRevealed = false;
+  function showLine(on: boolean) {
+    if (!lineEl) return;
+    lineEl.hidden = !on;
+    if (on && !lineRevealed) {
+      lineRevealed = true;
+      // A gentle fade once the chart has drawn. Reduce motion shows it at once (CSS).
+      window.setTimeout(() => requestAnimationFrame(() => lineEl.classList.add('sl-in')), reduce ? 0 : 350);
+    }
+  }
+  function placeSalesLine() {
+    if (!lineEl || !line || !chartFig || !lineSlot) return;
+    if (phone.matches) {
+      if (lineEl.parentElement !== lineSlot) lineSlot.appendChild(lineEl);
+      lineEl.classList.remove('on-chart');
+      lineEl.style.left = lineEl.style.top = lineEl.style.maxWidth = '';
+      showLine(true);
+      return;
+    }
+    if (lineEl.parentElement !== chartFig) chartFig.insertBefore(lineEl, card);
+    lineEl.classList.add('on-chart');
+    // Chart units to page pixels. The SVG can be drawn smaller than its
+    // layout (for example when the "no escapes" note takes room), so map
+    // through its actual on-screen transform instead of assuming 1:1.
+    const ctm = (svg.node() as SVGSVGElement).getScreenCTM();
+    if (!ctm) { showLine(false); return; }
+    const fig = chartFig.getBoundingClientRect();
+    const k = ctm.a || 1;
+    const left = layout.plot.left + 6, top = layout.plot.top + 2;
+    const room = layout.plot.right - left - 8;
+    lineEl.style.left = `${ctm.e + k * left - fig.left}px`;
+    lineEl.style.top = `${ctm.f + k * top - fig.top}px`;
+    lineEl.style.maxWidth = `${Math.max(0, Math.min(300, room * k))}px`;
+    // Measure while invisible, then decide, in chart units.
+    lineEl.style.visibility = 'hidden';
+    lineEl.hidden = false;
+    const w = lineEl.offsetWidth / k, h = lineEl.offsetHeight / k;
+    lineEl.style.visibility = '';
+    const box = { x0: left - 6, y0: top - 4, x1: left + w + 8, y1: top + h + 6 };
+    const fits = room * k >= 200 && box.y1 <= layout.plot.bottom && !lineCollides(box);
+    showLine(fits);
   }
 
   function paintSelection() {
