@@ -43,7 +43,7 @@ const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, 
                 <td><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>
                 <td>{i.data.reach}. {REACH_LABELS[i.data.reach]}</td>
                 <td>{METHODS[i.data.escape_method].label}</td>
-                <td><StatusBadge status={i.data.status} /></td>
+                <td class="statuses">{i.data.status.map((s) => <StatusBadge status={s} />)}</td>
               </tr>
             ))}
           </tbody>

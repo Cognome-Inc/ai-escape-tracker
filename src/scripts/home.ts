@@ -14,7 +14,7 @@ import {
   axisSvg,
   layoutChart,
   REACH_LABELS,
-  STATUS_LABELS,
+  statusText,
   type Layout,
   type Node as ChartNode,
   type Point,
@@ -122,7 +122,7 @@ function initTracker(data: Data) {
       (p) =>
         (!state.company || p.company === state.company) &&
         (!state.method || p.method === state.method) &&
-        (!state.status || p.status === state.status) &&
+        (!state.status || p.status.includes(state.status as Point['status'][number])) &&
         (!state.exact || p.exact),
     );
 
@@ -407,7 +407,7 @@ function initTracker(data: Data) {
       `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)}</p>` +
       `<dl><dt>How far</dt><dd>${p.reach} of 5: ${esc(REACH_LABELS[p.reach])}</dd>` +
       `<dt>Method</dt><dd>${esc(METHODS[p.method].label)}</dd>` +
-      `<dt>Status</dt><dd>${esc(STATUS_LABELS[p.status])}</dd></dl>`;
+      `<dt>Status</dt><dd>${esc(statusText(p.status))}</dd></dl>`;
     card.hidden = false;
     const wrap = card.parentElement!.getBoundingClientRect();
     const r = a.getBoundingClientRect();

@@ -22,13 +22,14 @@ The timeline places each incident at the date it happened. It does not use the d
 
 ## Statuses
 
-Each incident has one status.
+Each incident has one or more statuses. Every incident has exactly one of Escaped or Reported, never both. Disputed and Borderline are optional and can go with either.
 
 | Status | Meaning |
 |---|---|
 | Escaped | A primary source or at least two independent credible sources confirm the incident. |
 | Reported | A credible source reports the incident. No one has confirmed it yet. |
 | Disputed | The company or other credible sources challenge the account. |
+| Borderline | The event is documented, but whether it meets the definition of an escape is open to debate. The incident page says why. |
 
 ## Suggest an incident or a correction
 

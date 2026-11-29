@@ -1,5 +1,6 @@
 // Proves that incident validation works.
-// 1. Copy the invalid test fixture into the incidents folder.
+// Runs once per invalid test fixture:
+// 1. Copy the fixture into the incidents folder.
 // 2. Run `astro sync`, which validates every incident file.
 // 3. Expect a failure that names each broken field.
 // 4. Delete the copy, even when the test fails.
@@ -11,54 +12,71 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fixture = path.join(root, 'tests/fixtures/invalid-incident.md');
-const target = path.join(root, 'src/content/incidents/zz-validation-test-fixture.md');
 const astro = path.join(root, 'node_modules/.bin/astro');
 
-const expected = [
-  'data does not match collection schema',
-  'date_occurred: Use a real date',
-  'date_reported: Write the date in quotes',
-  'environment',
-  'status',
-  'sources: List at least one source.',
-  'escape_method',
-  'reach must be 1 to 5.',
-  'unknown_field',
+// Each fixture, with the errors its rejection must name.
+// invalid-incident.md breaks the basic field rules. Its errors stop zod
+// before the cross-field rules run, so invalid-status.md is valid except for
+// its statuses and tests those rules.
+const cases = [
+  {
+    fixture: 'tests/fixtures/invalid-incident.md',
+    expected: [
+      'data does not match collection schema',
+      'date_occurred: Use a real date',
+      'date_reported: Write the date in quotes',
+      'environment',
+      'status',
+      'sources: List at least one source.',
+      'escape_method',
+      'reach must be 1 to 5.',
+      'unknown_field',
+    ],
+  },
+  {
+    fixture: 'tests/fixtures/invalid-status.md',
+    expected: [
+      'data does not match collection schema',
+      'status needs exactly one of Escaped or Reported.',
+      'Borderline needs borderline_reason',
+    ],
+  },
 ];
-
-if (existsSync(target)) {
-  console.error(`Stop: ${path.relative(root, target)} already exists. Delete it and run the test again.`);
-  process.exit(1);
-}
+const target = path.join(root, 'src/content/incidents/zz-validation-test-fixture.md');
 
 let failed = false;
-try {
-  copyFileSync(fixture, target);
-  const result = spawnSync(astro, ['sync'], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-  });
-  // CI runners force colored output. Remove ANSI codes before matching text.
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.replace(/\x1b\[[0-9;]*m/g, '');
+for (const { fixture, expected } of cases) {
+  if (existsSync(target)) {
+    console.error(`Stop: ${path.relative(root, target)} already exists. Delete it and run the test again.`);
+    process.exit(1);
+  }
+  try {
+    copyFileSync(path.join(root, fixture), target);
+    const result = spawnSync(astro, ['sync'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+    });
+    // CI runners force colored output. Remove ANSI codes before matching text.
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.replace(/\x1b\[[0-9;]*m/g, '');
 
-  if (result.status === 0) {
-    console.error('FAIL: astro sync accepted the invalid test fixture. The schema is not strict enough.');
-    failed = true;
-  } else {
-    const missing = expected.filter((text) => !output.includes(text));
-    if (missing.length > 0) {
-      console.error('FAIL: astro sync failed, but these expected errors were missing:');
-      for (const m of missing) console.error(`  - ${m}`);
-      console.error('\nFull output:\n' + output);
+    if (result.status === 0) {
+      console.error(`FAIL: astro sync accepted ${fixture}. The schema is not strict enough.`);
       failed = true;
     } else {
-      console.log('PASS: the invalid test fixture was rejected for every expected reason.');
+      const missing = expected.filter((text) => !output.includes(text));
+      if (missing.length > 0) {
+        console.error(`FAIL: astro sync rejected ${fixture}, but these expected errors were missing:`);
+        for (const m of missing) console.error(`  - ${m}`);
+        console.error('\nFull output:\n' + output);
+        failed = true;
+      } else {
+        console.log(`PASS: ${fixture} was rejected for every expected reason.`);
+      }
     }
+  } finally {
+    rmSync(target, { force: true });
   }
-} finally {
-  rmSync(target, { force: true });
 }
 
 process.exit(failed ? 1 : 0);

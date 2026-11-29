@@ -25,7 +25,11 @@ export const STATUS_LABELS: Record<string, string> = {
   Escaped: 'Confirmed',
   Reported: 'Not yet confirmed',
   Disputed: 'Disputed',
+  Borderline: 'Borderline',
 };
+
+/** All of an incident's statuses as text, for example "Confirmed · Borderline". */
+export const statusText = (status: string[]): string => status.map((s) => STATUS_LABELS[s] ?? s).join(' · ');
 
 export interface Point {
   id: string;
@@ -33,7 +37,7 @@ export interface Point {
   title: string;
   company: string;
   method: MethodKey;
-  status: 'Escaped' | 'Reported' | 'Disputed';
+  status: ('Escaped' | 'Reported' | 'Disputed' | 'Borderline')[];
   reach: number;
   /** Month the dot sits in, "YYYY-MM". */
   month: string;
@@ -326,7 +330,7 @@ const GRID = '#E4E3DE';
 const MUTED = '#6B6B66';
 
 export function dotAria(p: Point): string {
-  return `${p.title}. ${p.company}. ${p.dateLabel}. ${REACH_LABELS[p.reach]}. ${METHODS[p.method].label}. ${STATUS_LABELS[p.status]}.${p.hasStory ? ' Full story available.' : ''}`;
+  return `${p.title}. ${p.company}. ${p.dateLabel}. ${REACH_LABELS[p.reach]}. ${METHODS[p.method].label}. ${statusText(p.status)}.${p.hasStory ? ' Full story available.' : ''}`;
 }
 
 /** Year labels at each January and at the first month. */

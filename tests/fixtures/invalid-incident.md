@@ -6,7 +6,7 @@
 # Deliberate errors:
 #   - date_occurred is not a real month.
 #   - date_reported is not quoted.
-#   - environment and status use values that are not allowed.
+#   - environment uses a value that is not allowed, and status is not a list of allowed values.
 #   - sources is empty.
 #   - escape_method is missing.
 #   - reach is 7, outside 1 to 5.

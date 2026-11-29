@@ -74,6 +74,13 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 | Escaped | A primary source or at least two independent credible sources confirm it. |
 | Reported | A credible report that is not confirmed yet. |
 | Disputed | The company or other credible sources challenge the account. |
+| Borderline | The event is documented, but whether it meets the definition of an escape is open to debate. |
+
+- `status` is a list. Every incident has exactly one of Escaped or Reported, never both. Disputed and Borderline are optional and can go with either.
+- A Borderline incident needs `borderline_reason`: why it is open to debate, in one or two plain sentences. The incident page shows it.
+- Every status shows on the panel, the incident page, the list page and the hover card.
+- A Borderline incident with a day-precise date resets the "days without an AI escape" counter, like any other incident.
+- There is no Borderline filter. Do not add one.
 
 ## Look
 
@@ -174,7 +181,7 @@ Motion:
 - Do not put any other `.md` file in that folder. The build treats every `.md` file there as an incident.
 - The schema is in `src/content.config.ts`. Keep it strict. A bad file must fail the build.
 - Put every date in quotes. Unquoted YAML dates are unsafe: the parser turns `2025-02-30` into March 2 without an error.
-- Front matter fields: `title`, `date_occurred`, `date_reported`, `date_occurred_label` (optional), `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
+- Front matter fields: `title`, `date_occurred`, `date_reported`, `date_occurred_label` (optional), `ai_company`, `model`, `environment`, `contained_in`, `status` (a list), `borderline_reason` (with Borderline only), `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
 - `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
 - `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
@@ -184,13 +191,14 @@ Motion:
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.
 - Each source has `title`, `url`, `publisher`, `date` and `primary`.
 - The body holds the full account.
-- When you change the schema, update CONTRIBUTING.md, METHODOLOGY.md, the issue templates and `tests/fixtures/invalid-incident.md` to match.
+- When you change the schema, update CONTRIBUTING.md, METHODOLOGY.md, the issue templates and the fixtures in `tests/fixtures/` to match.
 
 ## The validation test
 
-- `tests/fixtures/invalid-incident.md` is deliberately invalid. Do not fix it.
-- `scripts/test-validation.mjs` copies it into the incidents folder, runs `astro sync`, expects named errors and deletes the copy.
-- The fixture never reaches the published site.
+- `tests/fixtures/invalid-incident.md` and `tests/fixtures/invalid-status.md` are deliberately invalid. Do not fix them.
+- `invalid-incident.md` breaks the basic field rules. `invalid-status.md` is valid except for its statuses (Escaped and Reported together, Borderline without a reason). Basic field errors stop the cross-field checks from running, so the status rules need their own fixture.
+- `scripts/test-validation.mjs` copies each fixture into the incidents folder in turn, runs `astro sync`, expects named errors and deletes the copy.
+- The fixtures never reach the published site.
 
 ## Commands
 

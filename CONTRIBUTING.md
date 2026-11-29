@@ -49,7 +49,8 @@ ai_company: "Example Labs"        # Same spelling as other incidents. Use "Compa
 model: "Example Model 1"
 environment: "testing"            # "testing" or "real-world"
 contained_in: "An evaluation sandbox with no internet access"
-status: "Reported"                # "Escaped", "Reported" or "Disputed"
+status: ["Reported"]              # Exactly one of "Escaped" or "Reported". Add "Disputed" or "Borderline" if they apply.
+# borderline_reason: "..."        # Required with "Borderline": why it is open to debate, in one or two plain sentences.
 escape_method: "worked-around-control"  # "exploited-flaw", "worked-around-control", "misconfiguration", "used-credentials" or "other"
 reach: 3                          # 1 to 5. See "How to score reach" below.
 summary: "One or two neutral sentences that describe what happened."
@@ -102,7 +103,8 @@ The build enforces these rules. A file that breaks a rule fails the check.
 - No date can be in the future.
 - `last_reviewed` must not be before `date_reported`.
 - `environment` must be `testing` or `real-world`.
-- `status` must be `Escaped`, `Reported` or `Disputed`.
+- `status` is a list. It has exactly one of `Escaped` or `Reported`, never both. `Disputed` and `Borderline` are optional and can go with either.
+- An incident with `Borderline` needs `borderline_reason`. No other incident may have it.
 - `reach` is required. It must be a whole number from 1 to 5.
 - `escape_method` is required. It must be `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials` or `other`. METHODOLOGY.md section 6 explains each method.
 - `sources` must have at least one entry.
