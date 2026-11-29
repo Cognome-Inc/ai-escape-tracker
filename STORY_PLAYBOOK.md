@@ -34,7 +34,7 @@ This playbook covers the process. [STORY_STYLE.md](STORY_STYLE.md) covers how a 
 5. The twist or irony: a quiet, words-only frame.
 6. Optional foil: quiet frame.
 7. Who noticed: quiet frame, with dates.
-8. What the company did: quiet frame. STORY_STYLE.md sets what the last frame holds.
+8. What the company did: quiet frame. STORY_STYLE.md sets what the last frame holds. The shared engine ends every story the same way: "Next escape" returns the reader to the chart. A story never links to another story.
 
 Cut any frame that repeats another. Prefer a quiet words-only frame over a busy drawing when the point is a single fact.
 

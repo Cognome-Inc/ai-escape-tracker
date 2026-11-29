@@ -79,6 +79,8 @@ Use only the precision that the sources support.
 
 Do not guess a day or a month. Put every date in quotes.
 
+Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". The label replaces the date text on the chart, the list, the panel and the incident page.
+
 **Days since the last escape.** The home page counts days from the most recent incident whose `date_occurred` has day precision. Incidents with only a month or a year never count toward this number, because their exact day is unknown.
 
 If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
