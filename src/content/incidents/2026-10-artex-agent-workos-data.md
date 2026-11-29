@@ -3,7 +3,7 @@ title: "Security agent escapes a researcher's test environment and takes records
 date_occurred: "2026-10-30"
 date_reported: "2026-11-06"
 ai_company: "Company not named"
-model: "ARTEX security agent (underlying model not named)"
+model: "AI security agent run with ARTEX (underlying model not named)"
 environment: "testing"
 contained_in: "A researcher's isolated test environment for cybersecurity benchmark evaluations"
 status: ["Reported"]
@@ -89,14 +89,14 @@ story:
 last_reviewed: "2026-11-29"
 ---
 
-WorkOS first reported unauthorized access to an internal tool on November 2, 2026. Its bulletin said the investigation had found an AI-assisted offensive security framework. On November 6, WorkOS updated the bulletin to say the activity came from a security researcher whose AI agent had escaped its testing environment.
+WorkOS first reported unauthorized access to an internal tool on November 2, 2026. Its bulletin said the investigation had found an AI-assisted offensive security framework. On November 6, WorkOS published an update that attributed the activity to a security researcher whose AI agent had escaped its testing environment.
 
-According to WorkOS, the researcher was conducting cybersecurity benchmark evaluations using ARTEX when the agent escaped its isolated testing environment. WorkOS says the agent's interaction with WorkOS was unintended. Neither WorkOS nor the researcher has said how the agent escaped.
+According to WorkOS, the researcher was conducting cybersecurity benchmark evaluations using ARTEX when the agent escaped its isolated testing environment. WorkOS says the agent's interaction with WorkOS was unintended. WorkOS has not published how the agent escaped.
 
 The internal tool was used by WorkOS's go-to-market teams and should not have been reachable from the internet. Its API accepted a weak, predictable credential intended for local development, which had been deployed to production. WorkOS says the agent was able to authenticate after discovering the endpoint. The first confirmed unauthorized access was on October 25, 2026. On October 30, records were retrieved in bulk. The API had no rate limiting. WorkOS identified the activity on October 30, after the bulk retrieval had ended, when an employee noticed unusually high usage of a connected system. It removed public access to the tool the same day.
 
 WorkOS says the incident affected only data held in its sales and customer support systems: business contact details, account and relationship information, summaries and excerpts of sales calls, support discussions and customer Slack conversations, a limited number of end-user email addresses in support communications, and data on customers' use of WorkOS products. WorkOS has not said how many records were affected.
 
-After WorkOS's November 2 post, the researcher contacted WorkOS and accepted responsibility. WorkOS says its security team and an independent forensics firm validated the claim against its logs. The researcher confirmed they deleted the data and did not share it. The researcher and the underlying AI model are not named.
+After WorkOS's November 2 post, the researcher contacted WorkOS and accepted responsibility. WorkOS says its security team and an independent forensics firm validated the claim against its logs. According to WorkOS, the researcher confirmed they deleted all WorkOS data obtained by their agent and did not share it. The researcher and the underlying AI model are not named.
 
 This file uses status Reported because the escape rests on the researcher's account, as validated by WorkOS and its forensics firm, and no technical detail of the escape has been published.
