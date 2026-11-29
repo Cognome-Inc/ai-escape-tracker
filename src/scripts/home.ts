@@ -86,19 +86,29 @@ interface Data {
 // ---------- the Cognome message ----------
 
 /**
- * One message per visit, in order, looping at the end. The last number shown
- * is stored in localStorage. If storage fails, a random message shows.
+ * The messages in number order, looping. `next()` moves on one message and
+ * saves its number in localStorage, so the next visit continues from there.
+ * If storage fails, the rotation starts at a random message.
  */
-function pickSalesLine(lines: Data['salesLines']) {
+function salesRotation(lines: Data['salesLines']) {
   const KEY = 'ai-escape-tracker.sales-line';
+  let i: number;
+  let store = true;
   try {
     const last = Number(window.localStorage.getItem(KEY));
-    const next = lines.find((l) => l.number > last) ?? lines[0];
-    window.localStorage.setItem(KEY, String(next.number));
-    return next;
+    const at = lines.findIndex((l) => l.number === last);
+    i = at; // -1 when nothing is stored: next() shows the first message.
   } catch {
-    return lines[Math.floor(Math.random() * lines.length)];
+    store = false;
+    i = Math.floor(Math.random() * lines.length) - 1;
   }
+  return {
+    next() {
+      i = (i + 1) % lines.length;
+      if (store) { try { window.localStorage.setItem(KEY, String(lines[i].number)); } catch { store = false; } }
+      return lines[i];
+    },
+  };
 }
 
 function initTracker(data: Data) {
@@ -191,21 +201,66 @@ function initTracker(data: Data) {
     placeSalesLine();
   }
 
-  // The Cognome message sits below the chart's top-left note. It must never
-  // cover a dot, a selection ring, a callout or a company label: if this view
-  // leaves no room, it hides until a view that does. On phones it sits under
-  // the chart instead. It is hidden while a story plays (CSS).
+  // The Cognome message: one fixed-size card in the top left of the chart.
+  // On the all-companies view it sits between the 10 and 15 gridlines. It
+  // must never cover a dot, a selection ring, a callout or a company label:
+  // if a view leaves no room, it hides for that view. On phones it sits under
+  // the chart. It is hidden while a story plays (CSS).
+  //
+  // The next message shows on every redraw: page load, a company filter, the
+  // method or events dropdown, "Exact dates only" and the end of a story.
+  // Selecting a dot, hovering and resizing only re-place the card.
   const lineEl = document.getElementById('sales-line');
   const lineSlot = document.getElementById('sales-line-slot');
   const chartFig = document.getElementById('chart');
   const phone = window.matchMedia('(max-width: 720px)');
-  const line = data.salesLines.length ? pickSalesLine(data.salesLines) : null;
-  if (lineEl && line) {
+  const rotation = data.salesLines.length ? salesRotation(data.salesLines) : null;
+  let line: Data['salesLines'][number] | null = null;
+  // The close button hides the card until the end of the next story. Not saved.
+  let lineClosed = false;
+  const fill = (el: HTMLElement, l: Data['salesLines'][number]) => {
+    (el.querySelector('.sl-question') as HTMLElement).textContent = l.question;
+    const a = el.querySelector('.sl-btn') as HTMLAnchorElement;
+    a.textContent = l.linkText;
+    a.href = l.href;
+    el.dataset.number = String(l.number);
+  };
+  if (lineEl && rotation) {
     lineEl.innerHTML =
-      `<p class="sl-question">${esc(line.question)}</p>` +
-      `<a class="sl-link" href="${esc(line.href)}">${esc(line.linkText)}<span aria-hidden="true"> →</span></a>` +
-      `<p class="sl-tagline">Smarter Safer Secure AI</p>`;
-    lineEl.dataset.number = String(line.number);
+      '<button type="button" class="sl-close" aria-label="Close message">×</button>' +
+      '<div class="sl-group"><p class="sl-question"></p><a class="sl-btn" href="#"></a></div>';
+    lineEl.querySelector('.sl-close')!.addEventListener('click', () => {
+      lineClosed = true;
+      showLine(false);
+      (svg.node() as SVGSVGElement).focus({ preventScroll: true });
+    });
+  }
+  /** Show the next message. Called only on a redraw. */
+  function nextLine() {
+    if (!lineEl || !rotation || lineClosed) return;
+    line = rotation.next();
+    fill(lineEl, line);
+    lineFade = true;
+  }
+  /**
+   * Fix the card's height to the tallest message at its width, so it never
+   * changes size between messages. On wide screens the width is fixed by CSS.
+   */
+  let sizedFor = -1;
+  function sizeLine() {
+    if (!lineEl || !line) return;
+    const width = lineEl.offsetWidth;
+    if (!width || width === sizedFor) return;
+    sizedFor = width;
+    const probe = lineEl.cloneNode(true) as HTMLElement;
+    probe.removeAttribute('id');
+    probe.hidden = false;
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', top: '0', width: `${width}px`, height: 'auto' });
+    document.body.appendChild(probe);
+    let tallest = 0;
+    for (const l of data.salesLines) { fill(probe, l); tallest = Math.max(tallest, probe.offsetHeight); }
+    probe.remove();
+    lineEl.style.height = `${Math.ceil(tallest)}px`;
   }
   const measure = document.createElement('canvas').getContext('2d');
   const textWidth = (s: string, font: string) => {
@@ -248,22 +303,28 @@ function initTracker(data: Data) {
     }
     return false;
   }
-  let lineRevealed = false;
+  let lineFade = true;
   function showLine(on: boolean) {
     if (!lineEl) return;
     lineEl.hidden = !on;
-    if (on && !lineRevealed) {
-      lineRevealed = true;
-      // A gentle fade once the chart has drawn. Reduce motion shows it at once (CSS).
+    if (!on) { lineEl.classList.remove('sl-in'); return; }
+    if (lineFade || !lineEl.classList.contains('sl-in')) {
+      // A gentle fade after the chart draws. Reduce motion shows it at once (CSS).
+      lineFade = false;
+      lineEl.classList.remove('sl-in');
+      void lineEl.offsetWidth;
       window.setTimeout(() => requestAnimationFrame(() => lineEl.classList.add('sl-in')), reduce ? 0 : 350);
     }
   }
   function placeSalesLine() {
     if (!lineEl || !line || !chartFig || !lineSlot) return;
+    if (lineClosed) { showLine(false); return; }
     if (phone.matches) {
       if (lineEl.parentElement !== lineSlot) lineSlot.appendChild(lineEl);
       lineEl.classList.remove('on-chart');
-      lineEl.style.left = lineEl.style.top = lineEl.style.maxWidth = '';
+      lineEl.style.left = lineEl.style.top = '';
+      lineEl.hidden = false;
+      sizeLine();
       showLine(true);
       return;
     }
@@ -276,19 +337,40 @@ function initTracker(data: Data) {
     if (!ctm) { showLine(false); return; }
     const fig = chartFig.getBoundingClientRect();
     const k = ctm.a || 1;
-    const left = layout.plot.left + 6, top = layout.plot.top + 2;
-    const room = layout.plot.right - left - 8;
-    lineEl.style.left = `${ctm.e + k * left - fig.left}px`;
-    lineEl.style.top = `${ctm.f + k * top - fig.top}px`;
-    lineEl.style.maxWidth = `${Math.max(0, Math.min(300, room * k))}px`;
     // Measure while invisible, then decide, in chart units.
+    const wasHidden = lineEl.hidden;
     lineEl.style.visibility = 'hidden';
     lineEl.hidden = false;
+    sizeLine();
     const w = lineEl.offsetWidth / k, h = lineEl.offsetHeight / k;
     lineEl.style.visibility = '';
-    const box = { x0: left - 6, y0: top - 4, x1: left + w + 8, y1: top + h + 6 };
-    const fits = room * k >= 200 && box.y1 <= layout.plot.bottom && !lineCollides(box);
-    showLine(fits);
+    lineEl.hidden = wasHidden;
+    const left = layout.plot.left + 8;
+    const clear = 6 / k; // clear space above and below, so it touches neither gridline
+    const pad = 4 / k;
+    let spot: { x: number; y: number } | null = null;
+    if (left + w + pad <= layout.plot.right) {
+      // Try the gaps between gridlines from the top down, staying in the upper
+      // half of the plot. A gap may span several gridlines on small scales.
+      const ticks = [...layout.yTicks].sort((a, b) => b - a);
+      const mid = (layout.plot.top + layout.plot.bottom) / 2;
+      outer: for (let i = 0; i < ticks.length - 1; i++) {
+        const y0 = layout.yOf(ticks[i]);
+        if (y0 > mid) break;
+        for (let j = i + 1; j < ticks.length; j++) {
+          const y1 = layout.yOf(ticks[j]);
+          if (y1 - y0 < h + 2 * clear) continue;
+          const y = (y0 + y1) / 2 - h / 2;
+          if (!lineCollides({ x0: left - pad, y0: y - pad, x1: left + w + pad, y1: y + h + pad })) spot = { x: left, y };
+          break;
+        }
+        if (spot) break outer;
+      }
+    }
+    if (!spot) { showLine(false); return; }
+    lineEl.style.left = `${ctm.e + k * spot.x - fig.left}px`;
+    lineEl.style.top = `${ctm.f + k * spot.y - fig.top}px`;
+    showLine(true);
   }
 
   function paintSelection() {
@@ -382,12 +464,13 @@ function initTracker(data: Data) {
     b.addEventListener('click', () => {
       state.company = b.dataset.company ?? '';
       controls.querySelectorAll('.cbtn').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      nextLine();
       applyFilters();
     }),
   );
-  (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; applyFilters(); });
-  (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; applyFilters(); });
-  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; applyFilters(); });
+  (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
+  (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
+  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; nextLine(); applyFilters(); });
   // "?company=<name>" opens the chart filtered to one company.
   const preset = params.get('company');
   if (preset && data.points.some((p) => p.company === preset)) {
@@ -462,6 +545,7 @@ function initTracker(data: Data) {
         // The visitor lands on the chart with the dot selected.
         history.replaceState({ id: fromId }, '', chartPath(data.base, fromId));
         selectDot(fromId, { push: false });
+        storyEnded();
       },
       // "Next escape", the same for every story: back to the chart page with no
       // dot selected and the prompt showing, so the reader picks the next one.
@@ -470,6 +554,7 @@ function initTracker(data: Data) {
         if (phase === 'under') {
           if (state.selected) clearSelection({ replace: true, instant: true });
           else history.replaceState({ id: null }, '', data.base);
+          storyEnded();
           return;
         }
         // Keyboard and screen reader users land on the chart.
@@ -478,10 +563,20 @@ function initTracker(data: Data) {
     });
   }
 
+  // The end of a story is a redraw: a closed message comes back, with the next one.
+  function storyEnded() {
+    lineClosed = false;
+    nextLine();
+    placeSalesLine();
+  }
+
   let resizeTimer = 0;
   window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => render(false), 150); });
 
+  nextLine();
   render(false);
+  // Size and place again once the self-hosted fonts have loaded.
+  document.fonts?.ready.then(() => { sizedFor = -1; placeSalesLine(); });
   if (data.selected) {
     selectDot(data.selected, { push: false });
     if (params.get('play') === '1') openStory(data.selected);
