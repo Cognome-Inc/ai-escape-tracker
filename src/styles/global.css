@@ -102,6 +102,12 @@ h3 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .badge.escaped { color: var(--status-escaped); }
 .badge.reported { color: #00727e; }
 .badge.disputed { color: #546e7a; }
+.badge.borderline { color: var(--bright-purple); }
+/* An incident can have more than one status. */
+td.statuses { white-space: nowrap; }
+td.statuses .badge + .badge { margin-left: 6px; }
+dd.statuses p { margin: 0 0 6px; }
+dd.statuses p:last-child { margin-bottom: 0; }
 .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--lilac); font-family: var(--font-label); font-size: 0.75rem; color: var(--deep-purple); white-space: nowrap; }
 .method { display: inline-flex; align-items: center; gap: 8px; }
 .cdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; vertical-align: 1px; }

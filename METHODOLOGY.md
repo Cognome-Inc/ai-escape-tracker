@@ -122,19 +122,25 @@ Rules:
 
 ## 8. Statuses
 
-Each incident has one status.
+Each incident has one or more statuses. Every incident has exactly one of Escaped or Reported, never both. Disputed and Borderline are optional and can go with either.
 
 | Status | Rule |
 |---|---|
 | Escaped | A primary source confirms the incident, or at least two independent credible sources confirm it. |
 | Reported | A credible source reports the incident. The Escaped rule is not met yet. |
 | Disputed | The company or another credible source challenges the account. |
+| Borderline | The event is documented, but whether it meets the definition of an escape (sections 2 to 4) is open to debate. |
+
+A Borderline incident says why in `borderline_reason`, in one or two plain sentences. The incident page shows the reason.
+
+A Borderline incident counts like any other. If its date has day precision, it resets the "days without an AI escape" counter.
 
 Status changes:
 
 - Change Reported to Escaped when the Escaped rule is met.
-- Change any status to Disputed when a credible challenge is published.
-- Change Disputed back when the challenge is withdrawn or resolved. Cite the source for the change.
+- Add Disputed when a credible challenge is published.
+- Remove Disputed when the challenge is withdrawn or resolved. Cite the source for the change.
+- Add Borderline when the event is documented but whether it counts is open to debate. Remove it when the question is settled.
 
 The build checks one part of the Escaped rule. An Escaped incident needs one primary source or sources from at least two different publishers. A reviewer must still confirm that the sources are independent and credible.
 

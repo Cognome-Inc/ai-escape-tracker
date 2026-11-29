@@ -67,7 +67,11 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
       <h2 id="facts-heading">Facts</h2>
       <dl class="facts">
         <dt>Status</dt>
-        <dd><StatusBadge status={d.status} /> <span class="meta">{STATUS_MEANING[d.status]}</span></dd>
+        <dd class="statuses">
+          {d.status.map((s) => (
+            <p><StatusBadge status={s} /> <span class="meta">{s === 'Borderline' && d.borderline_reason ? d.borderline_reason : STATUS_MEANING[s]}</span></p>
+          ))}
+        </dd>
         <dt>Date occurred</dt>
         <dd>{occurred}{d.date_occurred_label ? '' : precisionNote}</dd>
         <dt>Date reported</dt>

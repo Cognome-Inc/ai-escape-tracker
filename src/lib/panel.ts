@@ -3,7 +3,7 @@
 
 import { companyColor } from './companies';
 import { METHODS } from './methods';
-import { esc, REACH_LABELS, STATUS_LABELS, type Point } from './chart';
+import { esc, REACH_LABELS, statusText, type Point } from './chart';
 
 export interface PanelLinks {
   /** Public URL of this selection, used for sharing. */
@@ -31,7 +31,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
   <dl class="panel-facts">
     <dt>How far it got</dt><dd>${p.reach} of 5. ${esc(REACH_LABELS[p.reach])}</dd>
     <dt>Escape method</dt><dd>${esc(METHODS[p.method].label)}</dd>
-    <dt>Status</dt><dd>${esc(STATUS_LABELS[p.status])}</dd>
+    <dt>Status</dt><dd>${esc(statusText(p.status))}</dd>
     <dt>Environment</dt><dd>${env}</dd>
     <dt>Model</dt><dd>${esc(p.model)}</dd>
   </dl>

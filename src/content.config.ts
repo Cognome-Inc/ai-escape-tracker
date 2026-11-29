@@ -68,6 +68,7 @@ const reach = z.number().int().min(1, 'reach must be 1 to 5.').max(5, 'reach mus
 // Optional story beats. Every statement must cite at least one of the incident's sources.
 // Write "Not published" when the sources do not cover a beat; it may then have no sources.
 const NOT_PUBLISHED = 'Not published';
+const STATUS_ORDER = ['Escaped', 'Reported', 'Disputed', 'Borderline'];
 const storyItem = z.strictObject({
   label: text(60).optional(),
   date: partialDate.optional(),
@@ -145,7 +146,13 @@ export const incidentSchema = z
     model: text(150),
     environment: z.enum(['testing', 'real-world']),
     contained_in: text(300),
-    status: z.enum(['Escaped', 'Reported', 'Disputed']),
+    /**
+     * One or more statuses. Exactly one of Escaped or Reported. Disputed and
+     * Borderline are optional and go with either.
+     */
+    status: z.array(z.enum(['Escaped', 'Reported', 'Disputed', 'Borderline'])).min(1, 'List at least one status.'),
+    /** Required with Borderline: why it is open to debate, in one or two plain sentences. */
+    borderline_reason: text(300).optional(),
     escape_method: z.enum(METHOD_KEYS),
     reach,
     summary: text(500),
@@ -225,9 +232,25 @@ export const incidentSchema = z
       data.story.figures?.forEach((f, i) => check(f.sources, ['story', 'figures', i, 'sources']));
     }
 
+    // Status: exactly one of Escaped or Reported, each status once, and a
+    // reason with Borderline.
+    if (new Set(data.status).size !== data.status.length) {
+      ctx.addIssue({ code: 'custom', path: ['status'], message: 'List each status once.' });
+    }
+    const base = data.status.filter((s) => s === 'Escaped' || s === 'Reported');
+    if (base.length !== 1) {
+      ctx.addIssue({ code: 'custom', path: ['status'], message: 'status needs exactly one of Escaped or Reported.' });
+    }
+    if (data.status.includes('Borderline') && !data.borderline_reason) {
+      ctx.addIssue({ code: 'custom', path: ['borderline_reason'], message: 'Borderline needs borderline_reason: say why in one or two plain sentences.' });
+    }
+    if (data.borderline_reason && !data.status.includes('Borderline')) {
+      ctx.addIssue({ code: 'custom', path: ['borderline_reason'], message: 'borderline_reason is only for incidents with status Borderline.' });
+    }
+
     // Escaped needs a primary source or two sources from different publishers.
     // A reviewer must still confirm that the publishers are independent and credible.
-    if (data.status === 'Escaped') {
+    if (data.status.includes('Escaped')) {
       const hasPrimary = data.sources.some((s) => s.primary);
       const publishers = new Set(data.sources.map((s) => s.publisher.toLowerCase()));
       if (!hasPrimary && publishers.size < 2) {
@@ -242,6 +265,8 @@ export const incidentSchema = z
   })
   .transform((data) => ({
     ...data,
+    // Always shown in the same order: Escaped or Reported, then Disputed, then Borderline.
+    status: [...data.status].sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b)),
     date_occurred_precision: precisionOf(data.date_occurred),
   }));
 
