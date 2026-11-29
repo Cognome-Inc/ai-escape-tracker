@@ -33,6 +33,7 @@ const INK = '#222222';
 const LINE = '#B9B8B2';
 const FAINT = '#ECEBE6';
 const ACCENT = '#6C1F80';
+const LILAC = '#F1F0F8';
 const AGENT = '#111111';
 const GREY = '#B8B7B1';
 const MOVE = 1000;
@@ -92,6 +93,8 @@ function geometry(portrait: boolean) {
         'M1150,620 C1010,630 820,700 620,690',
       ],
       WALL_CROSS: { x: 900, y: 668 },
+      // Where the flock gathers after each step: outside the library, Modal, Hugging Face, OpenAI's clusters.
+      gather: [null, { x: 1000, y: 430 }, { x: 1150, y: 150 }, { x: 1290, y: 510 }, { x: 470, y: 590 }] as ({ x: number; y: number } | null)[],
       factPos: { modal: { x: 1040, y: 330 }, 'hugging-face': { x: 1150, y: 714 }, openai: { x: 180, y: 774 } },
       net: { x: 1080, y: 300, w: 400, h: 460, labelX: 1100, labelY: 336 },
       SITES: [{ x: 1170, y: 380 }, { x: 1330, y: 440 }, { x: 1190, y: 560 }, { x: 1350, y: 620 }, { x: 1230, y: 680 }],
@@ -123,6 +126,7 @@ function geometry(portrait: boolean) {
       'M440,1225 C760,1220 760,900 520,740',
     ],
     WALL_CROSS: { x: 724, y: 880 },
+    gather: [null, { x: 520, y: 935 }, { x: 470, y: 990 }, { x: 600, y: 1130 }, { x: 420, y: 590 }] as ({ x: number; y: number } | null)[],
     factPos: { modal: { x: 110, y: 1084 }, 'hugging-face': { x: 470, y: 1200 }, openai: { x: 180, y: 774 } },
     net: { x: 180, y: 840, w: 760, h: 340, labelX: 200, labelY: 876 },
     SITES: [{ x: 300, y: 930 }, { x: 540, y: 960 }, { x: 800, y: 930 }, { x: 400, y: 1100 }, { x: 700, y: 1100 }],
@@ -134,11 +138,9 @@ function geometry(portrait: boolean) {
 export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?: number; step?: number; reduce: boolean; onClose: () => void }) {
   const frames = input.story.frames;
   const RM = opts.reduce;
-  const fnum = new Map(input.sources.map((s, i) => [s.url, i + 1]));
-  const sup = (urls: string[]) => {
-    const n = [...new Set(urls)].map((u) => fnum.get(u)).filter(Boolean).sort((a, b) => a! - b!);
-    return n.length ? `<sup class="fn">${n.join(',')}</sup>` : '';
-  };
+  // Sources are cited sentence by sentence in the data file. The page shows
+  // no footnote numbers; the full list sits behind "Sources" on the last frame.
+  const paras = (text: string) => text.split('\n').map((t) => `<p class="frame-body">${escapeHtml(t)}</p>`).join('');
   let index = Math.max(0, Math.min(frames.length - 1, (opts.frame ?? 1) - 1));
   let beatToken = 0;
 
@@ -334,7 +336,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
     },
     route: {
       camera: CAM.route, lab: LAB.far,
-      agent: (i) => ({ ...apply(LAB.far, cellCenter(i).x, cellCenter(i).y), r: 4, fill: AGENT, opacity: 1 }),
+      agent: (i) => ({ ...apply(LAB.far, cellCenter(i).x, cellCenter(i).y), r: 4, fill: REFUSED.includes(i) ? GREY : AGENT, opacity: 1 }),
       show: { cells: 1, lib: 1, wall: 1, route: 1 }, wall: { x: 80, y: 120, w: 820, h: 760 },
     },
   };
@@ -373,7 +375,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
     copy.innerHTML = `${intro}
       ${f.label ? `<p class="frame-kicker">${escapeHtml(f.label)}</p>` : ''}
       <h2 class="frame-head${f.scene === 'irony' ? ' display' : ''}">${escapeHtml(f.headline)}</h2>
-      ${body ? `<p class="frame-body">${escapeHtml(body.text)}${sup(body.sources)}</p>` : ''}
+      ${body ? paras(body.text) : ''}
       ${f.scene === 'response' ? `<p class="frame-actions"><button type="button" class="link-btn sources-btn" aria-expanded="false">Sources</button></p>
         <ol class="source-list" hidden>${input.sources.map((s) => `<li><a href="${s.url}">${escapeHtml(s.title)}</a>. ${escapeHtml(s.publisher)}.</li>`).join('')}</ol>
         <button type="button" class="btn-primary next-escape">Next escape</button>` : ''}`;
@@ -419,7 +421,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
       gDoor.attr('opacity', 0);
       routePaths.forEach((p) => p?.attr('opacity', 0));
       sysG.select('rect').attr('fill', '#fff');
-      sysG.select('text').attr('fill', INK);
+      sysG.select('text').style('fill', INK);
       factG.selectAll('g.facts').attr('opacity', 0);
     }
   }
@@ -428,28 +430,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
   function runBeat(f: Frame, token: number) {
     const live = () => token === beatToken;
     const d = (ms: number) => (RM ? 0 : ms);
-    if (f.scene === 'notes') {
-      const stamp = gNotes.append('g').attr('transform', `translate(${SANDBOX.x + SANDBOX.w + 40},${SANDBOX.y - 30})`);
-      stamp.append('rect').attr('x', -4).attr('y', -26).attr('width', 112).attr('height', 38).attr('rx', 6).attr('fill', '#fff').attr('stroke', ACCENT);
-      const stampText = stamp.append('text').attr('x', 52).attr('y', 0).attr('text-anchor', 'middle').attr('class', 'w-stamp').text('May 12');
-      const order = [0, ...LIT.filter((x) => x !== 0)];
-      order.forEach((id, k) => {
-        const c = cellCenter(id);
-        const path = `M${c.x},${c.y} C${c.x + 160},${c.y} ${BOOK.x - 200},${BOOK.y + (k - 5) * 6} ${BOOK.x - 100},${BOOK.y + (k - 5) * 8}`;
-        const p = gNotes.append('path').attr('d', path).attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', 0);
-        const at = k === 0 ? d(200) : d(2200 + k * 260);
-        p.transition('beat').delay(at).duration(d(500)).attr('opacity', 0.9);
-        agents.filter((x: number) => x === id).transition('beat').delay(at).duration(d(300)).attr('fill', ACCENT);
-      });
-      const note = gNotes.append('g').attr('opacity', 0).attr('transform', `translate(${BOOK.x - 150},${BOOK.y - 130})`);
-      note.append('rect').attr('x', -10).attr('y', -30).attr('width', 270).attr('height', 44).attr('rx', 8).attr('fill', '#fff').attr('stroke', ACCENT);
-      note.append('text').attr('x', 6).attr('y', 0).attr('class', 'w-note ink').text(f.note ?? '');
-      note.transition('beat').delay(d(700)).duration(d(400)).attr('opacity', 1);
-      // The date stamp flips from May 12 to May 13.
-      stampText.transition('beat').delay(d(1500)).duration(d(180)).attr('transform', 'scale(1,0)')
-        .on('end', () => { stampText.text('May 13'); }).transition().duration(d(180)).attr('transform', 'scale(1,1)');
-      if (RM) stampText.text('May 13');
-    }
+    if (f.scene === 'notes') notesBeat(f, d);
     if (f.scene === 'letters') {
       // An envelope goes to the desk, gets stamped, crosses the wall and lands on a site.
       const from = apply(LAB.pulled, cellCenter(LIT[2]).x, cellCenter(LIT[2]).y);
@@ -475,6 +456,98 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
       SITES.slice(1).forEach((s, k) => window.setTimeout(() => sendOne(s, 0, false), RM ? 0 : 3000 + k * 450));
     }
     if (f.scene === 'route') routeSteps(f, token);
+  }
+
+
+  // ---------- frame 4: notes passed through the book ----------
+
+  // A route from a cell to the book that leaves the cell on its right side,
+  // runs along the gaps between cells (never across one) and curves to the book.
+  function noteRoute(id: number, k: number, target: { x: number; y: number }) {
+    const c = id % CELL.cols, r = Math.floor(id / CELL.cols);
+    const x0 = SANDBOX.x + c * (CELL.w + CELL.gx), y0 = SANDBOX.y + r * (CELL.h + CELL.gy);
+    const xr = x0 + CELL.w, cy = y0 + CELL.h / 2;
+    const xv = c < CELL.cols - 1 ? xr + CELL.gx / 2 : xr + 12;
+    const yh = r === 0 ? SANDBOX.y - 12 - (k % 3) * 2 : y0 - CELL.gy / 2 + ((k % 3) - 1) * 2;
+    const xR = SANDBOX.x + SANDBOX.w + 18;
+    const R = 4;
+    return `M${xr},${cy} L${xv - R},${cy} Q${xv},${cy} ${xv},${cy - R} L${xv},${yh + R} Q${xv},${yh} ${xv + R},${yh} ` +
+      `L${xR},${yh} C${xR + 90},${yh} ${target.x - 110},${target.y} ${target.x},${target.y}`;
+  }
+
+  function notesBeat(f: Frame, d: (ms: number) => number) {
+    const stamp = gNotes.append('g').attr('transform', `translate(${SANDBOX.x + SANDBOX.w + 40},${SANDBOX.y - 52})`);
+    stamp.append('rect').attr('x', -4).attr('y', -26).attr('width', 112).attr('height', 38).attr('rx', 6).attr('fill', '#fff').attr('stroke', ACCENT);
+    const stampText = stamp.append('text').attr('x', 52).attr('y', 0).attr('text-anchor', 'middle').attr('class', 'w-stamp').text('May 12');
+
+    // Writing lines on the book's pages: 10 per page, 2 per note.
+    const lines = Array.from({ length: 20 }, (_, i) => {
+      const left = i < 10;
+      const row = i % 10;
+      const x1 = left ? BOOK.x - 98 : BOOK.x + 16;
+      const len = 62 + ((i * 37) % 22);
+      return { x1, x2: x1 + len, y: BOOK.y - 46 + row * 10.5 };
+    });
+    const lineSel = gNotes.selectAll('line.writing').data(lines).join('line').attr('class', 'writing')
+      .attr('x1', (l) => l.x1).attr('y1', (l) => l.y).attr('x2', (l) => (RM ? l.x2 : l.x1)).attr('y2', (l) => l.y)
+      .attr('stroke', ACCENT).attr('stroke-width', 2.5).attr('stroke-linecap', 'round');
+    const write = (i: number, at: number) =>
+      lineSel.filter((_l, j) => j === i).transition('beat').delay(at).duration(d(350)).attr('x2', (l) => l.x2);
+
+    // Who writes when: one agent asks, the others read and answer in waves.
+    const waves = [[0], [3, 6, 8], [9, 11, 13], [15, 17, 19]];
+    const paths = new Map<number, SVGPathElement>();
+    let k = 0;
+    waves.flat().forEach((id) => {
+      const target = { x: BOOK.x - 110, y: lines[k * 2].y < BOOK.y + 50 ? lines[k * 2].y : BOOK.y };
+      const p = gNotes.append('path').attr('d', noteRoute(id, k, target)).attr('fill', 'none')
+        .attr('stroke', ACCENT).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', RM ? 0.85 : 0);
+      paths.set(id, p.node()!);
+      k++;
+    });
+
+    const bubble = gNotes.append('g').attr('opacity', RM ? 1 : 0);
+    const first = lines[0];
+    bubble.append('path').attr('d', `M${first.x1 + 20},${first.y - 4} C${first.x1 + 20},${first.y - 22} ${first.x1 - 10},${first.y - 30} ${first.x1 - 10},${first.y - 44}`)
+      .attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1);
+    bubble.append('rect').attr('x', first.x1 - 150).attr('y', first.y - 84).attr('width', 270).attr('height', 44).attr('rx', 8).attr('fill', '#fff').attr('stroke', ACCENT);
+    bubble.append('text').attr('x', first.x1 - 134).attr('y', first.y - 55).attr('class', 'w-note ink').text(f.note ?? '');
+
+    if (RM) {
+      agents.filter((x: number) => waves.flat().includes(x)).attr('fill', ACCENT);
+      stampText.text('May 13');
+      return;
+    }
+    let t = 200;
+    let line = 0;
+    waves.forEach((wave, w) => {
+      // The cells in this wave light up and send their notes.
+      wave.forEach((id, j) => {
+        const at = t + j * 160;
+        agents.filter((x: number) => x === id).transition('beat').delay(at).duration(250).attr('fill', ACCENT);
+        const p = paths.get(id)!;
+        select(p).transition('beat').delay(at + 150).duration(900).attr('opacity', 0.85);
+        const note = gNotes.append('rect').attr('width', 12).attr('height', 9).attr('rx', 1.5).attr('fill', ACCENT).attr('opacity', 0);
+        along(note.attr('x', -6).attr('y', -4.5) as any, p, at + 150, 900, () => note.remove());
+        write(line++, at + 1050);
+        write(line++, at + 1250);
+      });
+      const landed = t + (wave.length - 1) * 160 + 1050;
+      if (w === 0) {
+        bubble.transition('beat').delay(landed + 100).duration(400).attr('opacity', 1);
+        stampText.transition('beat').delay(landed + 600).duration(160).attr('transform', 'scale(1,0)')
+          .on('end', () => { stampText.text('May 13'); }).transition().duration(160).attr('transform', 'scale(1,1)');
+      }
+      // A faint pulse runs back out to the next wave of cells: they read the notes.
+      const nextWave = waves[w + 1];
+      if (nextWave) {
+        nextWave.forEach((id) => {
+          const pulse = gNotes.append('circle').attr('r', 7).attr('fill', ACCENT).attr('opacity', 0);
+          alongReverse(pulse, paths.get(id)!, landed + 700, 900);
+        });
+      }
+      t = landed + 1700;
+    });
   }
 
   // ---------- frame 7: step by step ----------
@@ -511,46 +584,93 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?:
     go(Math.max(0, (opts.step ?? 1) - 1), !RM);
   }
 
+  // The agents from the two working groups travel as a loose flock. The
+  // refusers stay in their cells, in grey, for the whole frame.
+  const MOVERS = [...FLAWS, ...KEYS];
+  const cellPos = (i: number) => apply(LAB.far, cellCenter(i).x, cellCenter(i).y);
+  const flockOffset = (j: number) => {
+    const rr = 15 * Math.sqrt(j + 0.5), a = j * 2.39996;
+    const jit = mulberry(j + 91);
+    return { x: rr * Math.cos(a) + (jit() - 0.5) * 10, y: rr * Math.sin(a) + (jit() - 0.5) * 10 };
+  };
+  let curStep = 0;
+  const whereAt = (k: number, i: number, j: number) => {
+    const g = G.gather[k];
+    if (!g) return cellPos(i);
+    const o = flockOffset(j);
+    return { x: g.x + o.x, y: g.y + o.y };
+  };
+
   // Draw the scene for step k: earlier steps are done, step k animates.
   function setStep(k: number, animate: boolean) {
     const d = (ms: number) => (animate && !RM ? ms : 0);
-    gTravel.selectAll('*').interrupt().remove();
+    const prevStep = curStep;
+    curStep = k;
     const steps = frames[index].steps ?? [];
     dateEl.textContent = steps[k]?.date ?? '';
     // Door: shut on step 1, open from step 2.
     gDoor.interrupt().transition().duration(d(400)).attr('opacity', k >= 1 ? 1 : 0);
-    // Systems taken over: Modal (step 3), Hugging Face (step 4), OpenAI clusters (step 5).
+    // Systems taken over fill purple; their text turns Light Lilac (9.7:1 on Bright Purple).
     const taken = { modal: k >= 2, 'hugging-face': k >= 3, openai: k >= 4 } as Record<string, boolean>;
     sysG.select('rect').transition().duration(d(600)).attr('fill', (e: any) => (taken[e[0]] ? ACCENT : '#fff'));
-    sysG.select('text').transition().duration(d(600)).attr('fill', (e: any) => (taken[e[0]] ? '#fff' : INK));
-    (['modal', 'hugging-face', 'openai'] as const).forEach((s) =>
-      factG.select(`.facts-${s}`).transition().duration(d(500)).delay(taken[s] && k === { modal: 2, 'hugging-face': 3, openai: 4 }[s] ? d(1400) : 0).attr('opacity', taken[s] ? 1 : 0));
+    // Set as a style: the text's CSS class would override a fill attribute.
+    sysG.select('text').transition().duration(d(600)).style('fill', (e: any) => (taken[e[0]] ? LILAC : INK));
+    (['modal', 'hugging-face', 'openai'] as const).forEach((sy) =>
+      factG.select(`.facts-${sy}`).transition().duration(d(500)).delay(taken[sy] && k === { modal: 2, 'hugging-face': 3, openai: 4 }[sy] ? d(1400) : 0).attr('opacity', taken[sy] ? 1 : 0));
     // Trails: earlier routes faint, the current one draws.
     routePaths.forEach((p, j) => {
       if (!p) return;
       const len = (p.node() as SVGPathElement).getTotalLength();
-      if (j < k) p.interrupt().attr('stroke-dasharray', null).attr('stroke-dashoffset', null).transition().duration(d(400)).attr('opacity', 0.18);
+      if (j < k) p.interrupt().attr('stroke-dasharray', null).attr('stroke-dashoffset', null).transition().duration(d(400)).attr('opacity', 0.16);
       else if (j === k) {
-        p.interrupt().attr('opacity', 0.28).attr('stroke-dasharray', `${len} ${len}`).attr('stroke-dashoffset', animate && !RM ? len : 0)
-          .transition().duration(d(1600)).ease(easeCubicOut).attr('stroke-dashoffset', 0);
+        p.interrupt().attr('opacity', 0.24).attr('stroke-dasharray', `${len} ${len}`).attr('stroke-dashoffset', animate && !RM ? len : 0)
+          .transition().duration(d(1700)).ease(easeCubicOut).attr('stroke-dashoffset', 0);
       } else p.interrupt().attr('opacity', 0);
     });
     if (k === 0) {
-      // The library flashes, the trails fade and the agents are back in their cells.
       const box = gLib.select('rect.lib-box');
       box.interrupt().attr('fill', '#fff').transition().duration(d(150)).attr('fill', '#EDE3F0').transition().duration(d(500)).attr('fill', '#fff');
-      return;
-    }
-    // A small group of purple dots travels the route.
-    const path = routePaths[k]!.node() as SVGPathElement;
-    for (let j = 0; j < 6; j++) {
-      const dot = gTravel.append('circle').attr('r', 6).attr('fill', ACCENT).attr('stroke', '#fff').attr('stroke-width', 1);
-      along(dot as any, path, d(j * 120), d(1600), undefined, true);
     }
     if (k === 4) {
       wallFlash.attr('cx', WALL_CROSS.x).attr('cy', WALL_CROSS.y).attr('r', 0).attr('opacity', 0)
-        .transition().delay(d(700)).duration(d(200)).attr('r', 30).attr('opacity', 0.8).transition().duration(d(600)).attr('r', 46).attr('opacity', 0);
+        .transition().delay(d(800)).duration(d(200)).attr('r', 30).attr('opacity', 0.8).transition().duration(d(600)).attr('r', 46).attr('opacity', 0);
     }
+
+    // Refusers: grey, in their cells.
+    agents.filter((i: number) => REFUSED.includes(i)).interrupt('flock').attr('fill', GREY).attr('r', 4)
+      .attr('cx', (i: number) => cellPos(i).x).attr('cy', (i: number) => cellPos(i).y).attr('opacity', 1);
+
+    const movers = agents.filter((i: number) => MOVERS.includes(i));
+    movers.interrupt('flock').attr('opacity', 1).attr('r', k === 0 ? 4 : 5).attr('fill', k === 0 ? AGENT : ACCENT);
+    const sequential = animate && !RM && k === prevStep + 1 && k >= 1 && !!routePaths[k];
+    if (!sequential) {
+      // Jump or step back: an eased move straight to where the agents are at step k.
+      movers.transition('flock').duration(d(900)).delay((i: number) => d(MOVERS.indexOf(i) * 18)).ease(easeCubicInOut)
+        .attr('cx', (i: number) => whereAt(k, i, MOVERS.indexOf(i)).x).attr('cy', (i: number) => whereAt(k, i, MOVERS.indexOf(i)).y);
+      return;
+    }
+    // Next step: the flock travels the route, slightly out of step, never in single file.
+    const path = routePaths[k]!.node() as SVGPathElement;
+    const len = path.getTotalLength();
+    const p0 = path.getPointAtLength(0);
+    const p1 = path.getPointAtLength(len);
+    movers.each(function (i: number) {
+      const j = MOVERS.indexOf(i);
+      const el = select(this as SVGCircleElement);
+      const start = { x: +el.attr('cx'), y: +el.attr('cy') };
+      const end = whereAt(k, i, j);
+      const from = { x: start.x - p0.x, y: start.y - p0.y };
+      const to = { x: end.x - p1.x, y: end.y - p1.y };
+      const jit = mulberry(j * 7 + k);
+      const delay = jit() * 380;
+      const dur = 1500 + jit() * 500;
+      const wob = (jit() - 0.5) * 18;
+      el.transition('flock').delay(delay).duration(dur).ease(easeCubicInOut).tween('flock', () => (t: number) => {
+        const pt = path.getPointAtLength(len * t);
+        const w = Math.sin(t * Math.PI) * wob;
+        el.attr('cx', pt.x + from.x + (to.x - from.x) * t + w).attr('cy', pt.y + from.y + (to.y - from.y) * t - w);
+      });
+    });
   }
 
   // ---------- open, close, navigate ----------
@@ -653,6 +773,16 @@ function along(el: Selection<any, unknown, null, undefined>, path: SVGPathElemen
   el.attr('opacity', 0).transition('beat').delay(delay).duration(1).attr('opacity', 1)
     .transition().duration(ms).ease(easeCubicInOut).tween('along', () => (t: number) => place(t))
     .on('end', () => end?.());
+}
+
+/** A faint pulse travelling a path backwards: from the book out to a cell. */
+function alongReverse(el: Selection<SVGCircleElement, unknown, null, undefined>, path: SVGPathElement, delay: number, ms: number) {
+  const len = path.getTotalLength();
+  const place = (t: number) => { const p = path.getPointAtLength(len * (1 - t)); el.attr('cx', p.x).attr('cy', p.y); };
+  place(0);
+  el.transition('beat').delay(delay).duration(1).attr('opacity', 0.35)
+    .transition().duration(ms).ease(easeCubicInOut).tween('back', () => (t: number) => place(t))
+    .transition().duration(200).attr('opacity', 0).remove();
 }
 
 function escapeHtml(s: string): string {

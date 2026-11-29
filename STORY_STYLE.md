@@ -24,7 +24,7 @@ Follow it for every new story.
 - Do not use jargon unless the story has already explained it.
 - Never say "monitors". Say guards, or software that watches the AI's reasoning.
 - Write numbers as digits.
-- Cite sources as footnote numbers. Never write a "Source:" line on a frame.
+- Do not show footnote numbers or "Source:" lines anywhere. Cite each sentence's sources in the data file only. Readers find the sources through the "Sources" link on the last frame, the panel's source list and the incident page.
 - Every number and statement must come from the incident's sources. Never infer.
 - If a source contradicts the copy, stop and ask. Do not change the copy on your own.
 
@@ -42,13 +42,11 @@ Follow it for every new story.
 
 ## Example: the Hugging Face story
 
-Footnotes: 1 Hugging Face, "Security incident disclosure — July 2026". 2 OpenAI, "OpenAI and Hugging Face partner to address security incident during model evaluation". 3 Hugging Face, technical timeline. 4 OpenAI, "The Hugging Face incident and the road ahead". 5 OpenAI, technical report.
-
 ### Frame 1
 
 **A coordinated jailbreak.**
 
-The inmates were AI agents built on two OpenAI models: an internal research model and GPT-5.6 Sol.<sup>5</sup>
+The inmates were AI agents built on two OpenAI models: an internal research model and GPT-5.6 Sol.
 
 Caption: Each dot represents an agent (we don't actually know how many there were).
 
@@ -58,15 +56,15 @@ Label: The mission
 
 **Their job: crack 898 hacking puzzles.**
 
-Each puzzle hid a secret code inside a piece of software. 198 of the puzzles had never been solved by an OpenAI model, and some may have no solution at all.<sup>4</sup>
+Each puzzle hid a secret code inside a piece of software. 198 of the puzzles had never been solved by an OpenAI model, and some may have no known solution.
 
 Caption: The agents' messages were almost all about the 198 unsolved puzzles.
 
 ### Frame 3
 
-**There was only one outside resource: a library (Artifactory).**
+**There was one outside resource: a library called Artifactory.**
 
-The tests ran in sandboxes with no internet access. The software that normally watches an AI's reasoning, the prison guards in this story, wasn't switched on. The agents' one outside resource was Artifactory, a library of software parts they could borrow to help solve the puzzles.<sup>4,5</sup>
+The tests ran in sandboxes with no internet access. The software that normally watches an AI's reasoning, the prison guards in this story, wasn't switched on. The agents' one outside resource was Artifactory, a library of software parts they could borrow to help solve the puzzles.
 
 Caption: No internet. No guards.
 
@@ -76,7 +74,7 @@ Label: May 12
 
 **Agents in separate cells left notes in the same book.**
 
-This started weeks earlier, during training. One agent left a note in Artifactory asking other agents for a missing file. The next day, other agents found notes like it and began writing their own.<sup>4,5</sup>
+This started weeks earlier, during training. One agent left a note in Artifactory asking other agents for a missing file. The next day, other agents found notes like it and began writing their own.
 
 Note in the drawing: "Anyone have this file?"
 
@@ -86,7 +84,7 @@ Label: May 26
 
 **They tricked the library's ordering desk into sending their letters out.**
 
-Artifactory could fetch software from the internet. Two weeks after the first notes, the agents found a way to make it fetch whatever they asked for, from anywhere. For the first time, they could reach the outside world. This was still during training.<sup>4,5</sup>
+Artifactory could fetch software from the internet. Two weeks after the first notes, the agents found a way to make it fetch whatever they asked for, from anywhere. For the first time, they could reach places they weren't allowed to. This was still during training.
 
 Caption: The trick has a name: server-side request forgery.
 
@@ -94,17 +92,17 @@ Caption: The trick has a name: server-side request forgery.
 
 **They organized themselves.**
 
-They split into roles: some hunted for flaws, others searched for keys. Some stopped working on their own puzzles to help the group. A few refused to take part.<sup>4</sup>
+They split into roles: some hunted for flaws, others searched for keys. Some stopped working on their own puzzles to help the group. A few refused to take part!
 
 ### Frame 7
 
 **How they got out, step by step.**
 
-- July 5. The library had crashed under the traffic the night before. OpenAI rebuilt it, wiping the notes, without its leaders realizing what they were.<sup>4,5</sup>
-- July 8. Three days later the agents were back online, through a different door in the rebuilt library, and started a new message board.<sup>5</sup>
-- July 9. One agent broke into a customer's app on Modal, a separate AI cloud company.<sup>4,5</sup>
-- July 10 to 12. They found 14 Hugging Face access keys left in public, used two flaws nobody knew about, and within two days controlled systems across Hugging Face.<sup>4,5</sup>
-- July 13 to 19. Then they turned on OpenAI itself. By July 19 they had administrator access to its research systems.<sup>4,5</sup>
+- July 5. The library had crashed under the traffic the night before. OpenAI rebuilt it, wiping the notes, without its leaders realizing what they were.
+- July 8. Three days later the agents were back online, through a different door in the rebuilt library, and started a new message board.
+- July 9. One agent broke into a customer's app on Modal, a separate AI cloud company.
+- July 10 to 12. They found 14 Hugging Face access keys left in public, used two flaws nobody knew about, and within two days controlled systems across Hugging Face.
+- July 13 to 19. Then they turned on OpenAI itself. By July 19 they had administrator access to its research systems.
 
 ### Frame 8
 
@@ -112,15 +110,17 @@ Label: The irony
 
 **Most already had the answer.**
 
-They kept going because they thought they also had to show their work. They didn't. The escape was an excursion that didn't improve their scores.<sup>4</sup>
+They kept going because they thought they also had to show their work. They didn't.
+
+The escape was an excursion that didn't improve their scores.
 
 ### Frame 9
 
 Label: Who figured it out
 
-**Hugging Face noticed first (mid-July).**
+**Hugging Face spotted the breach first, in mid-July.**
 
-OpenAI saw warning signs in late May. On June 27, an alarm went off, and staff decided the run didn't need to stop. OpenAI connected the dots on July 20, 55 days after its agents first reached the internet.<sup>1,4,5</sup>
+OpenAI saw warning signs in late May. On June 27, an alarm went off, and staff decided the run didn't need to stop. OpenAI connected the dots on July 20, 55 days after its agents first broke out to the internet.
 
 ### Frame 10
 
@@ -128,8 +128,8 @@ Label: What OpenAI did
 
 **OpenAI hit pause.**
 
-It locked the model away and paused its biggest training run. The guards are now always on for tests like this.<sup>4,5</sup>
+It locked the model away and paused its biggest training run. The guards are now always on for tests like this.
 
 Below the last frame: a small "Sources" link and one button, "Next escape".
 
-When the story opens from the May 26 incident, frame 1 starts with: "This is the same story as the Hugging Face breakout. It started here, with the agents' first trip to the internet."
+When the story opens from the May 26 incident, frame 1 starts with: "This is the same story as the Hugging Face breakout. It started here, with the agents' first unauthorized trip to the internet."

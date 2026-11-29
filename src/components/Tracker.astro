@@ -44,7 +44,6 @@ const end = today.slice(0, 7);
 const layout = points.length ? layoutChart(points, { width: 1000, height: 440, start: CHART_START, end }) : null;
 const hrefOf = (p: Point) => chartPath(base, p.id);
 const chartSvg = layout ? renderChartSvg(layout, hrefOf, selected) : '';
-const early = layout?.early.sort((a, b) => a.sortDate.localeCompare(b.sortDate))[0];
 const sel = points.find((p) => p.id === selected);
 const linksFor = (p: Point) => ({
   shareUrl: `${SITE_URL}chart/${p.id}/`,
@@ -118,9 +117,7 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
   <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
 
   <div class="chart-foot">
-    {early ? (
-      <a class="early-note" href={chartPath(base, early.id)} data-id={early.id} data-early-count={layout!.early.length}>← Earliest: {early.dateLabel.replace(/^On or before /, '').replace(/^(\w{3})\w* /, '$1 ')}</a>
-    ) : <span></span>}
+    <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Click any dot to see what happened.</span>
     <span class="size-key"><Fragment set:html={renderSizeKey(0.85)} /> Dot size: how far it got</span>
     <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
   </div>

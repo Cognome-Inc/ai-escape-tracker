@@ -1,7 +1,7 @@
 // Checks the built site.
 // 1. Scripts load only from the site itself. No inline scripts run. No outside hosts.
 // 2. Without JavaScript, the home page still has every incident: one dot per
-//    incident in the static chart (or the earliest note), one row per incident in
+//    incident in the static chart, one row per incident in
 //    the list page's table, and the safety sign shows the real number of days.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -55,12 +55,7 @@ for (const file of files) {
 const index = readFileSync(path.join(site, 'index.html'), 'utf8');
 const { incidents } = JSON.parse(readFileSync(path.join(site, 'incidents.json'), 'utf8'));
 const dots = (index.match(/<a class="dot[" ]/g) || []).length;
-// Incidents before the chart's start month appear as the "Earliest" note, not as dots.
-const earlyNotes = (index.match(/class="early-note"/g) || []).length;
-const earlyCount = earlyNotes ? Number((/data-early-count="(\d+)"/.exec(index) || [, 1])[1]) : 0;
-if (dots + earlyCount !== incidents.length) {
-  problems.push(`index.html: static chart has ${dots} dots and ${earlyCount} in the earliest note, for ${incidents.length} incidents.`);
-}
+if (dots !== incidents.length) problems.push(`index.html: static chart has ${dots} dots for ${incidents.length} incidents.`);
 // The full table lives on the list page.
 const listHtml = readFileSync(path.join(site, 'list', 'index.html'), 'utf8');
 const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(listHtml)?.[1] ?? '';

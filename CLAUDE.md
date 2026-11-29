@@ -73,16 +73,18 @@ Read STORY_STYLE.md before you touch a story. It holds the writing and screen ru
 
 The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Top to bottom:
 
-1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then "This industry has gone", split-flap digits, and "days without an AI escape*". The footnote sits underneath in small type: "*That we know of. Escapes are often disclosed weeks or months after they happen."
+1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then "This industry has gone", split-flap digits, and "days without an AI escape*". Directly under it, a subheading at body size in dark text: "*That we know of. Escapes are often disclosed weeks or months after they happen."
 2. One row of controls: company buttons (with "All companies"), "All escape methods", "All events" (Confirmed, Not yet confirmed, Disputed) and "Exact dates only". On phones the row scrolls sideways.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
-4. One line under the chart: "Earliest: Sep 2024" (a clickable note for incidents before June 2025), the size key ("Dot size: how far it got") and "See every incident as a list".
+4. One line under the chart: the size key ("Dot size: how far it got") and "See every incident as a list". On phones the "Click any dot" prompt sits here too.
 5. A one-line footer.
 
 Chart rules:
 
 - Escapes over time, dots only. One staircase per company: x is the month, y is that company's running total. No connecting lines.
-- The x-axis starts at June 2025 (`CHART_START` in `src/lib/chart.ts`). Earlier incidents count toward totals and appear in the "Earliest" note.
+- Broken time axis: a narrow slice on the left holds incidents before November 2025 (today, the September 2024 dot) as normal clickable dots. A break mark (two short slanted lines) sits on the axis. The main axis restarts at November 2025 (`CHART_START` in `src/lib/chart.ts`).
+- Axes (`axisSvg` in `src/lib/chart.ts`): y-axis title rotated up the left side, "Escapes so far, per company"; a small note in the top-left corner, "Each company's dots climb as its escapes add up"; a small x tick every month, labels every quarter (Dec, Mar, Jun, Sep), the year on a second line under its months, and the title "When the escape happened" centered below.
+- The y-axis maximum is always one more than the tallest staircase shown.
 - Every dot is solid. Year-only incidents sit at the month of `date_reported`; the hover card says "On or before <month year>".
 - Dot radius follows `reach`: 3.6, 5.6, 7.6, 9.8 and 12.4 px at desktop width, scaled to the chart. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
 - Overlapping dots push apart into small clusters (`d3-force`). No dot may hide another.
@@ -90,6 +92,8 @@ Chart rules:
 - Dot color is the company (`src/lib/companies.ts`): OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, Company not named #B8B7B1. Run the dataviz skill's validator before you change them.
 - A dot that plays a story gets a thin ring and a callout label (`story.callout` or `story_link.callout`). Clicking the label selects the dot.
 - Hover shows a small card with no links.
+- If a filter hides the selected dot, the selection clears: the panel closes, the prompt returns and all dots go back to full color. A selected dot that stays visible stays selected.
+- `?company=<name>` opens the tracker filtered to one company.
 - Click selects a dot: it gets a ring, other dots dim, and the incident panel opens. On wide screens the panel slides in from the right and the chart narrows. On phones it is a pull-up panel. Clicking empty chart space or pressing Escape clears the selection.
 - Selecting a dot moves the address to `/chart/<id>/`. That page is built for every incident, opens with the dot selected, and carries the incident's share image, so LinkedIn shows the right preview. The back button works.
 - With nothing selected, a prompt reads "Click any dot to see what happened."
@@ -105,7 +109,10 @@ Story rules:
 - Next, Back, arrow keys, scrolling and swiping move between frames. Frame 7 has its own play, pause and step controls.
 - Tall (phone) stages use a vertical layout for wide scenes (`geometry(portrait)` in `story.ts`).
 - `&frame=<n>` and `&step=<n>` open a later frame or step. They exist for review screenshots.
-- Every number and statement comes from the incident's story data and cites its sources as footnote numbers.
+- Every number and statement comes from the incident's story data, where each sentence cites its sources. Never show footnote numbers: not in frames, the panel or the incident page.
+- A new line in a frame's `text` starts a new paragraph.
+- Frame 4: each note adds purple writing lines to the book; a faint pulse travels back to the cells that read it; note lines leave cells on the right and run along the gaps between cells, never across one.
+- Frame 7: the agents of the two working groups travel as a loose flock; the refusers stay grey in their cells. Filled boxes use Light Lilac text (#F1F0F8, 9.7:1 on Bright Purple), set as a style because the CSS class would override a fill attribute.
 
 Brand rules:
 
@@ -120,7 +127,7 @@ Brand rules:
 Motion:
 
 - Respect "reduce motion" everywhere. CSS animations and transitions are off; scripts show end states; story frames cross-fade.
-- The split-flap counter counts up from 00 one number at a time, about 2.5 numbers per second. The digits flip, never flutter. The plain HTML always holds the final number.
+- The split-flap counter counts up from 00 one number at a time, about 10 numbers per second. Each number visibly flips (a 90 ms fold). The plain HTML always holds the final number.
 
 ## Tech rules
 

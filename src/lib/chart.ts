@@ -190,8 +190,10 @@ export interface Layout {
   nodes: Node[];
   labels: { company: string; total: number; x: number; y: number; color: string }[];
   callouts: { id: string; text: string; x: number; y: number; ax: number; ay: number; anchor: 'start' | 'end' }[];
-  /** Incidents before the start month, shown as a note at the left edge. */
+  /** Incidents before the main axis starts. They sit in a narrow slice on the left. */
   early: Point[];
+  /** The narrow early slice and the break mark, if any. */
+  slice: { x0: number; x1: number; months: string[]; breakX: number } | null;
 }
 
 export interface LayoutOptions {
@@ -201,24 +203,33 @@ export interface LayoutOptions {
   end: string;
 }
 
-/** The chart's x-axis starts here. Earlier incidents appear as a note. */
-export const CHART_START = '2025-06';
+/** The main time axis starts here. Earlier incidents sit in a narrow slice on the left, after a break mark. */
+export const CHART_START = '2025-11';
 
 export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const narrow = o.width < 600;
   const width = o.width;
   const height = Math.max(220, o.height);
   const scale = Math.max(0.7, Math.min(1, width / 900, height / 420));
-  const plot = { left: narrow ? 26 : 36, right: width - (narrow ? 96 : 140), top: 16, bottom: height - 28 };
+  const plot = { left: narrow ? 44 : 56, right: width - (narrow ? 96 : 140), top: 26, bottom: height - 54 };
   const months = monthsBetween(o.start, o.end);
   const span = Math.max(1, months.length - 1);
+  // A narrow slice for incidents before the main axis, then a break.
+  const earlyMonths = [...new Set(points.filter((p) => p.month < o.start).map((p) => p.month))].sort();
+  const sliceW = earlyMonths.length ? (narrow ? 34 : 46) : 0;
+  const breakGap = earlyMonths.length ? (narrow ? 20 : 26) : 0;
+  const mainLeft = plot.left + sliceW + breakGap;
   const xOf = (m: string) => {
+    if (m < o.start) {
+      const i = earlyMonths.indexOf(m);
+      return earlyMonths.length === 1 ? plot.left + sliceW / 2 : plot.left + 8 + (i / (earlyMonths.length - 1)) * (sliceW - 16);
+    }
     const i = Math.max(0, months.indexOf(m));
-    return plot.left + 14 + (i / span) * (plot.right - plot.left - 28);
+    return mainLeft + 14 + (i / span) * (plot.right - mainLeft - 28);
   };
+  const slice = earlyMonths.length ? { x0: plot.left, x1: plot.left + sliceW, months: earlyMonths, breakX: plot.left + sliceW + breakGap / 2 } : null;
 
-  // Running total per company, in date order. Early incidents count toward the
-  // totals but are not drawn as dots.
+  // Running total per company, in date order.
   const byCompany = new Map<string, Point[]>();
   for (const p of [...points].sort((a, b) => a.sortDate.localeCompare(b.sortDate) || a.id.localeCompare(b.id))) {
     const list = byCompany.get(p.company) ?? [];
@@ -227,8 +238,9 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   }
   const early = points.filter((p) => p.month < o.start);
   const maxTotal = Math.max(1, ...[...byCompany.values()].map((l) => l.length));
-  const step = maxTotal <= 6 ? 1 : maxTotal <= 12 ? 2 : maxTotal <= 30 ? 5 : 10;
-  const top = Math.ceil(maxTotal / step) * step;
+  // The top of the y-axis is always one more than the tallest staircase shown.
+  const top = maxTotal + 1;
+  const step = top <= 7 ? 1 : top <= 14 ? 2 : top <= 35 ? 5 : 10;
   const yOf = (v: number) => plot.bottom - (v / top) * (plot.bottom - plot.top);
   const yTicks: number[] = [];
   for (let v = 0; v <= top; v += step) yTicks.push(v);
@@ -236,7 +248,6 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const nodes: Node[] = [];
   for (const [company, list] of byCompany) {
     list.forEach((p, k) => {
-      if (p.month < o.start) return;
       const tx = xOf(p.month);
       const ty = yOf(k + 1);
       const a = nodes.length * 2.39996;
@@ -295,7 +306,7 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
     });
   for (let i = 1; i < callouts.length; i++) if (Math.abs(callouts[i].y - callouts[i - 1].y) < 16) callouts[i].y = callouts[i - 1].y + 16;
 
-  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels, callouts, early };
+  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels, callouts, early, slice };
 }
 
 // ---------- static SVG ----------
@@ -312,19 +323,63 @@ export function xTicks(months: string[]): string[] {
   return months.filter((m, i) => i === 0 || m.endsWith('-01'));
 }
 
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Gridlines, axes and their titles, as SVG. The build and the browser both use it.
+ * x-axis: a small tick every month, labels every quarter (Dec, Mar, Jun, Sep),
+ * the year on a second line under its months, and a centered title.
+ */
+export function axisSvg(l: Layout): string {
+  const out: string[] = [];
+  const right = l.plot.right + 36;
+  const base = l.plot.bottom;
+  for (const v of l.yTicks) {
+    out.push(`<line x1="${l.plot.left}" x2="${right}" y1="${l.yOf(v)}" y2="${l.yOf(v)}" stroke="${GRID}" stroke-width="0.5"/>`);
+    out.push(`<text x="${l.plot.left - 8}" y="${l.yOf(v) + 4}" text-anchor="end" class="axis">${v}</text>`);
+  }
+  const midY = (l.plot.top + l.plot.bottom) / 2;
+  out.push(`<text class="axis-title" transform="translate(14,${midY}) rotate(-90)" text-anchor="middle">Escapes so far, per company</text>`);
+  out.push(`<text class="axis-note" x="${l.plot.left + 6}" y="${l.plot.top - 10}">Each company's dots climb as its escapes add up</text>`);
+
+  // Baseline, broken between the early slice and the main axis.
+  const mainStart = l.slice ? l.slice.breakX + 8 : l.plot.left;
+  if (l.slice) {
+    out.push(`<line x1="${l.slice.x0}" x2="${l.slice.breakX - 8}" y1="${base}" y2="${base}" stroke="#8A8A85" stroke-width="0.75"/>`);
+    const bx = l.slice.breakX;
+    out.push(`<line x1="${bx - 7}" y1="${base + 6}" x2="${bx - 1}" y2="${base - 6}" stroke="#6B6B66" stroke-width="1"/>`);
+    out.push(`<line x1="${bx + 1}" y1="${base + 6}" x2="${bx + 7}" y2="${base - 6}" stroke="#6B6B66" stroke-width="1"/>`);
+  }
+  out.push(`<line x1="${mainStart}" x2="${right}" y1="${base}" y2="${base}" stroke="#8A8A85" stroke-width="0.75"/>`);
+
+  const all = [...(l.slice?.months ?? []), ...l.months];
+  const quarter = (m: string) => [12, 3, 6, 9].includes(Number(m.slice(5, 7)));
+  for (const m of all) {
+    const x = l.xOf(m);
+    const q = quarter(m) || l.slice?.months.includes(m);
+    out.push(`<line x1="${x}" x2="${x}" y1="${base}" y2="${base + (q ? 5 : 3)}" stroke="#8A8A85" stroke-width="0.75"/>`);
+    if (q) out.push(`<text x="${x}" y="${base + 17}" text-anchor="middle" class="axis">${SHORT[Number(m.slice(5, 7)) - 1]}</text>`);
+  }
+  // Years on a second line, centered under their labelled months.
+  const groups = new Map<string, number[]>();
+  const yearOf = (m: string) => (l.slice?.months.includes(m) ? `e${m.slice(0, 4)}` : m.slice(0, 4));
+  for (const m of all) if (quarter(m) || l.slice?.months.includes(m)) {
+    const key = yearOf(m);
+    groups.set(key, [...(groups.get(key) ?? []), l.xOf(m)]);
+  }
+  for (const [key, xs] of groups) {
+    out.push(`<text x="${(Math.min(...xs) + Math.max(...xs)) / 2}" y="${base + 31}" text-anchor="middle" class="axis axis-year">${key.replace('e', '')}</text>`);
+  }
+  out.push(`<text x="${(mainStart + right) / 2}" y="${l.height - 4}" text-anchor="middle" class="axis-title">When the escape happened</text>`);
+  return out.join('');
+}
+
 export function renderChartSvg(l: Layout, hrefOf: (p: Point) => string = (p) => p.url, selected?: string): string {
   const out: string[] = [];
   out.push(
     `<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="${l.width}" height="${l.height}" viewBox="0 0 ${l.width} ${l.height}" role="group" aria-label="Escapes over time. Each dot is one incident. Dots climb as each company's total grows.">`,
   );
-  out.push('<g class="grid">');
-  for (const v of l.yTicks) {
-    out.push(`<line x1="${l.plot.left}" x2="${l.plot.right + 40}" y1="${l.yOf(v)}" y2="${l.yOf(v)}" stroke="${GRID}" stroke-width="0.5"/>`);
-    out.push(`<text x="${l.plot.left - 8}" y="${l.yOf(v) + 4}" text-anchor="end" class="axis">${v}</text>`);
-  }
-  for (const m of xTicks(l.months)) {
-    out.push(`<text x="${l.xOf(m)}" y="${l.height - 10}" text-anchor="middle" class="axis">${m.slice(0, 4)}</text>`);
-  }
+  out.push(`<g class="grid">${axisSvg(l)}`);
   out.push('</g><g class="dots">');
   for (const n of l.nodes) {
     out.push(

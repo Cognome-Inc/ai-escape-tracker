@@ -29,10 +29,8 @@ const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact
 const storyOwner = d.story ? incident : d.story_link ? all.find((i) => i.id === d.story_link!.incident) : undefined;
 const story = storyOwner?.data.story;
 const playUrl = `${chartPath(base, incident.id)}?play=1`;
-// Footnote numbers follow the story owner's source list.
+// Sources are cited sentence by sentence in the data file; the page lists them once.
 const storySources = storyOwner?.data.sources ?? [];
-const fn = new Map(storySources.map((s, i) => [s.url, i + 1]));
-const notes = (urls: string[]) => [...new Set(urls)].map((u) => fn.get(u)).filter((n): n is number => !!n).sort((a, b) => a - b);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -119,10 +117,10 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
           <section class="beat">
             {f.label && <p class="eyebrow">{f.label}</p>}
             <h3>{f.headline}</h3>
-            {f.text && <p>{f.text}<sup class="fn">{notes(f.sources).join(',')}</sup></p>}
+            {f.text && f.text.split('\n').map((t) => <p>{t}</p>)}
             {f.steps && (
               <ol class="beat-steps">
-                {f.steps.map((st) => <li>{st.text}<sup class="fn">{notes(st.sources).join(',')}</sup></li>)}
+                {f.steps.map((st) => <li>{st.text}</li>)}
               </ol>
             )}
             {f.caption && <p class="meta">{f.caption}</p>}

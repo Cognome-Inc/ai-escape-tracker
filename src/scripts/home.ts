@@ -11,10 +11,10 @@ import {
   chartPath,
   dotAria,
   esc,
+  axisSvg,
   layoutChart,
   REACH_LABELS,
   STATUS_LABELS,
-  xTicks,
   type Layout,
   type Node as ChartNode,
   type Point,
@@ -59,12 +59,12 @@ function flipCounter() {
     c.classList.remove('flipping');
     void c.offsetWidth;
     c.classList.add('flipping');
-    window.setTimeout(() => set(c, '.flap-bottom', to), 340);
+    window.setTimeout(() => set(c, '.flap-bottom', to), 90);
   };
 
-  // One number at a time, about 2.5 numbers per second.
+  // One number at a time, about 10 numbers per second.
   let value = 0;
-  const STEP = 400;
+  const STEP = 100;
   const tick = () => {
     const prev = pad(value);
     value += 1;
@@ -90,6 +90,8 @@ function initTracker(data: Data) {
   const panel = document.getElementById('panel')!;
   const row = document.getElementById('stage-row')!;
   const prompt = document.getElementById('chart-prompt')!;
+  // On phones the prompt sits in the line under the chart, where the pull-up panel appears.
+  const promptFoot = document.getElementById('chart-prompt-foot');
   const now = new Date().toISOString().slice(0, 10);
   const today = now > data.today ? now : data.today;
   const byId = new Map(data.points.map((p) => [p.id, p]));
@@ -127,16 +129,7 @@ function initTracker(data: Data) {
     bg.attr('width', layout.width).attr('height', layout.height);
     empty.hidden = list.length > 0;
 
-    gGrid.selectAll('*').remove();
-    for (const v of layout.yTicks) {
-      gGrid.append('line').attr('x1', layout.plot.left).attr('x2', layout.plot.right + 36).attr('y1', layout.yOf(v)).attr('y2', layout.yOf(v))
-        .attr('stroke', '#E4E3DE').attr('stroke-width', 0.5);
-      gGrid.append('text').attr('class', 'axis').attr('x', layout.plot.left - 8).attr('y', layout.yOf(v) + 4).attr('text-anchor', 'end').text(v);
-    }
-    for (const m of xTicks(layout.months)) {
-      const label = m.endsWith('-01') ? m.slice(0, 4) : new Date(`${m}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-      gGrid.append('text').attr('class', 'axis').attr('x', layout.xOf(m)).attr('y', layout.height - 8).attr('text-anchor', 'middle').text(label);
-    }
+    gGrid.html(axisSvg(layout));
 
     const sel = gDots.selectAll<SVGAElement, ChartNode>('a.dot').data(layout.nodes, (d) => d.p.id);
     if (t) sel.exit().transition().duration(t).style('opacity', 0).remove(); else sel.exit().remove();
@@ -203,6 +196,7 @@ function initTracker(data: Data) {
     panel.innerHTML = renderPanel(p, linksFor(p));
     panel.hidden = false;
     prompt.hidden = true;
+    if (promptFoot) promptFoot.hidden = true;
     row.classList.add('has-panel');
     if (opts.push !== false) history.pushState({ id }, '', chartPath(data.base, id));
     document.title = `${p.title} | AI Escape Tracker`;
@@ -211,15 +205,23 @@ function initTracker(data: Data) {
     else paintSelection();
   }
 
-  function clearSelection(opts: { push?: boolean } = {}) {
+  /** Re-render after a filter change. If the selected dot is now hidden, clear the selection. */
+  function applyFilters() {
+    if (state.selected && !filtered().some((p) => p.id === state.selected)) clearSelection({ replace: true });
+    else render(true);
+  }
+
+  function clearSelection(opts: { push?: boolean; replace?: boolean } = {}) {
     if (!state.selected) return;
     const id = state.selected;
     state.selected = null;
     panel.hidden = true;
     panel.innerHTML = '';
     prompt.hidden = false;
+    if (promptFoot) promptFoot.hidden = false;
     row.classList.remove('has-panel');
-    if (opts.push !== false) history.pushState({ id: null }, '', data.base);
+    if (opts.replace) history.replaceState({ id: null }, '', data.base);
+    else if (opts.push !== false) history.pushState({ id: null }, '', data.base);
     document.title = 'AI Escape Tracker | Cognome';
     window.setTimeout(() => {
       render(true);
@@ -251,16 +253,18 @@ function initTracker(data: Data) {
     b.addEventListener('click', () => {
       state.company = b.dataset.company ?? '';
       controls.querySelectorAll('.cbtn').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      render(true);
+      applyFilters();
     }),
   );
-  (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; render(true); });
-  (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; render(true); });
-  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; render(true); });
-  document.querySelector('.early-note')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    selectDot((e.currentTarget as HTMLElement).dataset.id!);
-  });
+  (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; applyFilters(); });
+  (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; applyFilters(); });
+  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; applyFilters(); });
+  // "?company=<name>" opens the chart filtered to one company.
+  const preset = params.get('company');
+  if (preset && data.points.some((p) => p.company === preset)) {
+    state.company = preset;
+    controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', x.dataset.company === preset ? 'true' : 'false'));
+  }
 
   // ---------- hover card: small, no links ----------
 
