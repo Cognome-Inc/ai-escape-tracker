@@ -111,6 +111,7 @@ The check does four things:
 - Every incident has a share image. Selecting a dot moves the address to `/chart/<id>/`, which shows the chart with that dot selected and the incident's preview on LinkedIn.
 - `/list/` shows every incident as a table.
 - Azure Static Web Apps hosts the site.
+- Search engines are kept out for now. Every page has a `robots` `noindex` meta tag (`src/layouts/Base.astro`), and every response has an `X-Robots-Tag: noindex` header (`azure/staticwebapp.config.json`). Remove both when path routing from cognome.com goes live.
 
 ## Hosting and deployment
 
@@ -134,4 +135,4 @@ The build writes the site to `dist/ai-escape-tracker/`. Azure serves it under `/
 
 The workflow reads the deployment token from the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Do not put the token in any file.
 
-Pull requests run `.github/workflows/validate.yml`. That workflow checks the change but does not deploy it.
+Pull requests run `.github/workflows/validate.yml`, which checks the change. Pull requests from a branch of this repository also run `.github/workflows/preview.yml`: after `npm run validate` passes, it deploys the change to its own Azure preview URL and posts the URL on the pull request. Closing the pull request removes the preview. Pull requests from forks get no preview. Only merging to `main` deploys to production.
