@@ -358,3 +358,6 @@ td.date { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* The Borderline badge on the About page. The status-list change defines the same rule with the other badges. */
+.badge.borderline { color: var(--bright-purple); }

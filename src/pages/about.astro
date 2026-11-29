@@ -2,6 +2,11 @@
 import Base from '../layouts/Base.astro';
 import StatusBadge from '../components/StatusBadge.astro';
 import { REPO_URL, SITE_URL, STATUSES, STATUS_MEANING } from '../lib/incidents';
+
+// Borderline arrives with the status-list change. Until that is merged, this
+// page lists it here so the statuses section is complete.
+const hasBorderline = (STATUSES as readonly string[]).includes('Borderline');
+const BORDERLINE = 'The event is documented, but whether it meets the definition of an escape is open to debate.';
 ---
 
 <Base
@@ -23,9 +28,9 @@ import { REPO_URL, SITE_URL, STATUSES, STATUS_MEANING } from '../lib/incidents';
       </p>
       <ul>
         <li>Escapes during testing count.</li>
-        <li>Escapes in real-world use count.</li>
+        <li>Escapes in real-world use count (obviously).</li>
         <li>Attempts that did not get out do not count.</li>
-        <li>Harmful outputs, such as bad advice or false statements, do not count.</li>
+        <li>Harmful outputs, such as bad advice or false statements that do not result in an escape, do not count.</li>
       </ul>
       <p>Each incident sits on the timeline at the date it happened, not the date it was reported.</p>
 
@@ -37,30 +42,34 @@ import { REPO_URL, SITE_URL, STATUSES, STATUS_MEANING } from '../lib/incidents';
             <dd>{STATUS_MEANING[s]}</dd>
           </>
         ))}
+        {!hasBorderline && (
+          <>
+            <dt><span class="badge borderline">Borderline</span></dt>
+            <dd>{BORDERLINE}</dd>
+          </>
+        )}
       </dl>
 
       <h2>Sources</h2>
       <p>
-        Every claim links to a public source. Each incident page lists its sources and marks primary sources. A primary
-        source is the AI company, the researchers who saw the incident, or an official record.
+        Each claim links to a public source which we list on each incident page. A primary source can be the AI company,
+        the researchers who saw the incident, or an official record.
       </p>
 
       <h2>Suggest an incident or a correction</h2>
       <p>
-        Use GitHub to suggest a change. Open an issue to
-        <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>suggest an incident</a> or to
+        Use GitHub to suggest a change. Open an issue to{' '}
+        <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>suggest an incident</a> or to{' '}
         <a href={`${REPO_URL}/issues/new?template=correction.yml`}>request a correction</a>. You can also open a pull
-        request. Cognome reviews every suggestion before it goes live. The site has no comments.
-      </p>
-      <p>
-        To contact the tracker privately, email <a href="mailto:tracker@cognome.com">tracker@cognome.com</a>. Companies
-        and anyone else can use this address.
+        request. Cognome reviews every suggestion before it goes live. We do not allow comments on the site. If you'd
+        like to contact us privately, email <a href="mailto:tracker@cognome.com">tracker@cognome.com</a>. Companies and
+        anyone else can use this address.
       </p>
 
       <h2>Reuse the data</h2>
       <p>
-        The incident data is licensed under
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Credit "Cognome, Inc." and link to
+        The incident data is licensed under{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Credit "Cognome, Inc." and link to{' '}
         <a href={SITE_URL}>{SITE_URL.replace('https://', '')}</a>. The site code is MIT licensed.
       </p>
     </section>
