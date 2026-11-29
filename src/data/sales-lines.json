@@ -1,0 +1,150 @@
+{
+  "_how_to_edit": [
+    "One entry per message. Edit the text freely; the code reads it at build time.",
+    "number: the message's fixed number. It goes into the link as utm_content, so keep it when you reorder or edit a message, and give a new message a new number.",
+    "hold: true keeps a message off the site (for example, until it has a public source).",
+    "url: the page the link opens. The site adds utm_source=ai-escape-tracker and utm_content=<number> to every link."
+  ],
+  "messages": [
+    {
+      "number": 1,
+      "question": "Do you know all the AI that's running on your network?",
+      "linkText": "Find every AI on your network",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 2,
+      "question": "These are the escapes that got reported. What about the ones in your building?",
+      "linkText": "See what AI is in your building",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 3,
+      "question": "Every dot was AI doing what it was told.",
+      "linkText": "Know what your AI is told to do",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 4,
+      "question": "The labs guard their AI. Who guards yours?",
+      "linkText": "Put guards on your AI",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 5,
+      "question": "Most AI in your company was never approved by anyone.",
+      "linkText": "Find the AI nobody approved",
+      "url": "https://www.cognome.com",
+      "hold": true
+    },
+    {
+      "number": 6,
+      "question": "Could you prove what your AI did last week?",
+      "linkText": "Keep a record of every AI decision",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 7,
+      "question": "Clinical AI should get the same scrutiny as a new drug.",
+      "linkText": "Test your clinical AI like a drug",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 8,
+      "question": "Do you have technology to govern your AI, or just rules you talk about in meetings?",
+      "linkText": "Turn your AI rules into technology",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 9,
+      "question": "Would you know if your AI started acting erratically?",
+      "linkText": "Get warned when your AI drifts",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 10,
+      "question": "Banging your head against an AI risk management framework?",
+      "linkText": "Map your AI to any framework",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 11,
+      "question": "Most companies run four times more AI than they think.",
+      "linkText": "Count the AI you really run",
+      "url": "https://www.cognome.com",
+      "hold": true
+    },
+    {
+      "number": 12,
+      "question": "Your AI got smarter this month. Did your guards?",
+      "linkText": "Keep your guards up to date",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 13,
+      "question": "If your AI went off script tonight, who would notice?",
+      "linkText": "Get alerts when AI goes off script",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 14,
+      "question": "An AI policy is a promise. Governance is proof.",
+      "linkText": "Prove your AI follows your policy",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 15,
+      "question": "The AI you approved isn't the only AI you're running.",
+      "linkText": "See the AI you didn't approve",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 16,
+      "question": "Your vendors are adding AI to tools you already own.",
+      "linkText": "Find AI hiding in your vendor tools",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 17,
+      "question": "When the auditor asks about your AI, what will you show them?",
+      "linkText": "Be ready for your AI audit",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 18,
+      "question": "If it can happen at the labs, it can happen on your network.",
+      "linkText": "Watch the AI on your network",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 19,
+      "question": "Do you know which AI tools your staff paste work into?",
+      "linkText": "See where your data goes",
+      "url": "https://www.cognome.com",
+      "hold": false
+    },
+    {
+      "number": 20,
+      "question": "Your clinical AI passed validation. Is it still passing?",
+      "linkText": "Check your clinical AI every day",
+      "url": "https://www.cognome.com",
+      "hold": false
+    }
+  ]
+}

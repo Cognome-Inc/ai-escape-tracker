@@ -107,6 +107,7 @@ Chart rules:
 - Click selects a dot: it gets a ring, other dots dim, and the incident panel opens. On wide screens the panel slides in from the right and the chart narrows. On phones it is a pull-up panel. Clicking empty chart space or pressing Escape clears the selection.
 - Selecting a dot moves the address to `/chart/<id>/`. That page is built for every incident, opens with the dot selected, and carries the incident's share image, so LinkedIn shows the right preview. The back button works.
 - With nothing selected, a prompt reads "Click any dot to see what happened."
+- A rotating Cognome message sits on the chart below the top-left note: a question, a link with an arrow and the tagline. The copy lives in `src/data/sales-lines.json` (number, question, linkText, url, hold). Held messages never show. Every link gets `utm_source=ai-escape-tracker` and `utm_content=<number>` (`src/lib/sales-lines.ts`). One message per visit, in order, looping; the last number shown is stored in localStorage, and a random message shows if storage fails. It never covers a dot, ring, callout or company label: if a view leaves no room, it hides for that view. It is hidden while a story plays. On phones it sits under the chart. It fades in after the chart draws, at once with reduce motion.
 - The panel shows what happened, key facts, sources, "Play the story" when there is one, and Share (copy link, share to LinkedIn).
 - The full table lives on `/list/`. It has no colored dots.
 
