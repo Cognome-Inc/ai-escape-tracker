@@ -159,6 +159,8 @@ body.fit .site-header .wrap { padding-top: 10px; padding-bottom: 10px; }
 
 /* Chart and panel share the remaining height */
 .stage-row { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 0px; transition: grid-template-columns 280ms ease; }
+/* The chart resets out of sight, under a story that is fading away. */
+.stage-row.snap { transition: none; }
 .stage-row.has-panel { grid-template-columns: minmax(0, 1fr) min(400px, 34vw); }
 .chart { position: relative; margin: 0; min-height: 0; min-width: 0; display: flex; }
 .chart-area { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
@@ -174,6 +176,9 @@ body.fit .site-header .wrap { padding-top: 10px; padding-bottom: 10px; }
 .chart-svg a.callout:hover .callout-text { text-decoration: underline; }
 a.dot { cursor: pointer; transition: opacity 200ms ease; }
 a.dot:focus { outline: none; }
+/* After "Next escape", focus lands on the chart. */
+.chart-svg:focus { outline: none; }
+.chart-svg:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; border-radius: 4px; }
 a.dot circle.ring { opacity: 0; }
 a.dot.has-story circle.ring { opacity: 1; }
 a.dot.selected circle.ring { opacity: 1; stroke: var(--deep-purple) !important; stroke-width: 2; }
@@ -254,7 +259,11 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .story.quiet .story-stage { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .story.quiet .story-copy { justify-self: center; text-align: center; max-width: 40rem; }
 .story.quiet .frame-head { font-size: clamp(2rem, 5vw, 3.75rem); }
+/* A long quiet headline (two sentences) steps down a size so the frame still fits the window. */
+.story.quiet .frame-head.long { font-size: clamp(1.5rem, 3.1vw, 2.5rem); }
 .story.quiet .frame-head.display { font-family: var(--font-display); font-optical-sizing: auto; font-variation-settings: 'opsz' 32; font-weight: 700; letter-spacing: -0.025em; }
+/* A quiet frame hides the stage, so its caption sits under the copy. */
+.frame-caption { margin: 10px 0 0; font-size: 0.875rem; color: #5F6F78; }
 .story.quiet .frame-body { font-size: clamp(1rem, 1.6vw, 1.25rem); }
 .frame-actions { margin: 8px 0; }
 .source-list { text-align: left; font-size: 0.8125rem; padding-left: 1.2rem; margin: 0 auto 14px; max-width: 34rem; }

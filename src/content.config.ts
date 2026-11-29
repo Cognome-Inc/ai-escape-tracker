@@ -92,9 +92,17 @@ const storyFigure = z.strictObject({
   text: text(300),
   sources: z.array(httpUrl).min(1, 'Every story figure needs a source.'),
 });
+// Each stage (scene set in src/scripts/story/) draws its own scenes. Quiet,
+// words-only scenes work on every stage.
+const STAGE_SCENES = {
+  library: ['split', 'mission', 'wall', 'notes', 'letters', 'organize', 'route'],
+  'film-set': ['cast', 'set', 'fence', 'same-name', 'break-in'],
+  'practice-room': ['room', 'out', 'side-door', 'no-alarm'],
+} as const;
+const QUIET_SCENES = ['irony', 'foil', 'taken', 'noticed', 'response'] as const;
 // Presentation copy for the story player: one entry per frame.
 const storyFrame = z.strictObject({
-  scene: z.enum(['split', 'mission', 'wall', 'notes', 'letters', 'organize', 'route', 'irony', 'noticed', 'response']),
+  scene: z.enum([...STAGE_SCENES.library, ...STAGE_SCENES['film-set'], ...STAGE_SCENES['practice-room'], ...QUIET_SCENES]),
   label: text(60).optional(),
   headline: text(160),
   text: text(600).optional(),
@@ -111,6 +119,8 @@ const storyFrame = z.strictObject({
 const story = z.strictObject({
   /** Short label shown beside the ringed dot on the chart. */
   callout: text(60),
+  /** The stage the story is drawn on. The Hugging Face story uses the library. */
+  stage: z.enum(['library', 'film-set', 'practice-room']).default('library'),
   frames: z.array(storyFrame).min(1),
   mission: beat,
   wall: beat,
@@ -128,6 +138,8 @@ export const incidentSchema = z
   .strictObject({
     title: text(150),
     date_occurred: partialDate,
+    /** Replaces the date text everywhere when the sources give only a bound, for example "April 2026 or later". */
+    date_occurred_label: text(60).optional(),
     date_reported: fullDate,
     ai_company: text(100),
     model: text(150),
@@ -201,7 +213,11 @@ export const incidentSchema = z
         bt.items?.forEach((it, i) => check(it.sources, ['story', b, 'items', i, 'sources']));
       }
       data.story.timeline?.forEach((e, i) => check(e.sources, ['story', 'timeline', i, 'sources']));
+      const stageScenes: readonly string[] = [...STAGE_SCENES[data.story.stage], ...QUIET_SCENES];
       data.story.frames.forEach((f, i) => {
+        if (!stageScenes.includes(f.scene)) {
+          ctx.addIssue({ code: 'custom', path: ['story', 'frames', i, 'scene'], message: `Scene "${f.scene}" is not part of the "${data.story!.stage}" stage.` });
+        }
         check(f.sources, ['story', 'frames', i, 'sources']);
         f.steps?.forEach((st, k) => check(st.sources, ['story', 'frames', i, 'steps', k, 'sources']));
         f.facts?.forEach((ft, k) => check(ft.sources, ['story', 'frames', i, 'facts', k, 'sources']));

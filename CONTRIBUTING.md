@@ -44,6 +44,7 @@ You do not need to write code to contribute. An issue with good sources is enoug
 title: "Short neutral title"
 date_occurred: "2025-05"          # "YYYY-MM-DD", "YYYY-MM" or "YYYY". Use only the precision the sources support.
 date_reported: "2025-06-01"       # "YYYY-MM-DD". The date of the first public report.
+# date_occurred_label: "April 2026 or later"  # Optional. Use only when the sources give a bound, not a date. It replaces the date text.
 ai_company: "Example Labs"        # Same spelling as other incidents. Use "Company not named" if the sources do not name it.
 model: "Example Model 1"
 environment: "testing"            # "testing" or "real-world"

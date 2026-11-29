@@ -108,7 +108,7 @@ function initTracker(data: Data) {
     );
 
   area.innerHTML = '';
-  const svg = select(area).append('svg').attr('class', 'chart-svg').attr('role', 'group')
+  const svg = select(area).append('svg').attr('class', 'chart-svg').attr('role', 'group').attr('tabindex', '-1')
     .attr('aria-label', "Escapes over time. Each dot is one incident. Dots climb as each company's total grows.");
   const bg = svg.append('rect').attr('class', 'chart-bg').attr('fill', 'transparent');
   const gGrid = svg.append('g').attr('class', 'grid');
@@ -211,7 +211,7 @@ function initTracker(data: Data) {
     else render(true);
   }
 
-  function clearSelection(opts: { push?: boolean; replace?: boolean } = {}) {
+  function clearSelection(opts: { push?: boolean; replace?: boolean; instant?: boolean } = {}) {
     if (!state.selected) return;
     const id = state.selected;
     state.selected = null;
@@ -219,10 +219,19 @@ function initTracker(data: Data) {
     panel.innerHTML = '';
     prompt.hidden = false;
     if (promptFoot) promptFoot.hidden = false;
-    row.classList.remove('has-panel');
     if (opts.replace) history.replaceState({ id: null }, '', data.base);
     else if (opts.push !== false) history.pushState({ id: null }, '', data.base);
     document.title = 'AI Escape Tracker | Cognome';
+    if (opts.instant) {
+      // Out of sight (under a story): the chart widens and redraws at once.
+      row.classList.add('snap');
+      row.classList.remove('has-panel');
+      void row.offsetWidth;
+      render(false);
+      row.classList.remove('snap');
+      return;
+    }
+    row.classList.remove('has-panel');
     window.setTimeout(() => {
       render(true);
       (gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`).node() as SVGAElement | null)?.focus({ preventScroll: true });
@@ -323,6 +332,7 @@ function initTracker(data: Data) {
       sources: info.sources,
       story: info.story,
       intro: p.intro,
+      color: companyColor(byId.get(p.storyId)?.company ?? p.company),
       origin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2, color: companyColor(p.company) } : null,
     }, {
       reduce,
@@ -332,6 +342,18 @@ function initTracker(data: Data) {
         // The visitor lands on the chart with the dot selected.
         history.replaceState({ id: fromId }, '', chartPath(data.base, fromId));
         selectDot(fromId, { push: false });
+      },
+      // "Next escape", the same for every story: back to the chart page with no
+      // dot selected and the prompt showing, so the reader picks the next one.
+      // Filters stay as the reader left them.
+      onChart: (phase) => {
+        if (phase === 'under') {
+          if (state.selected) clearSelection({ replace: true, instant: true });
+          else history.replaceState({ id: null }, '', data.base);
+          return;
+        }
+        // Keyboard and screen reader users land on the chart.
+        (svg.node() as SVGSVGElement).focus({ preventScroll: true });
       },
     });
   }

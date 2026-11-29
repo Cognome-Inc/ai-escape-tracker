@@ -114,15 +114,17 @@ Incident pages show only the incident: summary, facts, sources, a large "Play th
 
 Story rules:
 
-- The only way into a story is "Play the story": `/chart/<id>/?play=1`. It selects the dot and starts the story at once. When the story ends, the visitor is on the chart with that dot selected.
+- The only way into a story is "Play the story": `/chart/<id>/?play=1`. It selects the dot and starts the story at once. "Close story" returns to the chart with that dot selected.
 - `src/scripts/story.ts` is one continuous stage: a single SVG scene, with each frame a camera move. While it plays, it covers the whole window and shows only the title line, "Close story", the frame and the navigation.
-- Next, Back, arrow keys, scrolling and swiping move between frames. Frame 7 has its own play, pause and step controls.
-- Tall (phone) stages use a vertical layout for wide scenes (`geometry(portrait)` in `story.ts`).
+- `src/scripts/story.ts` is the engine every story shares: the page around the stage, the agent dots, the camera, the copy, quiet frames, step controls, sources, "Next escape" and navigation. Each stage is a scene set in `src/scripts/story/` (`library.ts` for Hugging Face, `film-set.ts` for Opus 4.7, `practice-room.ts` for WorkOS). `story.stage` picks it.
+- "Next escape" on a story's last frame returns to the chart page (`/`) so the reader picks the next escape: no dot selected, the prompt showing, filters kept, keyboard focus on the chart. The story cross-fades away, also with reduce motion on (it uses the Web Animations API, which the reduce-motion CSS rule does not switch off). The engine does this for every story through `onChart` in `home.ts`. Stories never link to each other.
+- Next, Back, arrow keys, scrolling and swiping move between frames. Frame 7 of the Hugging Face story has its own play, pause and step controls.
+- Tall (phone) stages use a vertical layout for wide scenes (`geometry(portrait)` in each scene set).
 - `&frame=<n>` and `&step=<n>` open a later frame or step. They exist for review screenshots.
 - Every number and statement comes from the incident's story data, where each sentence cites its sources. Never show footnote numbers: not in frames, the panel or the incident page.
 - A new line in a frame's `text` starts a new paragraph.
-- Frame 4: each note adds purple writing lines to the book; a faint pulse travels back to the cells that read it; note lines leave cells on the right and run along the gaps between cells, never across one.
-- Frame 7: the agents of the two working groups travel as a loose flock; the refusers stay grey in their cells. Filled boxes use Light Lilac text (#F1F0F8, 9.7:1 on Bright Purple), set as a style because the CSS class would override a fill attribute.
+- Hugging Face frame 4: each note adds purple writing lines to the book; a faint pulse travels back to the cells that read it; note lines leave cells on the right and run along the gaps between cells, never across one.
+- Hugging Face frame 7: the agents of the two working groups travel as a loose flock; the refusers stay grey in their cells. Filled boxes use Light Lilac text (#F1F0F8, 9.7:1 on Bright Purple), set as a style because the CSS class would override a fill attribute.
 
 Brand rules:
 
@@ -171,12 +173,13 @@ Motion:
 - Do not put any other `.md` file in that folder. The build treats every `.md` file there as an incident.
 - The schema is in `src/content.config.ts`. Keep it strict. A bad file must fail the build.
 - Put every date in quotes. Unquoted YAML dates are unsafe: the parser turns `2025-02-30` into March 2 without an error.
-- Front matter fields: `title`, `date_occurred`, `date_reported`, `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
+- Front matter fields: `title`, `date_occurred`, `date_reported`, `date_occurred_label` (optional), `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
 - `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
 - `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
 - Days since the last escape count only from incidents whose `date_occurred` has day precision.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
+- `date_occurred_label` replaces the date text when the sources give only a bound, for example "April 2026 or later".
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.
 - Each source has `title`, `url`, `publisher`, `date` and `primary`.
 - The body holds the full account.

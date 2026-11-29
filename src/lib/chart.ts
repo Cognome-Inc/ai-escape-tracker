@@ -67,6 +67,7 @@ export interface PointInput {
   status: Point['status'];
   reach: number;
   date_occurred: string;
+  date_occurred_label?: string | undefined;
   date_reported: string;
   summary: string;
   environment: 'testing' | 'real-world';
@@ -111,8 +112,8 @@ export function toPoint(i: PointInput): Point {
   const parts = i.date_occurred.split('-').length;
   const exact = parts > 1;
   const month = exact ? i.date_occurred.slice(0, 7) : i.date_reported.slice(0, 7);
-  const dateLabel =
-    parts === 3 ? dayLabel(i.date_occurred) : parts === 2 ? monthLabel(month) : `On or before ${monthLabel(month)}`;
+  const dateLabel = i.date_occurred_label ??
+    (parts === 3 ? dayLabel(i.date_occurred) : parts === 2 ? monthLabel(month) : `On or before ${monthLabel(month)}`);
   return {
     id: i.id,
     url: i.url,
