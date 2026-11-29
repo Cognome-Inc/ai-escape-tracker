@@ -11,7 +11,7 @@
 import { easeCubicInOut } from 'd3';
 import 'd3-transition';
 import type { Frame, SceneCtx, SceneSet, State, Tr } from './types';
-import { ACCENT, INK, LINE, FAINT, along, mulberry, type Box } from './util';
+import { ACCENT, INK, LINE, FAINT, mulberry, type Box } from './util';
 
 const SCHOOL = { x: 140, y: 300, w: 760, h: 460 };
 const ROOM = { w: 236, gap: 12, y: 336, h: 412 };
@@ -186,41 +186,109 @@ export function buildExam(ctx: SceneCtx): SceneSet {
     gLetters.selectAll('text').interrupt('beat');
   }
 
-  // A route from a booth to the board, and from the board to another booth.
-  const toBoard = (i: number, n: number) => {
-    const a = seat(i), b = notePos(n), bx = b.x + NOTE.w / 2, by = b.y + NOTE.h / 2;
-    return G.DOOR.side === 'right'
-      ? `M${a.x},${a.y} C${a.x + 120},${a.y - 160} ${bx - 260},${by - 120} ${bx},${by}`
-      : `M${a.x},${a.y} C${a.x + 40},${a.y + 220} ${bx + 120},${by - 220} ${bx},${by}`;
+  // Notes leave the school only through the door. Each one stops briefly at
+  // the guard to show its ID, then crosses the street to the board. Replies
+  // come back in the same way. No route crosses a wall.
+  const DR = G.DOOR;
+  const right = DR.side === 'right';
+  const doorMid = right ? DR.y + DR.len / 2 : DR.x + DR.len / 2;
+  const doorIn = right ? { x: S.x + S.w - 14, y: doorMid } : { x: doorMid, y: S.y + S.h - 14 };
+  const doorOut = right ? { x: S.x + S.w + 12, y: doorMid } : { x: doorMid, y: S.y + S.h + 12 };
+  const noteCenter = (n: number) => { const b = notePos(n); return { x: b.x + NOTE.w / 2, y: b.y + NOTE.h / 2 }; };
+  // Inside the school, a note never crosses a booth or another room: it
+  // leaves its booth to the gap beside it, runs along the corridor above the
+  // rooms (below them on phones), and reaches the door down the side gap.
+  // Corners are rounded, like the Hugging Face notes.
+  const rounded = (pts: { x: number; y: number }[], R = 8) => {
+    let d = `M${pts[0].x},${pts[0].y}`;
+    for (let k = 1; k < pts.length - 1; k++) {
+      const p0 = pts[k - 1], c = pts[k], p1 = pts[k + 1];
+      const dist0 = Math.hypot(c.x - p0.x, c.y - p0.y), dist1 = Math.hypot(p1.x - c.x, p1.y - c.y);
+      const r = Math.min(R, dist0 / 2, dist1 / 2);
+      const a = { x: c.x - ((c.x - p0.x) / dist0) * r, y: c.y - ((c.y - p0.y) / dist0) * r };
+      const b = { x: c.x + ((p1.x - c.x) / dist1) * r, y: c.y + ((p1.y - c.y) / dist1) * r };
+      d += ` L${a.x},${a.y} Q${c.x},${c.y} ${b.x},${b.y}`;
+    }
+    const last = pts[pts.length - 1];
+    return d + ` L${last.x},${last.y}`;
   };
-  const fromBoard = (n: number, i: number) => {
-    const a = seat(i), b = notePos(n), bx = b.x + NOTE.w / 2, by = b.y + NOTE.h / 2;
-    return G.DOOR.side === 'right'
-      ? `M${bx},${by} C${bx - 260},${by + 160} ${a.x + 140},${a.y + 120} ${a.x},${a.y}`
-      : `M${bx},${by} C${bx + 160},${by - 260} ${a.x - 60},${a.y + 200} ${a.x},${a.y}`;
+  const insideRoute = (i: number) => {
+    const a = seat(i), b = booth(i), r = Math.floor(i / PER_ROOM), col = (i % PER_ROOM) % 2;
+    const gx = col === 0 ? b.x + BOOTH.w + BOOTH.gx / 2 : b.x + BOOTH.w + (roomX(r) + ROOM.w - b.x - BOOTH.w) / 2;
+    const side = roomX(ROOMS - 1) + ROOM.w + (S.x + S.w - roomX(ROOMS - 1) - ROOM.w) / 2;
+    return right
+      ? [a, { x: gx, y: a.y }, { x: gx, y: S.y + (ROOM.y - S.y) / 2 }, { x: side, y: S.y + (ROOM.y - S.y) / 2 }, { x: side, y: doorMid }, doorOut]
+      : [a, { x: gx, y: a.y }, { x: gx, y: ROOM.y + ROOM.h + (S.y + S.h - ROOM.y - ROOM.h) / 2 }, { x: doorMid, y: ROOM.y + ROOM.h + (S.y + S.h - ROOM.y - ROOM.h) / 2 }, doorOut];
   };
-  const traveller = () => gBeat.append('rect').attr('x', -7).attr('y', -5).attr('width', 14).attr('height', 10).attr('rx', 2).attr('fill', ACCENT);
+  /** From a booth to the guard, through the door. */
+  const legOut = (i: number) => rounded(insideRoute(i));
+  /** From the guard across the street to a note on the board. */
+  const legBoard = (n: number) => {
+    const b = noteCenter(n);
+    return right
+      ? `M${doorOut.x},${doorOut.y} C${doorOut.x + 90},${doorOut.y} ${b.x - 130},${b.y} ${b.x},${b.y}`
+      : `M${doorOut.x},${doorOut.y} C${doorOut.x},${doorOut.y + 90} ${b.x + 130},${b.y - 90} ${b.x},${b.y}`;
+  };
+  /** A reply from the board back through the door to another booth. */
+  const legBack = (n: number, i: number) => {
+    const b = noteCenter(n);
+    const curve = right
+      ? `M${b.x},${b.y} C${b.x - 130},${b.y} ${doorOut.x + 90},${doorOut.y} ${doorOut.x},${doorOut.y}`
+      : `M${b.x},${b.y} C${b.x + 130},${b.y - 90} ${doorOut.x},${doorOut.y + 90} ${doorOut.x},${doorOut.y}`;
+    return curve + ' ' + rounded(insideRoute(i).reverse()).replace(/^M[^L]*/, '');
+  };
+  const traveller = () => gBeat.append('rect').attr('x', -10).attr('y', -7).attr('width', 20).attr('height', 14).attr('rx', 3).attr('fill', ACCENT).attr('opacity', 0);
+  const line = (d: string, color: string, opacity: number) =>
+    gBeat.append('path').attr('d', d).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', opacity);
+  /** Move along a path, eased, staying visible between legs. */
+  const move = (el: ReturnType<typeof traveller>, path: SVGPathElement, delay: number, ms: number, end?: () => void) => {
+    const len = path.getTotalLength();
+    const place = (k: number) => { const q = path.getPointAtLength(len * k); el.attr('transform', `translate(${q.x},${q.y})`); };
+    el.transition('beat').delay(delay).duration(ms).ease(easeCubicInOut).attr('opacity', 1)
+      .tween('move', () => (k: number) => place(k)).on('end', () => end?.());
+  };
+  /** The ID the guard checks: a small card held up at the door. */
+  const showId = (d: (ms: number) => number) => {
+    const card = gBeat.append('g').attr('opacity', 0)
+      .attr('transform', right ? `translate(${doorOut.x - 4},${doorOut.y - 38})` : `translate(${doorOut.x - 44},${doorOut.y})`);
+    card.append('rect').attr('x', -22).attr('y', -15).attr('width', 44).attr('height', 30).attr('rx', 4).attr('fill', '#fff').attr('stroke', ACCENT).attr('stroke-width', 2);
+    card.append('text').attr('x', 0).attr('y', 7).attr('text-anchor', 'middle').style('font', '700 18px Inter, sans-serif').style('fill', ACCENT).text('ID');
+    card.transition('beat').duration(d(150)).attr('opacity', 1).transition().delay(d(450)).duration(d(150)).attr('opacity', 0).remove();
+  };
+  /** A note from booth i to note n: out to the guard, a short stop, on to the board. */
+  const sendNote = (i: number, n: number, delay: number, live: () => boolean, d: (ms: number) => number, arrive?: () => void) => {
+    const p1 = line(legOut(i), ACCENT, 0.7), p2 = line(legBoard(n), ACCENT, 0.7);
+    const el = traveller();
+    el.attr('transform', `translate(${seat(i).x},${seat(i).y})`);
+    move(el, p1.node() as SVGPathElement, delay, d(900), () => {
+      if (!live()) return;
+      showId(d);
+      move(el, p2.node() as SVGPathElement, d(700), d(1000), () => {
+        if (!live()) return;
+        el.transition('beat').duration(d(250)).attr('opacity', 0);
+        arrive?.();
+      });
+    });
+  };
 
   function beat(f: Frame, live: () => boolean, d: (ms: number) => number) {
     if (f.scene === 'board') {
       // A request that looks like reading pins the first note to the board.
-      const path = gBeat.append('path').attr('d', toBoard(4, 0)).attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1).attr('stroke-dasharray', '3 4');
-      along(traveller(), path.node() as SVGPathElement, d(300), d(1500), () => {
-        if (!live()) return;
-        notes.filter((n) => n === 0).transition('beat').duration(d(300)).attr('opacity', 1);
-      });
+      sendNote(4, 0, d(300), live, d, () => notes.filter((n) => n === 0).transition('beat').duration(d(300)).attr('opacity', 1));
     }
     if (f.scene === 'relay') {
-      // Answers go up from one room and come back down to another.
+      // Answers go out from one room and come back to another, always through the door.
       const jit = mulberry(9);
       for (let k = 0; k < 6; k++) {
         const from = Math.floor(jit() * PER_ROOM) + PER_ROOM * (k % ROOMS);
         const to = Math.floor(jit() * PER_ROOM) + PER_ROOM * ((k + 1) % ROOMS);
         const n = Math.floor(jit() * NOTES);
-        const up = gBeat.append('path').attr('d', toBoard(from, n)).attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', 0.7);
-        const down = gBeat.append('path').attr('d', fromBoard(n, to)).attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', 0.5);
-        along(traveller(), up.node() as SVGPathElement, d(200 + k * 500), d(1200));
-        along(traveller(), down.node() as SVGPathElement, d(1400 + k * 500), d(1200));
+        sendNote(from, n, d(200 + k * 700), live, d, () => {
+          const back = line(legBack(n, to), INK, 0.5);
+          const el = traveller();
+          el.attr('transform', `translate(${noteCenter(n).x},${noteCenter(n).y})`);
+          move(el, back.node() as SVGPathElement, d(150), d(1500), () => el.transition('beat').duration(d(250)).attr('opacity', 0));
+        });
       }
     }
     if (f.scene === 'caretaker') {
