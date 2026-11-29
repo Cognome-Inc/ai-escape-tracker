@@ -1,0 +1,21 @@
+---
+// The tracker with one incident selected. Selecting a dot moves the address
+// here, so a shared link opens the chart with that dot selected and shows the
+// incident's own preview image. The canonical page is the incident page.
+import Base from '../../layouts/Base.astro';
+import Tracker from '../../components/Tracker.astro';
+import { getIncidents, SITE_URL } from '../../lib/incidents';
+
+export async function getStaticPaths() {
+  const incidents = await getIncidents();
+  return incidents.map((incident) => ({ params: { id: incident.id }, props: { title: incident.data.title, summary: incident.data.summary } }));
+}
+
+const { id } = Astro.params;
+const { title, summary } = Astro.props as { title: string; summary: string };
+const pageUrl = `${SITE_URL}incidents/${id}/`;
+---
+
+<Base title={title} description={summary} fit image={`${pageUrl}og.png`} ogType="article" canonicalUrl={pageUrl}>
+  <Tracker selected={id} />
+</Base>

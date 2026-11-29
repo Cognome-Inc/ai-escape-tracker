@@ -92,7 +92,26 @@ const storyFigure = z.strictObject({
   text: text(300),
   sources: z.array(httpUrl).min(1, 'Every story figure needs a source.'),
 });
+// Presentation copy for the story player: one entry per frame.
+const storyFrame = z.strictObject({
+  scene: z.enum(['split', 'mission', 'wall', 'notes', 'letters', 'organize', 'route', 'irony', 'noticed', 'response']),
+  label: text(60).optional(),
+  headline: text(160),
+  text: text(600).optional(),
+  caption: text(200).optional(),
+  note: text(120).optional(),
+  sources: z.array(httpUrl).min(1, 'Every story frame needs a source.'),
+  steps: z
+    .array(z.strictObject({ label: text(40), date: text(40), text: text(400), sources: z.array(httpUrl).min(1) }))
+    .optional(),
+  facts: z
+    .array(z.strictObject({ system: z.enum(['modal', 'hugging-face', 'openai']), text: text(80), sources: z.array(httpUrl).min(1) }))
+    .optional(),
+});
 const story = z.strictObject({
+  /** Short label shown beside the ringed dot on the chart. */
+  callout: text(60),
+  frames: z.array(storyFrame).min(1),
   mission: beat,
   wall: beat,
   exploit: beat,
@@ -122,6 +141,10 @@ export const incidentSchema = z
     credits: z.array(credit).optional(),
     last_reviewed: fullDate,
     story: story.optional(),
+    // This incident plays another incident's story. The build checks that the target has one.
+    story_link: z
+      .strictObject({ incident: z.string().regex(/^[a-z0-9-]+$/), callout: text(60), intro: text(300) })
+      .optional(),
   })
   .superRefine((data, ctx) => {
     const today = todayUTC();
@@ -157,6 +180,9 @@ export const incidentSchema = z
     });
 
     // Story statements may cite only this incident's own sources.
+    if (data.story && data.story_link) {
+      ctx.addIssue({ code: 'custom', path: ['story_link'], message: 'Use story or story_link, not both.' });
+    }
     if (data.story) {
       const allowed = new Set(data.sources.map((s) => s.url));
       const check = (urls: string[], path: (string | number)[]) =>
@@ -175,6 +201,11 @@ export const incidentSchema = z
         bt.items?.forEach((it, i) => check(it.sources, ['story', b, 'items', i, 'sources']));
       }
       data.story.timeline?.forEach((e, i) => check(e.sources, ['story', 'timeline', i, 'sources']));
+      data.story.frames.forEach((f, i) => {
+        check(f.sources, ['story', 'frames', i, 'sources']);
+        f.steps?.forEach((st, k) => check(st.sources, ['story', 'frames', i, 'steps', k, 'sources']));
+        f.facts?.forEach((ft, k) => check(ft.sources, ['story', 'frames', i, 'facts', k, 'sources']));
+      });
       data.story.figures?.forEach((f, i) => check(f.sources, ['story', 'figures', i, 'sources']));
     }
 

@@ -1,8 +1,8 @@
 ---
 // Base layout. Every page is complete as plain HTML and CSS.
 // Only the home page adds a script, and only from this site.
-import '@fontsource/source-serif-4/600.css';
-import '@fontsource/source-serif-4/700.css';
+// Inter with its optical-size axis: Inter Display for frame 8's large headline.
+import '@fontsource-variable/inter/opsz.css';
 import '../styles/global.css';
 import logo from '../assets/brand/cognome-name-horizontal-purple.svg';
 import { REPO_URL, SITE_URL } from '../lib/incidents';
@@ -15,11 +15,16 @@ interface Props {
   /** Structured data (schema.org) for this page. */
   jsonLd?: Record<string, unknown>;
   ogType?: 'website' | 'article';
+  /** Fit the page to the window with no page scrolling (the tracker). */
+  fit?: boolean;
+  /** Canonical URL, when it differs from this page. */
+  canonicalUrl?: string;
 }
 
-const { title, description, image, jsonLd, ogType = 'website' } = Astro.props;
+const { title, description, image, jsonLd, ogType = 'website', fit = false, canonicalUrl } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const selfUrl = new URL(Astro.url.pathname, Astro.site).href;
+const canonical = canonicalUrl ?? selfUrl;
 const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' : `${title} | AI Escape Tracker`;
 ---
 
@@ -34,7 +39,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     <link rel="alternate" type="application/json" href={`${base}/incidents.json`} title="All incidents (JSON)" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:url" content={selfUrl} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="AI Escape Tracker" />
     {image && <meta property="og:image" content={image} />}
@@ -44,7 +49,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     {image && <meta name="twitter:image" content={image} />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   </head>
-  <body>
+  <body class={fit ? 'fit' : undefined}>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap">
@@ -59,6 +64,15 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     <main id="main">
       <slot />
     </main>
+    {fit ? (
+      <footer class="site-footer compact">
+        <div class="wrap">
+          Published by Cognome, Inc. · Data <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+          Code <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a> · <a href={REPO_URL}>Source on GitHub</a> ·
+          <a href={`${base}/incidents.json`}>Data (JSON)</a>
+        </div>
+      </footer>
+    ) : (
     <footer class="site-footer">
       <div class="wrap">
         <p>
@@ -74,5 +88,6 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
         </p>
       </div>
     </footer>
+    )}
   </body>
 </html>

@@ -1,0 +1,132 @@
+---
+// The tracker: the safety strip, the controls, the chart and the incident panel.
+// Rendered at / (nothing selected) and at /chart/<id>/ (that incident selected),
+// so a shared link opens the chart with the dot selected and shows the
+// incident's own preview image.
+import { todayUTC } from '../lib/dates';
+import { getIncidents, incidentPath, SITE_URL } from '../lib/incidents';
+import { METHODS, METHOD_KEYS } from '../lib/methods';
+import { companyColor } from '../lib/companies';
+import {
+  CHART_START,
+  chartPath,
+  daysSinceLastEscape,
+  layoutChart,
+  orderCompanies,
+  renderChartSvg,
+  renderSizeKey,
+  toPoint,
+  type Point,
+} from '../lib/chart';
+import { renderPanel } from '../lib/panel';
+
+interface Props {
+  selected?: string;
+}
+const { selected } = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const today = todayUTC();
+const incidents = await getIncidents();
+const points: Point[] = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, i.id), ...i.data }));
+
+// Every story link must point at an incident that has a story.
+for (const p of points) {
+  if (p.storyId && !incidents.find((i) => i.id === p.storyId)?.data.story) {
+    throw new Error(`Incident "${p.id}" links to the story of "${p.storyId}", which has no story.`);
+  }
+}
+
+const days = daysSinceLastEscape(points, today);
+const digits = days === null ? '--' : String(days).padStart(2, '0');
+const companies = orderCompanies(points.map((p) => p.company));
+const end = today.slice(0, 7);
+const layout = points.length ? layoutChart(points, { width: 1000, height: 440, start: CHART_START, end }) : null;
+const hrefOf = (p: Point) => chartPath(base, p.id);
+const chartSvg = layout ? renderChartSvg(layout, hrefOf, selected) : '';
+const early = layout?.early.sort((a, b) => a.sortDate.localeCompare(b.sortDate))[0];
+const sel = points.find((p) => p.id === selected);
+const linksFor = (p: Point) => ({
+  shareUrl: `${SITE_URL}chart/${p.id}/`,
+  pageUrl: incidentPath(base, p.id),
+  playUrl: `${chartPath(base, p.id)}?play=1`,
+});
+const stories = Object.fromEntries(
+  incidents.filter((i) => i.data.story).map((i) => [i.id, { title: i.data.title, sources: i.data.sources, story: i.data.story }]),
+);
+const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, points, stories, selected: selected ?? null }).replace(/</g, '\\u003c');
+---
+
+<div class="tracker">
+  <h1 class="visually-hidden">AI Escape Tracker</h1>
+  <section class="sign-strip" aria-label="Industry safety record">
+    <p class="sign-band">Industry safety record</p>
+    <div class="sign-main">
+      <span class="sign-line">This industry has gone</span>
+      <p class="flip" id="flip" data-days={days ?? ''} aria-label={days === null ? 'No incidents with an exact date yet' : `${days} days`}>
+        {digits.split('').map((d) => <span class="flip-card" aria-hidden="true"><span class="flip-face">{d}</span></span>)}
+      </p>
+      <span class="sign-line">days without an AI escape*</span>
+    </div>
+  </section>
+  <p class="sign-foot">*That we know of. Escapes are often disclosed weeks or months after they happen.</p>
+
+  {points.length > 0 && (
+    <div class="controls" id="controls" hidden>
+      <div class="company-buttons" role="group" aria-label="Company">
+        <button type="button" class="cbtn" data-company="" aria-pressed="true">All companies</button>
+        {companies.map((c) => (
+          <button type="button" class="cbtn" data-company={c} aria-pressed="false">
+            <span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c}
+          </button>
+        ))}
+      </div>
+      <label class="select"><span class="visually-hidden">Escape method</span>
+        <select id="f-method">
+          <option value="">All escape methods</option>
+          {METHOD_KEYS.map((k) => <option value={k}>{METHODS[k].label}</option>)}
+        </select>
+      </label>
+      <label class="select"><span class="visually-hidden">Events</span>
+        <select id="f-status">
+          <option value="">All events</option>
+          <option value="Escaped">Confirmed</option>
+          <option value="Reported">Not yet confirmed</option>
+          <option value="Disputed">Disputed</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="f-exact" role="switch" /><span>Exact dates only</span></label>
+    </div>
+  )}
+
+  <div class={`stage-row${sel ? ' has-panel' : ''}`} id="stage-row">
+    {points.length > 0 ? (
+      <figure class="chart" id="chart">
+        <div class="chart-area" id="chart-area"><Fragment set:html={chartSvg} /></div>
+        <p class="chart-prompt" id="chart-prompt" hidden={!!sel}>Click any dot to see what happened.</p>
+        <div class="hovercard" id="hovercard" role="tooltip" hidden></div>
+        <p class="empty" id="chart-empty" hidden>No escapes match these filters.</p>
+      </figure>
+    ) : (
+      <div class="empty"><p><strong>No incidents are published yet.</strong></p></div>
+    )}
+    <aside class="ipanel" id="panel" aria-labelledby="panel-title" hidden={!sel}>
+      {sel && <Fragment set:html={renderPanel(sel, linksFor(sel))} />}
+    </aside>
+  </div>
+
+  <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
+
+  <div class="chart-foot">
+    {early ? (
+      <a class="early-note" href={chartPath(base, early.id)} data-id={early.id} data-early-count={layout!.early.length}>← Earliest: {early.dateLabel.replace(/^On or before /, '').replace(/^(\w{3})\w* /, '$1 ')}</a>
+    ) : <span></span>}
+    <span class="size-key"><Fragment set:html={renderSizeKey(0.85)} /> Dot size: how far it got</span>
+    <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
+  </div>
+</div>
+
+{points.length > 0 && <script type="application/json" id="tracker-data" set:html={data} />}
+<script>
+  import '../scripts/home';
+</script>

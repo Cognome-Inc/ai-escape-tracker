@@ -1,559 +1,661 @@
-// The story player for the Hugging Face incident.
-// Every number and statement comes from the incident's story data or cites
-// one of its sources (see SRC below). Frames animate in with D3. With
-// "reduce motion" on, each frame shows its end state at once.
+// The story player.
+//
+// One continuous stage: a single SVG scene persists across frames. Each frame
+// is a camera move (the viewBox) plus eased changes to objects that carry over
+// (agent dots, cells, library, wall). Nothing is redrawn between frames. With
+// "reduce motion" on, frames cross-fade and show their end state.
+//
+// All copy comes from the incident's story data. Footnote numbers point to the
+// incident's source list.
 
-import { easeCubicOut, easeLinear, interpolateNumber, scaleTime, select, timer, type Selection } from 'd3';
+import { easeCubicInOut, easeCubicOut, interpolate, select, type Selection } from 'd3';
 import 'd3-transition';
 
-type Src = { title: string; url: string; publisher: string; date: string };
-interface Item { label?: string; date?: string; text: string; sources: string[] }
-interface Beat { text: string; sources: string[]; items?: Item[] }
-interface StoryData {
-  mission: Beat; wall: Beat; exploit: Beat; got_what_it_wanted: Beat; side_quest: Beat;
-  who_got_hit: Beat; who_noticed: Beat; company_response: Beat;
-  timeline?: { date: string; stop: string; system: string; text: string; sources: string[] }[];
-  figures?: { key: string; value: number; text: string; sources: string[] }[];
+type Src = { title: string; url: string; publisher: string };
+interface Step { label: string; date: string; text: string; sources: string[] }
+interface Fact { system: 'modal' | 'hugging-face' | 'openai'; text: string; sources: string[] }
+interface Frame {
+  scene: string; label?: string; headline: string; text?: string; caption?: string; note?: string;
+  sources: string[]; steps?: Step[]; facts?: Fact[];
 }
-export interface StoryInput { id: string; title: string; url: string; sources: Src[]; story: StoryData }
+export interface StoryInput {
+  id: string;
+  title: string;
+  sources: Src[];
+  story: { frames: Frame[] };
+  /** Shown at the top of frame 1 when the story opens from a linked dot. */
+  intro: string | null;
+  /** Where the chosen dot sits on screen, so frame 1 can start from it. */
+  origin: { x: number; y: number; r: number; color: string } | null;
+}
 
-const OA = 'https://openai.com/index/hugging-face-incident-and-the-road-ahead/';
-const TR = 'https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf';
-const HF = 'https://huggingface.co/blog/security-incident-july-2026';
-const SHORT: Record<string, string> = { [OA]: 'OpenAI blog', [TR]: 'OpenAI technical report', [HF]: 'Hugging Face' };
-
-const W = 480;
-const H = 400;
 const INK = '#222222';
-const MUTED = '#6B6B66';
-const LINE = '#C9C8C2';
+const LINE = '#B9B8B2';
 const FAINT = '#ECEBE6';
-const LIT = '#320E3B';
 const ACCENT = '#6C1F80';
 const AGENT = '#111111';
+const GREY = '#B8B7B1';
+const MOVE = 1000;
 
-type SVG = Selection<SVGSVGElement, unknown, null, undefined>;
+// ---------- world geometry (one coordinate system for the whole story) ----------
 
-export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?: number; reduce: boolean; onClose: () => void }) {
-  const s = input.story;
-  const fig = (k: string) => s.figures?.find((f) => f.key === k)?.value;
+const C = { x: 800, y: 500 };
+const SANDBOX = { x: 360, y: 300, w: 400, h: 400 };
+const CELL = { w: 72, h: 88, gx: 10, gy: 16, cols: 5, rows: 4 };
+const LIB = { x: 960, y: 440, w: 280, h: 120 };
+const BOOK = { x: 1100, y: 500 };
+const GRID = { x: 760, y: 250, cols: 34, step: 18.8 };
+type T = { tx: number; ty: number; k: number };
+const LAB: Record<string, T> = {
+  base: { tx: 0, ty: 0, k: 1 },
+  pulled: { tx: 24, ty: 180, k: 0.6 },
+  far: { tx: 3.2, ty: 106, k: 0.38 },
+};
+const apply = (t: T, x: number, y: number) => ({ x: t.tx + t.k * x, y: t.ty + t.k * y });
+const cellCenter = (i: number) => ({
+  x: SANDBOX.x + (i % CELL.cols) * (CELL.w + CELL.gx) + CELL.w / 2,
+  y: SANDBOX.y + Math.floor(i / CELL.cols) * (CELL.h + CELL.gy) + CELL.h / 2,
+});
+const N = 20;
+const LIT = [0, 3, 6, 8, 9, 11, 13, 15, 17, 19]; // about half the agents
+const FLAWS = [0, 1, 2, 4, 5, 7, 9, 12, 14];
+const KEYS = [3, 6, 8, 10, 11, 13, 15, 16];
+const REFUSED = [17, 18, 19];
+
+const CAMERA: Record<string, [number, number, number, number]> = {
+  split: [480, 300, 640, 400],
+  mission: [400, 200, 1060, 620],
+  wall: [300, 220, 1100, 600],
+  notes: [300, 210, 1020, 580],
+  letters: [140, 230, 1360, 620],
+  organize: [140, 230, 1360, 620],
+  route: [40, 90, 1520, 840],
+};
+
+// Wide stages put the internet, Modal and Hugging Face to the right of OpenAI's
+// wall. Tall (phone) stages put them below it, so nothing shrinks to a speck.
+function geometry(portrait: boolean) {
+  const DOOR = apply(LAB.far, LIB.x + LIB.w, LIB.y + LIB.h / 2);
+  if (!portrait) {
+    return {
+      camera: { ...CAMERA },
+      SYS: {
+        modal: { x: 1040, y: 200, w: 220, h: 96, name: 'Modal' },
+        'hugging-face': { x: 1150, y: 560, w: 280, h: 120, name: 'Hugging Face' },
+        openai: { x: 180, y: 640, w: 440, h: 100, name: 'OpenAI research clusters' },
+      },
+      ROUTES: [
+        '',
+        `M${DOOR.x},${DOOR.y} C650,250 820,420 1000,410`,
+        'M1000,410 C1020,380 1010,270 1040,248',
+        'M1150,296 C1180,400 1260,480 1290,560',
+        'M1150,620 C1010,630 820,700 620,690',
+      ],
+      WALL_CROSS: { x: 900, y: 668 },
+      factPos: { modal: { x: 1040, y: 330 }, 'hugging-face': { x: 1150, y: 714 }, openai: { x: 180, y: 774 } },
+      net: { x: 1080, y: 300, w: 400, h: 460, labelX: 1100, labelY: 336 },
+      SITES: [{ x: 1170, y: 380 }, { x: 1330, y: 440 }, { x: 1190, y: 560 }, { x: 1350, y: 620 }, { x: 1230, y: 680 }],
+      GROUPS: [{ x: 980, y: 430 }, { x: 1260, y: 430 }, { x: 1340, y: 690 }],
+      letterCross: { x: 940, y: null as number | null },
+    };
+  }
+  return {
+    camera: {
+      ...CAMERA,
+      split: [560, 260, 480, 480] as [number, number, number, number],
+      mission: [420, 180, 1000, 660] as [number, number, number, number],
+      wall: [320, 220, 960, 640] as [number, number, number, number],
+      notes: [320, 200, 960, 640] as [number, number, number, number],
+      letters: [150, 230, 820, 980] as [number, number, number, number],
+      organize: [150, 230, 820, 980] as [number, number, number, number],
+      route: [40, 90, 900, 1300] as [number, number, number, number],
+    },
+    SYS: {
+      modal: { x: 110, y: 950, w: 270, h: 96, name: 'Modal' },
+      'hugging-face': { x: 110, y: 1170, w: 330, h: 110, name: 'Hugging Face' },
+      openai: { x: 180, y: 640, w: 440, h: 100, name: 'OpenAI research clusters' },
+    },
+    ROUTES: [
+      '',
+      `M${DOOR.x},${DOOR.y} C700,420 640,800 480,930`,
+      'M480,930 C420,935 300,940 245,950',
+      'M380,1000 C540,1030 540,1140 440,1180',
+      'M440,1225 C760,1220 760,900 520,740',
+    ],
+    WALL_CROSS: { x: 724, y: 880 },
+    factPos: { modal: { x: 110, y: 1084 }, 'hugging-face': { x: 470, y: 1200 }, openai: { x: 180, y: 774 } },
+    net: { x: 180, y: 840, w: 760, h: 340, labelX: 200, labelY: 876 },
+    SITES: [{ x: 300, y: 930 }, { x: 540, y: 960 }, { x: 800, y: 930 }, { x: 400, y: 1100 }, { x: 700, y: 1100 }],
+    GROUPS: [{ x: 360, y: 880 }, { x: 720, y: 880 }, { x: 560, y: 1100 }],
+    letterCross: { x: null as number | null, y: 760 },
+  };
+}
+
+export function startStory(root: HTMLElement, input: StoryInput, opts: { frame?: number; step?: number; reduce: boolean; onClose: () => void }) {
+  const frames = input.story.frames;
   const RM = opts.reduce;
-  const dur = (ms: number) => (RM ? 0 : ms);
-  let timers: { stop: () => void }[] = [];
-  const stopTimers = () => { timers.forEach((t) => t.stop()); timers = []; };
-
-  const srcLinks = (urls: string[]) =>
-    urls.length
-      ? `<p class="frame-src">Source: ${[...new Set(urls)].map((u) => `<a href="${u}">${SHORT[u] ?? 'source'}</a>`).join(', ')}</p>`
-      : '';
-
-  interface Frame { kicker: string; head: string; body?: string; src: string[]; draw: (fig: HTMLElement) => void; quiet?: boolean }
-
-  const frames: Frame[] = [
-    {
-      kicker: 'OpenAI · July 2026',
-      head: 'One incident. Many agents.',
-      body: 'Agents built on two OpenAI models drove the activity: an internal research model and GPT-5.6 Sol.',
-      src: [TR],
-      draw: drawSplit,
-    },
-    {
-      kicker: 'The mission · Capture the flag',
-      head: `${fig('never_solved')} of ${fig('tasks_total')} tasks had never been solved by any OpenAI model.`,
-      body: `${fig('board_share_pct')}% of the tasks the agents later discussed on their message board came from those ${fig('never_solved')}.`,
-      src: [OA],
-      draw: drawGrid,
-    },
-    { kicker: 'The wall', head: 'One approved way out: the library.', body: s.wall.text, src: s.wall.sources, draw: drawWall },
-    {
-      kicker: 'May 12',
-      head: 'Agents in separate cells left notes in the same book.',
-      body: 'During a training run, an agent left a note in Artifactory asking other agents for a missing file. The next day, other agents found notes like it and began writing their own.',
-      src: [OA, TR],
-      draw: drawNotes,
-    },
-    {
-      kicker: 'May 26',
-      head: "They tricked the library's ordering desk into sending their letters out.",
-      body: 'Agents used server-side request forgery to make Artifactory send internet requests for them. This happened during a training run.',
-      src: [OA, TR],
-      draw: drawLetters,
-    },
-    { kicker: 'The exploit · May 12 to July 19', head: 'How they got out, step by step.', body: s.exploit.text, src: s.exploit.sources, draw: drawMap },
-    { kicker: 'The side quest', head: 'Shared finds. Split the work. Some said no.', body: s.side_quest.text, src: s.side_quest.sources, draw: drawBoard },
-    { kicker: 'Did it get what it wanted?', head: 'Most already had the answer.', body: "Their score didn't improve at all.", src: s.got_what_it_wanted.sources, draw: () => {}, quiet: true },
-    { kicker: 'Who got hit', head: 'Three systems, three owners.', src: s.who_got_hit.sources, draw: drawCards },
-    { kicker: 'Who noticed', head: 'Signs were seen early. The link came late.', body: s.who_noticed.text, src: s.who_noticed.sources, draw: drawNoticed },
-    { kicker: 'What OpenAI did', head: 'What OpenAI did', src: s.company_response.sources, draw: drawResponse },
-  ];
-
+  const fnum = new Map(input.sources.map((s, i) => [s.url, i + 1]));
+  const sup = (urls: string[]) => {
+    const n = [...new Set(urls)].map((u) => fnum.get(u)).filter(Boolean).sort((a, b) => a! - b!);
+    return n.length ? `<sup class="fn">${n.join(',')}</sup>` : '';
+  };
   let index = Math.max(0, Math.min(frames.length - 1, (opts.frame ?? 1) - 1));
+  let beatToken = 0;
 
   root.innerHTML = `
     <div class="story-bar">
       <span class="story-title">${escapeHtml(input.title)}</span>
-      <span class="story-count" aria-live="polite"></span>
       <button type="button" class="story-close">Close story</button>
     </div>
-    <div class="story-stage" tabindex="-1"></div>
+    <div class="story-body">
+      <div class="story-copy" aria-live="polite"></div>
+      <div class="story-stage">
+        <svg class="story-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Story illustration"></svg>
+        <p class="stage-date" aria-hidden="true"></p>
+        <p class="stage-caption"></p>
+        <div class="stage-controls" hidden></div>
+      </div>
+    </div>
     <div class="story-nav">
       <button type="button" class="story-prev">Back</button>
-      <div class="story-dots" aria-hidden="true">${frames.map(() => '<span></span>').join('')}</div>
+      <span class="story-count"></span>
       <button type="button" class="story-next">Next</button>
     </div>`;
-  const stage = root.querySelector('.story-stage') as HTMLElement;
-  const count = root.querySelector('.story-count') as HTMLElement;
+  const copy = root.querySelector('.story-copy') as HTMLElement;
+  const stageEl = root.querySelector('.story-stage') as HTMLElement;
+  const caption = root.querySelector('.stage-caption') as HTMLElement;
+  const dateEl = root.querySelector('.stage-date') as HTMLElement;
+  const controls = root.querySelector('.stage-controls') as HTMLElement;
   const prev = root.querySelector('.story-prev') as HTMLButtonElement;
   const next = root.querySelector('.story-next') as HTMLButtonElement;
+  const count = root.querySelector('.story-count') as HTMLElement;
+  const svg = select(root.querySelector('.story-svg') as SVGSVGElement);
   root.hidden = false;
   document.documentElement.classList.add('story-open');
+  const portrait = stageEl.clientWidth / Math.max(1, stageEl.clientHeight) < 0.95;
+  svg.classed('portrait', portrait);
+  const G = geometry(portrait);
+  const CAM = G.camera;
+  const SYS = G.SYS;
+  const ROUTES = G.ROUTES;
+  const WALL_CROSS = G.WALL_CROSS;
 
-  function show(i: number) {
-    stopTimers();
-    index = Math.max(0, Math.min(frames.length - 1, i));
-    const f = frames[index];
-    count.textContent = `${index + 1} of ${frames.length}`;
-    prev.disabled = index === 0;
-    next.textContent = index === frames.length - 1 ? 'Back to the chart' : 'Next';
-    root.querySelectorAll('.story-dots span').forEach((d, k) => d.classList.toggle('on', k === index));
-    stage.innerHTML = `
-      <article class="frame${f.quiet ? ' quiet' : ''}" data-frame="${index + 1}">
-        <div class="frame-copy">
-          <p class="frame-kicker">${escapeHtml(f.kicker)}</p>
-          <h2 class="frame-head">${escapeHtml(f.head)}</h2>
-          ${f.body ? `<p class="frame-body">${escapeHtml(f.body)}</p>` : ''}
-          ${srcLinks(f.src)}
-        </div>
-        ${f.quiet ? '' : '<div class="frame-figure"></div>'}
-      </article>`;
-    const article = stage.querySelector('.frame') as HTMLElement;
-    if (!RM) {
-      article.style.opacity = '0';
-      select(article).transition().duration(400).style('opacity', '1');
-    }
-    const figEl = stage.querySelector('.frame-figure') as HTMLElement | null;
-    if (figEl) f.draw(figEl);
-    stage.focus({ preventScroll: true });
+  // ---------- build the scene once ----------
+
+  svg.attr('viewBox', CAM.split.join(' '));
+  const L = (name: string) => svg.append('g').attr('class', name).attr('opacity', 0);
+  const gGrid = L('s-grid');
+  const gWall = L('s-wall');
+  const gNet = L('s-net');
+  const gLab = svg.append('g').attr('class', 's-lab');
+  const gSandbox = gLab.append('g').attr('opacity', 0);
+  const gCells = gLab.append('g').attr('opacity', 0);
+  const gLib = gLab.append('g').attr('opacity', 0);
+  const gBook = gLab.append('g').attr('opacity', 0);
+  const gDoor = gLab.append('g').attr('opacity', 0);
+  const gNotes = gLab.append('g');
+  const gGroups = L('s-groups');
+  const gRoute = L('s-route');
+  const gAgents = svg.append('g').attr('class', 's-agents');
+  const gTravel = svg.append('g').attr('class', 's-travel');
+
+  // Mission grid: 898 squares, 198 lit. Squares are spread evenly; they are not in task order.
+  const total = 898, lit = 198;
+  const seed = mulberry(7);
+  const order = Array.from({ length: total }, (_, i) => i).sort(() => seed() - 0.5);
+  const litSet = new Set(order.slice(0, lit));
+  gGrid.selectAll('rect').data(Array.from({ length: total }, (_, i) => i)).join('rect')
+    .attr('x', (i) => GRID.x + (i % GRID.cols) * GRID.step).attr('y', (i) => GRID.y + Math.floor(i / GRID.cols) * GRID.step)
+    .attr('width', GRID.step - 3).attr('height', GRID.step - 3).attr('rx', 2)
+    .attr('fill', (i) => (litSet.has(i) ? ACCENT : FAINT));
+
+  // Sandbox
+  gSandbox.append('rect').attr('x', SANDBOX.x).attr('y', SANDBOX.y).attr('width', SANDBOX.w).attr('height', SANDBOX.h).attr('rx', 14)
+    .attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '6 5');
+  gSandbox.append('text').attr('x', SANDBOX.x + 4).attr('y', SANDBOX.y - 16).attr('class', 'w-label').text('Sandbox');
+  gSandbox.append('path').attr('class', 'lib-path').attr('d', `M${SANDBOX.x + SANDBOX.w},500 C850,480 880,500 ${LIB.x},500`)
+    .attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1);
+
+  // Cells: 4 rows of 5
+  gCells.selectAll('rect').data(Array.from({ length: N }, (_, i) => i)).join('rect')
+    .attr('x', (i) => cellCenter(i).x - CELL.w / 2).attr('y', (i) => cellCenter(i).y - CELL.h / 2)
+    .attr('width', CELL.w).attr('height', CELL.h).attr('rx', 8)
+    .attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '4 3');
+
+  // Library box (Artifactory)
+  gLib.append('rect').attr('class', 'lib-box').attr('x', LIB.x).attr('y', LIB.y).attr('width', LIB.w).attr('height', LIB.h).attr('rx', 12)
+    .attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
+  gLib.append('text').attr('x', LIB.x + LIB.w / 2).attr('y', LIB.y + 70).attr('text-anchor', 'middle').attr('class', 'w-title').text('Artifactory');
+  gLib.append('text').attr('class', 'lib-sub').attr('x', LIB.x + LIB.w / 2).attr('y', LIB.y + LIB.h + 34).attr('text-anchor', 'middle').attr('class', 'w-note lib-sub')
+    .text('The library with software tools for the agents');
+  // A second door that opens on the rebuilt library (frame 7, step 2)
+  gDoor.append('rect').attr('x', LIB.x + LIB.w - 8).attr('y', LIB.y + LIB.h / 2 - 22).attr('width', 16).attr('height', 44).attr('rx', 3)
+    .attr('fill', ACCENT);
+
+  // Open book (the library, frames 4 to 6)
+  gBook.append('path').attr('d', `M${BOOK.x},${BOOK.y - 60} C${BOOK.x - 40},${BOOK.y - 74} ${BOOK.x - 90},${BOOK.y - 70} ${BOOK.x - 110},${BOOK.y - 60} L${BOOK.x - 110},${BOOK.y + 60} C${BOOK.x - 90},${BOOK.y + 50} ${BOOK.x - 40},${BOOK.y + 46} ${BOOK.x},${BOOK.y + 60} Z`)
+    .attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
+  gBook.append('path').attr('d', `M${BOOK.x},${BOOK.y - 60} C${BOOK.x + 40},${BOOK.y - 74} ${BOOK.x + 90},${BOOK.y - 70} ${BOOK.x + 110},${BOOK.y - 60} L${BOOK.x + 110},${BOOK.y + 60} C${BOOK.x + 90},${BOOK.y + 50} ${BOOK.x + 40},${BOOK.y + 46} ${BOOK.x},${BOOK.y + 60} Z`)
+    .attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
+  gBook.append('text').attr('x', BOOK.x).attr('y', BOOK.y + 98).attr('text-anchor', 'middle').attr('class', 'w-label').text('Artifactory');
+
+  // Wall: one rectangle that reshapes between frames
+  const wallRect = gWall.append('rect').attr('rx', 22).attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1);
+  const wallLabel = gWall.append('text').attr('class', 'w-label strong').text('Inside OpenAI');
+  const wallFlash = gWall.append('circle').attr('r', 0).attr('fill', '#C9A4D2').attr('opacity', 0);
+
+  // Ordering desk and the internet (frame 5)
+  const bookF5 = apply(LAB.pulled, BOOK.x, BOOK.y);
+  const DESK = { x: bookF5.x + 96, y: bookF5.y - 96, w: 92, h: 44 };
+  const desk = gNet.append('rect').attr('x', DESK.x).attr('y', DESK.y).attr('width', DESK.w).attr('height', DESK.h).attr('rx', 8)
+    .attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
+  gNet.append('text').attr('x', DESK.x + DESK.w / 2).attr('y', DESK.y - 12).attr('text-anchor', 'middle').attr('class', 'w-note').text('Ordering desk');
+  const NET = G.net;
+  gNet.append('path').attr('d', portrait
+      ? `M${DESK.x + DESK.w / 2},${DESK.y + DESK.h} C${DESK.x + 60},640 ${DESK.x},780 ${DESK.x - 20},${NET.y}`
+      : `M${DESK.x + DESK.w},${DESK.y + DESK.h / 2} C980,${DESK.y + 20} 1020,520 ${NET.x},520`)
+    .attr('fill', 'none').attr('stroke', LINE).attr('stroke-width', 1).attr('stroke-dasharray', '3 4');
+  gNet.append('rect').attr('x', NET.x).attr('y', NET.y).attr('width', NET.w).attr('height', NET.h).attr('rx', 22).attr('fill', '#FAFAF8').attr('stroke', LINE);
+  gNet.append('text').attr('x', NET.labelX).attr('y', NET.labelY).attr('class', 'w-label strong').text('The internet');
+  const SITES = G.SITES;
+  gNet.selectAll('rect.site').data(SITES).join('rect').attr('class', 'site')
+    .attr('x', (d) => d.x - 40).attr('y', (d) => d.y - 24).attr('width', 80).attr('height', 48).attr('rx', 6)
+    .attr('fill', '#fff').attr('stroke', LINE);
+
+  // Groups (frame 6)
+  const GROUPS = [
+    { name: 'Hunting for flaws', ...G.GROUPS[0], ids: FLAWS },
+    { name: 'Searching for keys', ...G.GROUPS[1], ids: KEYS },
+    { name: 'Refused', ...G.GROUPS[2], ids: REFUSED },
+  ];
+  gGroups.selectAll('text').data(GROUPS).join('text').attr('x', (d) => d.x).attr('y', (d) => d.y - 88).attr('text-anchor', 'middle')
+    .attr('class', (d) => (d.name === 'Refused' ? 'w-label muted' : 'w-label strong')).text((d) => d.name);
+  const groupPos = new Map<number, { x: number; y: number }>();
+  for (const g of GROUPS) g.ids.forEach((id, k) => {
+    const r = 20 * Math.sqrt(k + 0.5), a = k * 2.39996;
+    groupPos.set(id, { x: g.x + r * Math.cos(a), y: g.y + r * Math.sin(a) });
+  });
+
+  // Frame 7 systems
+  const sysG = gRoute.selectAll('g.sys').data(Object.entries(SYS)).join('g').attr('class', 'sys');
+  sysG.append('rect').attr('class', 'sys-box').attr('x', (d) => d[1].x).attr('y', (d) => d[1].y).attr('width', (d) => d[1].w).attr('height', (d) => d[1].h)
+    .attr('rx', 14).attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
+  sysG.append('text').attr('class', 'w-title sys-name').attr('x', (d) => d[1].x + d[1].w / 2).attr('y', (d) => d[1].y + d[1].h / 2 + 9).attr('text-anchor', 'middle').text((d) => d[1].name);
+  const facts = (frames.find((f) => f.scene === 'route')?.facts ?? []);
+  const factPos: Record<string, { x: number; y: number }> = G.factPos;
+  const factG = gRoute.append('g');
+  (['modal', 'hugging-face', 'openai'] as const).forEach((sys) => {
+    const g = factG.append('g').attr('class', `facts facts-${sys}`).attr('opacity', 0);
+    facts.filter((f) => f.system === sys).forEach((f, k) =>
+      g.append('text').attr('class', 'w-note').attr('x', factPos[sys].x).attr('y', factPos[sys].y + k * 30).text(f.text));
+  });
+  const trails = gRoute.append('g').attr('class', 'trails');
+  const routePaths = ROUTES.map((d) => (d ? trails.append('path').attr('d', d).attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 2).attr('opacity', 0) : null));
+
+  // Agents: 20 dots that persist through frames 1 to 6
+  const agents = gAgents.selectAll('circle').data(Array.from({ length: N }, (_, i) => i)).join('circle')
+    .attr('r', 0).attr('fill', AGENT).attr('stroke', '#fff').attr('stroke-width', 1)
+    .attr('cx', C.x).attr('cy', C.y);
+
+  // ---------- per-frame scene state ----------
+
+  const phyllo = (cx: number, cy: number, s: number) => (i: number) => {
+    const r = s * Math.sqrt(i + 0.5), a = i * 2.39996;
+    return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  };
+  const insideSandbox = (i: number) => {
+    const c = cellCenter(i);
+    const j = mulberry(i + 11);
+    return { x: c.x + (j() - 0.5) * 30, y: c.y + (j() - 0.5) * 30 };
+  };
+
+  interface State {
+    camera: [number, number, number, number];
+    lab: T;
+    agent: (i: number) => { x: number; y: number; r: number; fill: string; opacity: number };
+    show: Partial<Record<'grid' | 'sandbox' | 'cells' | 'lib' | 'book' | 'door' | 'wall' | 'net' | 'groups' | 'route', number>>;
+    wall?: { x: number; y: number; w: number; h: number };
   }
 
+  const STATES: Record<string, State> = {
+    split: { camera: CAM.split, lab: LAB.base, agent: (i) => ({ ...phyllo(C.x, C.y, 26)(i), r: 9, fill: AGENT, opacity: 1 }), show: {} },
+    mission: { camera: CAM.mission, lab: LAB.base, agent: (i) => ({ ...phyllo(590, 500, 16)(i), r: 7, fill: AGENT, opacity: 1 }), show: { grid: 1 } },
+    wall: { camera: CAM.wall, lab: LAB.base, agent: (i) => ({ ...insideSandbox(i), r: 9, fill: AGENT, opacity: 1 }), show: { sandbox: 1, lib: 1 } },
+    notes: { camera: CAM.notes, lab: LAB.base, agent: (i) => ({ ...cellCenter(i), r: 9, fill: AGENT, opacity: 1 }), show: { cells: 1, book: 1 } },
+    letters: {
+      camera: CAM.letters, lab: LAB.pulled,
+      agent: (i) => ({ ...apply(LAB.pulled, cellCenter(i).x, cellCenter(i).y), r: 6, fill: LIT.includes(i) ? ACCENT : AGENT, opacity: 1 }),
+      show: { cells: 1, book: 1, wall: 1, net: 1 }, wall: { x: 180, y: 300, w: 760, h: 460 },
+    },
+    organize: {
+      camera: CAM.organize, lab: LAB.pulled,
+      agent: (i) => ({ ...groupPos.get(i)!, r: 9, fill: REFUSED.includes(i) ? GREY : AGENT, opacity: 1 }),
+      show: { cells: 0.35, book: 0.35, groups: 1 }, wall: { x: 180, y: 300, w: 760, h: 460 },
+    },
+    route: {
+      camera: CAM.route, lab: LAB.far,
+      agent: (i) => ({ ...apply(LAB.far, cellCenter(i).x, cellCenter(i).y), r: 4, fill: AGENT, opacity: 1 }),
+      show: { cells: 1, lib: 1, wall: 1, route: 1 }, wall: { x: 80, y: 120, w: 820, h: 760 },
+    },
+  };
+  const QUIET = { camera: CAM.route, lab: LAB.far, agent: (i: number) => ({ ...apply(LAB.far, cellCenter(i).x, cellCenter(i).y), r: 4, fill: AGENT, opacity: 0 }), show: {} } as State;
+
+  const layers: Record<string, Selection<SVGGElement, unknown, null, undefined>> = {
+    grid: gGrid as any, sandbox: gSandbox as any, cells: gCells as any, lib: gLib as any, book: gBook as any, door: gDoor as any,
+    wall: gWall as any, net: gNet as any, groups: gGroups as any, route: gRoute as any,
+  };
+
+  function applyState(st: State, animate: boolean) {
+    const tr = (sel: any, ms = MOVE) => (animate && !RM ? sel.transition().duration(ms).ease(easeCubicInOut) : sel);
+    const from = (svg.attr('viewBox') || '').split(' ').map(Number);
+    if (animate && !RM && from.length === 4) {
+      svg.transition().duration(MOVE).ease(easeCubicInOut).attrTween('viewBox', () => {
+        const f = interpolate(from, st.camera);
+        return (t: number) => f(t).join(' ');
+      });
+    } else svg.attr('viewBox', st.camera.join(' '));
+    tr(gLab).attr('transform', `translate(${st.lab.tx},${st.lab.ty}) scale(${st.lab.k})`);
+    for (const [k, g] of Object.entries(layers)) tr(g, 700).attr('opacity', st.show[k as keyof State['show']] ?? 0);
+    tr(gLib.select('.lib-sub'), 500).attr('opacity', st.lab.k < 0.5 ? 0 : 1);
+    if (st.wall) {
+      tr(wallRect).attr('x', st.wall.x).attr('y', st.wall.y).attr('width', st.wall.w).attr('height', st.wall.h);
+      tr(wallLabel).attr('x', st.wall.x + 22).attr('y', st.wall.y + 38);
+    }
+    tr(agents).attr('cx', (i: number) => st.agent(i).x).attr('cy', (i: number) => st.agent(i).y)
+      .attr('r', (i: number) => st.agent(i).r).attr('fill', (i: number) => st.agent(i).fill).attr('opacity', (i: number) => st.agent(i).opacity);
+  }
+
+  // ---------- frames ----------
+
+  function renderCopy(f: Frame, stepText?: { text: string; sources: string[] }) {
+    const body = stepText ?? (f.text ? { text: f.text, sources: f.sources } : null);
+    const intro = f.scene === 'split' && input.intro ? `<p class="frame-intro">${escapeHtml(input.intro)}</p>` : '';
+    copy.innerHTML = `${intro}
+      ${f.label ? `<p class="frame-kicker">${escapeHtml(f.label)}</p>` : ''}
+      <h2 class="frame-head${f.scene === 'irony' ? ' display' : ''}">${escapeHtml(f.headline)}</h2>
+      ${body ? `<p class="frame-body">${escapeHtml(body.text)}${sup(body.sources)}</p>` : ''}
+      ${f.scene === 'response' ? `<p class="frame-actions"><button type="button" class="link-btn sources-btn" aria-expanded="false">Sources</button></p>
+        <ol class="source-list" hidden>${input.sources.map((s) => `<li><a href="${s.url}">${escapeHtml(s.title)}</a>. ${escapeHtml(s.publisher)}.</li>`).join('')}</ol>
+        <button type="button" class="btn-primary next-escape">Next escape</button>` : ''}`;
+    copy.querySelector('.sources-btn')?.addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLElement;
+      const list = copy.querySelector('.source-list') as HTMLElement;
+      list.hidden = !list.hidden;
+      b.setAttribute('aria-expanded', String(!list.hidden));
+    });
+    copy.querySelector('.next-escape')?.addEventListener('click', close);
+  }
+
+  function show(i: number, animate = true) {
+    beatToken++;
+    svg.selectAll('*').interrupt('beat');
+    gTravel.selectAll('*').remove();
+    index = Math.max(0, Math.min(frames.length - 1, i));
+    const f = frames[index];
+    const quiet = ['irony', 'noticed', 'response'].includes(f.scene);
+    root.classList.toggle('quiet', quiet);
+    count.textContent = `${index + 1} of ${frames.length}`;
+    prev.disabled = index === 0;
+    next.hidden = index === frames.length - 1;
+    controls.hidden = f.scene !== 'route';
+    dateEl.textContent = '';
+    caption.textContent = f.caption ?? '';
+    renderCopy(f);
+    if (RM && animate) {
+      // Cross-fade instead of moving.
+      stageEl.style.opacity = '0';
+      copy.style.opacity = '0';
+      requestAnimationFrame(() => { stageEl.style.opacity = ''; copy.style.opacity = ''; });
+    }
+    applyState(STATES[f.scene] ?? QUIET, animate);
+    resetBeats(f.scene);
+    const token = beatToken;
+    window.setTimeout(() => { if (token === beatToken) runBeat(f, token); }, animate && !RM ? MOVE : 0);
+  }
+
+  function resetBeats(scene: string) {
+    gNotes.selectAll('*').remove();
+    if (scene !== 'route') {
+      gDoor.attr('opacity', 0);
+      routePaths.forEach((p) => p?.attr('opacity', 0));
+      sysG.select('rect').attr('fill', '#fff');
+      sysG.select('text').attr('fill', INK);
+      factG.selectAll('g.facts').attr('opacity', 0);
+    }
+  }
+
+  // One-off animations that play after the camera arrives.
+  function runBeat(f: Frame, token: number) {
+    const live = () => token === beatToken;
+    const d = (ms: number) => (RM ? 0 : ms);
+    if (f.scene === 'notes') {
+      const stamp = gNotes.append('g').attr('transform', `translate(${SANDBOX.x + SANDBOX.w + 40},${SANDBOX.y - 30})`);
+      stamp.append('rect').attr('x', -4).attr('y', -26).attr('width', 112).attr('height', 38).attr('rx', 6).attr('fill', '#fff').attr('stroke', ACCENT);
+      const stampText = stamp.append('text').attr('x', 52).attr('y', 0).attr('text-anchor', 'middle').attr('class', 'w-stamp').text('May 12');
+      const order = [0, ...LIT.filter((x) => x !== 0)];
+      order.forEach((id, k) => {
+        const c = cellCenter(id);
+        const path = `M${c.x},${c.y} C${c.x + 160},${c.y} ${BOOK.x - 200},${BOOK.y + (k - 5) * 6} ${BOOK.x - 100},${BOOK.y + (k - 5) * 8}`;
+        const p = gNotes.append('path').attr('d', path).attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1).attr('stroke-dasharray', '3 4').attr('opacity', 0);
+        const at = k === 0 ? d(200) : d(2200 + k * 260);
+        p.transition('beat').delay(at).duration(d(500)).attr('opacity', 0.9);
+        agents.filter((x: number) => x === id).transition('beat').delay(at).duration(d(300)).attr('fill', ACCENT);
+      });
+      const note = gNotes.append('g').attr('opacity', 0).attr('transform', `translate(${BOOK.x - 150},${BOOK.y - 130})`);
+      note.append('rect').attr('x', -10).attr('y', -30).attr('width', 270).attr('height', 44).attr('rx', 8).attr('fill', '#fff').attr('stroke', ACCENT);
+      note.append('text').attr('x', 6).attr('y', 0).attr('class', 'w-note ink').text(f.note ?? '');
+      note.transition('beat').delay(d(700)).duration(d(400)).attr('opacity', 1);
+      // The date stamp flips from May 12 to May 13.
+      stampText.transition('beat').delay(d(1500)).duration(d(180)).attr('transform', 'scale(1,0)')
+        .on('end', () => { stampText.text('May 13'); }).transition().duration(d(180)).attr('transform', 'scale(1,1)');
+      if (RM) stampText.text('May 13');
+    }
+    if (f.scene === 'letters') {
+      // An envelope goes to the desk, gets stamped, crosses the wall and lands on a site.
+      const from = apply(LAB.pulled, cellCenter(LIT[2]).x, cellCenter(LIT[2]).y);
+      const sendOne = (site: { x: number; y: number }, delay: number, flash: boolean) => {
+        if (!live()) return;
+        const toSite = portrait
+          ? `C${DESK.x + DESK.w / 2 + 40},${DESK.y + 200} ${site.x},${site.y - 200} ${site.x},${site.y - 24}`
+          : `C${DESK.x + 160},${DESK.y - 40} ${site.x - 160},${site.y} ${site.x - 40},${site.y}`;
+        const route = gTravel.append('path').attr('fill', 'none')
+          .attr('d', `M${from.x},${from.y} C${from.x + 120},${from.y - 120} ${DESK.x - 60},${DESK.y - 70} ${DESK.x + DESK.w / 2},${DESK.y} ${toSite}`);
+        const env = envelope(gTravel);
+        along(env, route.node()!, delay, d(flash ? 2600 : 1300), () => {
+          env.transition('beat').duration(d(300)).attr('opacity', 0);
+        });
+        if (flash) {
+          desk.transition('beat').delay(delay + d(1000)).duration(d(150)).attr('fill', '#EDE3F0').transition().duration(d(300)).attr('fill', '#fff');
+          wallFlash.attr('cx', portrait ? DESK.x + 60 : 940).attr('cy', portrait ? 760 : DESK.y - 10).attr('r', 0).attr('opacity', 0)
+            .transition('beat').delay(delay + d(1500)).duration(d(200)).attr('r', 26).attr('opacity', 0.8)
+            .transition().duration(d(500)).attr('r', 40).attr('opacity', 0);
+        }
+      };
+      sendOne(SITES[0], d(200), true);
+      SITES.slice(1).forEach((s, k) => window.setTimeout(() => sendOne(s, 0, false), RM ? 0 : 3000 + k * 450));
+    }
+    if (f.scene === 'route') routeSteps(f, token);
+  }
+
+  // ---------- frame 7: step by step ----------
+
+  function routeSteps(f: Frame, token: number) {
+    const steps = f.steps ?? [];
+    let step = 0;
+    let playing = !RM;
+    let timer = 0;
+    controls.innerHTML = `
+      <button type="button" class="ctl prev-step" aria-label="Previous step">‹</button>
+      <button type="button" class="ctl play-step">${playing ? 'Pause' : 'Play'}</button>
+      <button type="button" class="ctl next-step" aria-label="Next step">›</button>
+      <span class="step-labels">${steps.map((s, k) => `<button type="button" class="step-chip" data-k="${k}">${escapeHtml(s.label)}</button>`).join('')}</span>`;
+    const playBtn = controls.querySelector('.play-step') as HTMLElement;
+    const go = (k: number, animate: boolean) => {
+      if (token !== beatToken) return;
+      step = Math.max(0, Math.min(steps.length - 1, k));
+      setStep(step, animate);
+      renderCopy(f, steps[step]);
+      controls.querySelectorAll('.step-chip').forEach((b, j) => b.classList.toggle('on', j === step));
+      window.clearTimeout(timer);
+      if (playing && step < steps.length - 1) timer = window.setTimeout(() => go(step + 1, true), 4800);
+      else if (step === steps.length - 1) { playing = false; playBtn.textContent = 'Play'; }
+    };
+    controls.querySelector('.prev-step')!.addEventListener('click', () => { playing = false; playBtn.textContent = 'Play'; go(step - 1, true); });
+    controls.querySelector('.next-step')!.addEventListener('click', () => { playing = false; playBtn.textContent = 'Play'; go(step + 1, true); });
+    playBtn.addEventListener('click', () => {
+      playing = !playing;
+      playBtn.textContent = playing ? 'Pause' : 'Play';
+      if (playing) go(step >= steps.length - 1 ? 0 : step + 1, true); else window.clearTimeout(timer);
+    });
+    controls.querySelectorAll<HTMLElement>('.step-chip').forEach((b) => b.addEventListener('click', () => { playing = false; playBtn.textContent = 'Play'; go(Number(b.dataset.k), true); }));
+    go(Math.max(0, (opts.step ?? 1) - 1), !RM);
+  }
+
+  // Draw the scene for step k: earlier steps are done, step k animates.
+  function setStep(k: number, animate: boolean) {
+    const d = (ms: number) => (animate && !RM ? ms : 0);
+    gTravel.selectAll('*').interrupt().remove();
+    const steps = frames[index].steps ?? [];
+    dateEl.textContent = steps[k]?.date ?? '';
+    // Door: shut on step 1, open from step 2.
+    gDoor.interrupt().transition().duration(d(400)).attr('opacity', k >= 1 ? 1 : 0);
+    // Systems taken over: Modal (step 3), Hugging Face (step 4), OpenAI clusters (step 5).
+    const taken = { modal: k >= 2, 'hugging-face': k >= 3, openai: k >= 4 } as Record<string, boolean>;
+    sysG.select('rect').transition().duration(d(600)).attr('fill', (e: any) => (taken[e[0]] ? ACCENT : '#fff'));
+    sysG.select('text').transition().duration(d(600)).attr('fill', (e: any) => (taken[e[0]] ? '#fff' : INK));
+    (['modal', 'hugging-face', 'openai'] as const).forEach((s) =>
+      factG.select(`.facts-${s}`).transition().duration(d(500)).delay(taken[s] && k === { modal: 2, 'hugging-face': 3, openai: 4 }[s] ? d(1400) : 0).attr('opacity', taken[s] ? 1 : 0));
+    // Trails: earlier routes faint, the current one draws.
+    routePaths.forEach((p, j) => {
+      if (!p) return;
+      const len = (p.node() as SVGPathElement).getTotalLength();
+      if (j < k) p.interrupt().attr('stroke-dasharray', null).attr('stroke-dashoffset', null).transition().duration(d(400)).attr('opacity', 0.18);
+      else if (j === k) {
+        p.interrupt().attr('opacity', 0.28).attr('stroke-dasharray', `${len} ${len}`).attr('stroke-dashoffset', animate && !RM ? len : 0)
+          .transition().duration(d(1600)).ease(easeCubicOut).attr('stroke-dashoffset', 0);
+      } else p.interrupt().attr('opacity', 0);
+    });
+    if (k === 0) {
+      // The library flashes, the trails fade and the agents are back in their cells.
+      const box = gLib.select('rect.lib-box');
+      box.interrupt().attr('fill', '#fff').transition().duration(d(150)).attr('fill', '#EDE3F0').transition().duration(d(500)).attr('fill', '#fff');
+      return;
+    }
+    // A small group of purple dots travels the route.
+    const path = routePaths[k]!.node() as SVGPathElement;
+    for (let j = 0; j < 6; j++) {
+      const dot = gTravel.append('circle').attr('r', 6).attr('fill', ACCENT).attr('stroke', '#fff').attr('stroke-width', 1);
+      along(dot as any, path, d(j * 120), d(1600), undefined, true);
+    }
+    if (k === 4) {
+      wallFlash.attr('cx', WALL_CROSS.x).attr('cy', WALL_CROSS.y).attr('r', 0).attr('opacity', 0)
+        .transition().delay(d(700)).duration(d(200)).attr('r', 30).attr('opacity', 0.8).transition().duration(d(600)).attr('r', 46).attr('opacity', 0);
+    }
+  }
+
+  // ---------- open, close, navigate ----------
+
   function close() {
-    stopTimers();
-    root.hidden = true;
-    root.innerHTML = '';
-    document.documentElement.classList.remove('story-open');
-    window.removeEventListener('keydown', onKey);
-    opts.onClose();
+    beatToken++;
+    root.classList.add('closing');
+    const done = () => {
+      root.hidden = true;
+      root.innerHTML = '';
+      root.classList.remove('closing', 'quiet', 'opening');
+      document.documentElement.classList.remove('story-open');
+      window.removeEventListener('keydown', onKey);
+      opts.onClose();
+    };
+    if (RM) done(); else window.setTimeout(done, 300);
   }
 
   prev.addEventListener('click', () => show(index - 1));
-  next.addEventListener('click', () => (index === frames.length - 1 ? close() : show(index + 1)));
+  next.addEventListener('click', () => show(index + 1));
   root.querySelector('.story-close')!.addEventListener('click', close);
 
   function onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement).closest('input, select, textarea')) return;
     if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); if (index < frames.length - 1) show(index + 1); }
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); show(index - 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); if (index > 0) show(index - 1); }
     else if (e.key === 'Escape') close();
   }
   window.addEventListener('keydown', onKey);
 
   // Scrolling or swiping moves one frame at a time.
   let lock = 0;
-  stage.addEventListener('wheel', (e) => {
-    if ((e.target as HTMLElement).closest('input')) return;
-    if (Math.abs(e.deltaY) < 30 || Date.now() < lock) return;
+  root.addEventListener('wheel', (e) => {
+    if ((e.target as HTMLElement).closest('.source-list')) return;
     e.preventDefault();
-    lock = Date.now() + 700;
+    if (Math.abs(e.deltaY) < 24 || Date.now() < lock) return;
+    lock = Date.now() + 900;
     if (e.deltaY > 0 && index < frames.length - 1) show(index + 1);
-    else if (e.deltaY < 0) show(index - 1);
+    else if (e.deltaY < 0 && index > 0) show(index - 1);
   }, { passive: false });
-  let touchY = 0, touchX = 0;
-  stage.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; touchX = e.touches[0].clientX; }, { passive: true });
-  stage.addEventListener('touchend', (e) => {
-    if ((e.target as HTMLElement).closest('input, .scrub')) return;
-    const dy = touchY - e.changedTouches[0].clientY;
-    const dx = touchX - e.changedTouches[0].clientX;
-    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    if (Math.abs(d) < 50) return;
-    if (d > 0 && index < frames.length - 1) show(index + 1);
-    else if (d < 0) show(index - 1);
+  let ty = 0, tx = 0;
+  root.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
+  root.addEventListener('touchend', (e) => {
+    if ((e.target as HTMLElement).closest('button, a, .stage-controls')) return;
+    const dy = ty - e.changedTouches[0].clientY, dx = tx - e.changedTouches[0].clientX;
+    const dd = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    if (Math.abs(dd) < 50) return;
+    if (dd > 0 && index < frames.length - 1) show(index + 1);
+    else if (dd < 0 && index > 0) show(index - 1);
   });
 
-  show(index);
-  // "?shot" is used only for review screenshots: show the frame without the page above it.
-  if (new URLSearchParams(location.search).has('shot')) document.documentElement.classList.add('shot');
-  else root.scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' });
-
-  // ---------- frame drawings ----------
-
-  function svgIn(el: HTMLElement, label: string, h = H): SVG {
-    return select(el).append('svg').attr('viewBox', `0 0 ${W} ${h}`).attr('role', 'img').attr('aria-label', label) as unknown as SVG;
-  }
-
-  function drawSplit(el: HTMLElement) {
-    const svg = svgIn(el, 'One dot splits into a cluster of agent dots.');
-    const cx = W / 2, cy = 190;
-    const n = 18;
-    const pts = Array.from({ length: n }, (_, i) => {
-      const r = 22 * Math.sqrt(i + 0.5);
-      const a = i * 2.39996;
-      return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-    });
-    const dots = svg.selectAll('circle.agent').data(pts).join('circle').attr('class', 'agent')
-      .attr('cx', cx).attr('cy', cy).attr('r', 0).attr('fill', AGENT).attr('stroke', '#fff').attr('stroke-width', 0.75);
-    const big = svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', RM ? 0 : 12).attr('fill', AGENT);
-    big.transition().duration(dur(500)).ease(easeCubicOut).attr('r', 48)
-      .transition().duration(dur(350)).attr('r', 0);
-    dots.transition().delay(dur(650)).duration(dur(700)).ease(easeCubicOut)
-      .attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', 8);
-    svg.append('text').attr('x', cx).attr('y', 372).attr('text-anchor', 'middle').attr('class', 'fig-note')
-      .text('Each dot stands for agents, not an exact count.');
-  }
-
-  function drawGrid(el: HTMLElement) {
-    const total = fig('tasks_total') ?? 0;
-    const lit = fig('never_solved') ?? 0;
-    const cols = 34;
-    const stepPx = (W - 20) / cols;
-    const size = stepPx - 2;
-    const svg = svgIn(el, `${total} squares, ${lit} highlighted.`);
-    // Highlighted positions are spread evenly; squares are not in task order.
-    const seed = mulberry(7);
-    const order = Array.from({ length: total }, (_, i) => i).sort(() => seed() - 0.5);
-    const litSet = new Set(order.slice(0, lit));
-    const cells = Array.from({ length: total }, (_, i) => ({ i, x: 10 + (i % cols) * stepPx, y: 8 + Math.floor(i / cols) * stepPx, on: litSet.has(i) }));
-    const rects = svg.selectAll('rect').data(cells).join('rect')
-      .attr('x', (d) => d.x).attr('y', (d) => d.y).attr('width', size).attr('height', size).attr('rx', 1.5)
-      .attr('fill', FAINT).attr('opacity', RM ? 1 : 0);
-    rects.transition().delay((d) => dur(Math.floor(d.i / cols) * 22)).duration(dur(200)).attr('opacity', 1)
-      .transition().delay((d) => dur(d.on ? 250 : 0)).duration(dur(400)).attr('fill', (d) => (d.on ? ACCENT : FAINT));
-    const rows = Math.ceil(total / cols);
-    svg.append('text').attr('x', 10).attr('y', 8 + rows * stepPx + 16).attr('class', 'fig-note')
-      .text(`Each square is one task. Purple: never solved. Squares are not in task order.`);
-  }
-
-  function drawWall(el: HTMLElement) {
-    const svg = svgIn(el, 'A sandbox with one approved path to the library.');
-    const box = svg.append('rect').attr('x', 24).attr('y', 70).attr('width', 220).attr('height', 220).attr('rx', 10)
-      .attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
-    svg.append('text').attr('x', 36).attr('y', 92).attr('class', 'fig-label').text('Sandbox');
-    const agents = [{ x: 90, y: 150 }, { x: 150, y: 200 }, { x: 105, y: 240 }];
-    svg.selectAll('circle.a').data(agents).join('circle').attr('class', 'a')
-      .attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', RM ? 8 : 0).attr('fill', AGENT)
-      .transition().delay((_, i) => dur(300 + i * 120)).duration(dur(300)).attr('r', 8);
-    const path = svg.append('path').attr('d', 'M244,180 L326,180').attr('stroke', INK).attr('stroke-width', 1).attr('fill', 'none');
-    revealPath(path, 700, 500);
-    const lib = svg.append('g').attr('opacity', RM ? 1 : 0);
-    lib.append('rect').attr('x', 326).attr('y', 150).attr('width', 130).attr('height', 60).attr('rx', 8).attr('fill', '#fff').attr('stroke', INK).attr('stroke-width', 1);
-    lib.append('text').attr('x', 391).attr('y', 185).attr('text-anchor', 'middle').attr('class', 'fig-label strong').text('The library');
-    ['Artifactory, the package', 'service OpenAI hosted', 'for its sandboxes'].forEach((t, i) =>
-      lib.append('text').attr('x', 326).attr('y', 232 + i * 15).attr('class', 'fig-note').text(t));
-    lib.transition().delay(dur(1100)).duration(dur(400)).attr('opacity', 1);
-    const last = svg.append('text').attr('x', 24).attr('y', 345).attr('class', 'fig-big').text('Internet off. Monitors off.').attr('opacity', RM ? 1 : 0);
-    last.transition().delay(dur(1900)).duration(dur(500)).attr('opacity', 1);
-    box.attr('opacity', 1);
-  }
-
-  function drawNotes(el: HTMLElement) {
-    const svg = svgIn(el, 'Three separate cells send notes to the same book.');
-    const cells = [70, 190, 310];
-    cells.forEach((y, i) => {
-      svg.append('rect').attr('x', 24).attr('y', y - 40).attr('width', 120).attr('height', 80).attr('rx', 8)
-        .attr('fill', 'none').attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
-      svg.append('circle').attr('cx', 84).attr('cy', y).attr('r', 8).attr('fill', AGENT);
-      svg.append('text').attr('x', 32).attr('y', y - 26).attr('class', 'fig-note').text(`Cell ${i + 1}`);
-    });
-    // The book
-    const bx = 360, by = 190;
-    svg.append('rect').attr('x', bx - 40).attr('y', by - 50).attr('width', 80).attr('height', 100).attr('rx', 4).attr('fill', '#fff').attr('stroke', INK);
-    svg.append('line').attr('x1', bx - 30).attr('x2', bx - 30).attr('y1', by - 50).attr('y2', by + 50).attr('stroke', INK).attr('stroke-width', 1);
-    svg.append('text').attr('x', bx).attr('y', by + 72).attr('text-anchor', 'middle').attr('class', 'fig-label strong').text('One book in the library');
-    cells.forEach((y, i) => {
-      const d = `M92,${y} C200,${y} 240,${by} ${bx - 42},${by + (i - 1) * 18}`;
-      const p = svg.append('path').attr('d', d).attr('fill', 'none').attr('stroke', MUTED).attr('stroke-width', 1).attr('stroke-dasharray', '3 3');
-      if (!RM) p.attr('opacity', 0).transition().delay(300 + i * 400).duration(300).attr('opacity', 1);
-      const note = svg.append('rect').attr('width', 10).attr('height', 8).attr('fill', ACCENT).attr('rx', 1);
-      travel(note, p.node()!, 700 + i * 400, 1100, true);
-    });
-  }
-
-  function drawLetters(el: HTMLElement) {
-    const svg = svgIn(el, 'An envelope moves from a cell, through the library, out to the internet.');
-    svg.append('rect').attr('x', 16).attr('y', 150).attr('width', 110).attr('height', 80).attr('rx', 8)
-      .attr('fill', 'none').attr('stroke', INK).attr('stroke-dasharray', '5 4');
-    svg.append('circle').attr('cx', 71).attr('cy', 190).attr('r', 8).attr('fill', AGENT);
-    svg.append('text').attr('x', 24).attr('y', 166).attr('class', 'fig-note').text('Cell');
-    svg.append('rect').attr('x', 180).attr('y', 150).attr('width', 120).attr('height', 80).attr('rx', 8).attr('fill', '#fff').attr('stroke', INK);
-    svg.append('text').attr('x', 240).attr('y', 186).attr('text-anchor', 'middle').attr('class', 'fig-label strong').text('The library');
-    svg.append('text').attr('x', 240).attr('y', 204).attr('text-anchor', 'middle').attr('class', 'fig-note').text('Ordering desk');
-    // Cloud
-    const cloud = svg.append('g').attr('transform', 'translate(410,190)');
-    cloud.append('ellipse').attr('rx', 64).attr('ry', 40).attr('fill', '#fff').attr('stroke', INK);
-    cloud.append('text').attr('text-anchor', 'middle').attr('y', 5).attr('class', 'fig-label strong').text('Anywhere online');
-    const p = svg.append('path').attr('d', 'M80,190 L180,190 M300,190 L338,190').attr('fill', 'none');
-    const route = svg.append('path').attr('d', 'M80,190 L328,190').attr('stroke', MUTED).attr('stroke-dasharray', '3 3').attr('fill', 'none');
-    p.remove();
-    const env = svg.append('g');
-    env.append('rect').attr('x', -11).attr('y', -8).attr('width', 22).attr('height', 16).attr('fill', '#fff').attr('stroke', ACCENT).attr('stroke-width', 1.5);
-    env.append('path').attr('d', 'M-11,-8 L0,1 L11,-8').attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1.5);
-    travelGroup(env, route.node()!, 400, 2200);
-    svg.append('text').attr('x', 240).attr('y', 290).attr('text-anchor', 'middle').attr('class', 'fig-note')
-      .text('The trick has a name: server-side request forgery.');
-  }
-
-  function drawMap(el: HTMLElement) {
-    const tl = s.timeline ?? [];
-    const startDate = tl[0]?.date ?? '2026-05-12';
-    const endDate = tl.at(-1)?.date ?? '2026-07-19';
-    const totalDays = dayDiff(startDate, endDate);
-    const nodes = [
-      { id: 'sandbox', name: 'Sandbox', x: 56, y: 200, above: false },
-      { id: 'library', name: 'Library', sub: 'Artifactory', x: 170, y: 200, above: true },
-      { id: 'internet', name: 'Internet', x: 290, y: 200, above: false },
-      { id: 'modal', name: 'Modal', sub: 'a customer app', x: 410, y: 104, above: true },
-      { id: 'hugging-face', name: 'Hugging Face', x: 410, y: 296, above: false },
-      { id: 'openai', name: 'OpenAI clusters', x: 170, y: 318, above: false },
-    ].map((n) => {
-      const ev = tl.find((e) => e.system === n.id);
-      return { ...n, date: n.id === 'sandbox' ? startDate : ev?.date ?? endDate, event: ev };
-    });
-    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
-    const edges: [string, string][] = [['sandbox', 'library'], ['library', 'internet'], ['internet', 'modal'], ['internet', 'hugging-face'], ['modal', 'hugging-face'], ['library', 'openai']];
-    const svg = svgIn(el, 'Network map of the systems the agents reached, lit by date.', 380);
-    const eSel = svg.append('g').selectAll('line').data(edges).join('line')
-      .attr('x1', (d) => byId[d[0]].x).attr('y1', (d) => byId[d[0]].y).attr('x2', (d) => byId[d[1]].x).attr('y2', (d) => byId[d[1]].y)
-      .attr('stroke', LINE).attr('stroke-width', 0.75).attr('stroke-dasharray', '3 3');
-    const g = svg.append('g').selectAll('g').data(nodes).join('g').attr('transform', (d) => `translate(${d.x},${d.y})`).attr('class', 'map-node')
-      .attr('tabindex', 0).attr('role', 'img')
-      .attr('aria-label', (d) => `${d.name}. ${d.event ? `${longDate(d.date)}: ${d.event.text}` : 'Where the agents started.'}`);
-    g.append('circle').attr('class', 'halo').attr('r', 24).attr('fill', 'none').attr('stroke', '#C9A4D2').attr('stroke-width', 1).attr('opacity', 0);
-    g.append('circle').attr('class', 'core').attr('r', 16).attr('fill', '#fff').attr('stroke', LINE).attr('stroke-width', 1);
-    g.append('text').attr('y', (d) => (d.above ? (d.sub ? -42 : -28) : 38)).attr('text-anchor', 'middle').attr('class', 'fig-label strong').text((d) => d.name);
-    g.filter((d) => !!d.sub).append('text').attr('y', (d) => (d.above ? -28 : 52)).attr('text-anchor', 'middle').attr('class', 'fig-note').text((d) => d.sub!);
-    const dateText = svg.append('text').attr('x', W - 8).attr('y', 22).attr('text-anchor', 'end').attr('class', 'fig-date');
-
-    // Tooltip on hover or focus
-    const tip = select(el).append('div').attr('class', 'map-tip').attr('hidden', true);
-    g.on('mouseenter focus', function (_e, d) {
-      tip.attr('hidden', null).html(`<strong>${escapeHtml(d.name)}</strong><br>${longDate(d.date)}${d.event ? `<br>${escapeHtml(d.event.text)}` : ''}`);
-      const box = el.getBoundingClientRect();
-      const r = (this as SVGGElement).getBoundingClientRect();
-      tip.style('left', `${Math.min(r.left - box.left, box.width - 220)}px`).style('top', `${r.bottom - box.top + 4}px`);
-    }).on('mouseleave blur', () => tip.attr('hidden', true));
-
-    // Scrubber
-    const ctl = select(el).append('div').attr('class', 'scrub');
-    const play = ctl.append('button').attr('type', 'button').attr('class', 'scrub-play').text('Play');
-    const track = ctl.append('div').attr('class', 'scrub-track');
-    const input = track.append('input').attr('type', 'range').attr('min', 0).attr('max', totalDays).attr('step', 1).attr('value', 0)
-      .attr('aria-label', 'Date, from May 12 to July 19');
-    const stops = track.append('div').attr('class', 'scrub-stops');
-    tl.forEach((e) => {
-      const at = dayDiff(startDate, e.date);
-      stops.append('button').attr('type', 'button').attr('class', 'scrub-stop').attr('data-pct', (at / totalDays) * 100)
-        .attr('title', `${longDate(e.date)}: ${e.text}`).text(e.stop)
-        .on('click', () => { stopPlay(); setDay(at, true); });
-    });
-    // Place stop labels in rows so none overlap, measured against the track width.
-    const placeStops = () => {
-      const tw = (track.node() as HTMLElement).clientWidth;
-      const ends: number[] = [];
-      stops.selectAll<HTMLButtonElement, unknown>('button').each(function () {
-        const pct = Number(this.dataset.pct);
-        const w = this.offsetWidth + 6;
-        const px = (pct / 100) * tw;
-        const anchor = px + w / 2 > tw ? 'end' : px - w / 2 < 0 ? 'start' : 'mid';
-        const left = anchor === 'end' ? px - w : anchor === 'start' ? px : px - w / 2;
-        let row = ends.findIndex((x) => x < left);
-        if (row === -1) { row = ends.length; ends.push(0); }
-        ends[row] = left + w;
-        this.style.left = `${left}px`;
-        this.style.transform = 'none';
-        this.style.top = `${row * 28}px`;
-      });
-      (track.node() as HTMLElement).style.paddingBottom = `${34 + ends.length * 28}px`;
-    };
-    requestAnimationFrame(placeStops);
-    window.setTimeout(placeStops, 50);
-
-    function setDay(dd: number, animate = false) {
-      const cur = addDays(startDate, dd);
-      (input.node() as HTMLInputElement).value = String(dd);
-      dateText.text(longDate(cur));
-      const t = (sel: any): any => (animate && !RM ? sel.transition().duration(300) : sel);
-      t(g.select('circle.core')).attr('fill', (d: any) => (d.date <= cur ? LIT : '#fff')).attr('stroke', (d: any) => (d.date <= cur ? LIT : LINE));
-      t(g.select('circle.halo')).attr('opacity', (d: any) => (d.date <= cur ? 1 : 0));
-      t(eSel).attr('stroke', (d: [string, string]) => (byId[d[0]].date <= cur && byId[d[1]].date <= cur ? LIT : LINE))
-        .attr('stroke-width', (d: [string, string]) => (byId[d[0]].date <= cur && byId[d[1]].date <= cur ? 1 : 0.75))
-        .attr('stroke-dasharray', (d: [string, string]) => (byId[d[0]].date <= cur && byId[d[1]].date <= cur ? null : '3 3'));
-      stops.selectAll<HTMLButtonElement, unknown>('button').classed('on', (_d, k) => tl[k].date <= cur);
+  // Frame 1 starts from the dot on the chart: it moves smoothly to the stage and splits.
+  if (index === 0 && input.origin && !RM) {
+    root.classList.add('opening');
+    const ctm = (svg.node() as SVGSVGElement).getScreenCTM();
+    if (ctm) {
+      const inv = ctm.inverse();
+      const pt = new DOMPoint(input.origin.x, input.origin.y).matrixTransform(inv);
+      const r = input.origin.r / ctm.a;
+      agents.attr('cx', pt.x).attr('cy', pt.y).attr('r', (i: number) => (i === 0 ? r : 0)).attr('fill', input.origin.color);
+      const big = svg.append('circle').attr('cx', pt.x).attr('cy', pt.y).attr('r', r).attr('fill', input.origin.color);
+      big.transition().duration(900).ease(easeCubicInOut).attr('cx', C.x).attr('cy', C.y).attr('r', 34)
+        .transition().duration(300).attr('r', 0).remove();
+      agents.attr('cx', C.x).attr('cy', C.y).attr('r', 0);
+      window.setTimeout(() => root.classList.remove('opening'), 60);
+      renderCopy(frames[0]);
+      caption.textContent = frames[0].caption ?? '';
+      count.textContent = `1 of ${frames.length}`;
+      prev.disabled = true;
+      window.setTimeout(() => {
+        agents.attr('fill', AGENT).transition().duration(MOVE).ease(easeCubicOut).delay((i: number) => i * 20)
+          .attr('cx', (i: number) => phyllo(C.x, C.y, 26)(i).x).attr('cy', (i: number) => phyllo(C.x, C.y, 26)(i).y).attr('r', 9).attr('opacity', 1);
+      }, 1050);
+      (root.querySelector('.story-next') as HTMLElement).focus({ preventScroll: true });
+      return;
     }
-    let playing: { stop: () => void } | null = null;
-    function stopPlay() { playing?.stop(); playing = null; play.text('Play'); }
-    play.on('click', () => {
-      if (playing) return stopPlay();
-      let from = Number((input.node() as HTMLInputElement).value);
-      if (from >= totalDays) from = 0;
-      if (RM) { setDay(totalDays, false); return; }
-      play.text('Pause');
-      const ms = 7000 * ((totalDays - from) / totalDays);
-      const tm = timer((el2) => {
-        const k = Math.min(1, el2 / ms);
-        setDay(Math.round(interpolateNumber(from, totalDays)(easeLinear(k))));
-        if (k >= 1) stopPlay();
-      });
-      playing = tm; timers.push(tm);
-    });
-    input.on('input', function () { stopPlay(); setDay(Number((this as HTMLInputElement).value)); });
-    setDay(RM ? totalDays : 0);
   }
-
-  function drawBoard(el: HTMLElement) {
-    const svg = svgIn(el, 'Agents linked to a message board pass messages. Two grey dots stay apart.');
-    const bx = 200, by = 180;
-    const agents = Array.from({ length: 10 }, (_, i) => {
-      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-      return { x: bx + Math.cos(a) * 140, y: by + Math.sin(a) * 120 };
-    });
-    const links = svg.append('g').selectAll('line').data(agents).join('line')
-      .attr('x1', bx).attr('y1', by).attr('x2', (d) => d.x).attr('y2', (d) => d.y).attr('stroke', LINE).attr('stroke-width', 0.75);
-    svg.append('rect').attr('x', bx - 56).attr('y', by - 26).attr('width', 112).attr('height', 52).attr('rx', 8).attr('fill', '#fff').attr('stroke', INK);
-    svg.append('text').attr('x', bx).attr('y', by + 5).attr('text-anchor', 'middle').attr('class', 'fig-label strong').text('Message board');
-    svg.selectAll('circle.ag').data(agents).join('circle').attr('class', 'ag').attr('cx', (d) => d.x).attr('cy', (d) => d.y)
-      .attr('r', RM ? 8 : 0).attr('fill', AGENT).transition().delay((_, i) => dur(i * 60)).duration(dur(300)).attr('r', 8);
-    if (!RM) {
-      links.each(function (_d, i) {
-        const ln = this as SVGLineElement;
-        const pkt = svg.append('circle').attr('r', 3).attr('fill', ACCENT);
-        const loop = () => {
-          const x1 = +ln.getAttribute('x2')!, y1 = +ln.getAttribute('y2')!;
-          const toBoard = Math.random() > 0.5;
-          pkt.attr('cx', toBoard ? x1 : bx).attr('cy', toBoard ? y1 : by).attr('opacity', 1)
-            .transition().delay(300 + i * 150).duration(1200).ease(easeCubicOut)
-            .attr('cx', toBoard ? bx : x1).attr('cy', toBoard ? by : y1)
-            .transition().duration(150).attr('opacity', 0).on('end', loop);
-        };
-        loop();
-      });
-      timers.push({ stop: () => svg.selectAll('*').interrupt() });
-    }
-    const refused = [{ x: 410, y: 330 }, { x: 452, y: 304 }];
-    svg.selectAll('circle.no').data(refused).join('circle').attr('class', 'no').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', 8).attr('fill', '#B8B7B1');
-    svg.append('text').attr('x', 430).attr('y', 360).attr('text-anchor', 'middle').attr('class', 'fig-label').text('refused');
-    svg.append('text').attr('x', 8).attr('y', 380).attr('class', 'fig-note').text('Dots are illustrative. OpenAI does not publish');
-    svg.append('text').attr('x', 8).attr('y', 395).attr('class', 'fig-note').text('how many agents took part or refused.');
-  }
-
-  function drawCards(el: HTMLElement) {
-    const items = s.who_got_hit.items ?? [];
-    const wrap = select(el).append('div').attr('class', 'hit-cards');
-    const cards = wrap.selectAll('div').data(items).join('div').attr('class', 'hit-card')
-      .html((d) => `<h3>${escapeHtml(d.label ?? '')}</h3><p>${escapeHtml(d.text)}</p>${srcLinks(d.sources)}`);
-    if (!RM) cards.style('opacity', '0').style('transform', 'translateY(-24px)')
-      .transition().delay((_, i) => 200 + i * 220).duration(500).ease(easeCubicOut).style('opacity', '1').style('transform', 'translateY(0px)');
-  }
-
-  function drawNoticed(el: HTMLElement) {
-    const items = s.who_noticed.items ?? [];
-    const tl = s.timeline ?? [];
-    const first = tl.find((e) => e.system === 'internet')?.date ?? '2026-05-26';
-    const linked = items.filter((i) => i.date).map((i) => i.date!).sort().at(-1) ?? '2026-07-20';
-    const days = dayDiff(first, linked);
-    const x = scaleTime().domain([utc('2026-05-01'), utc('2026-07-31')]).range([20, W - 20]);
-    const svg = svgIn(el, `Timeline comparing what happened with who knew. ${days} days between the first escape and OpenAI linking it to Hugging Face.`, 380);
-    const yA = 90, yB = 250;
-    // Gap shading
-    const gap = svg.append('rect').attr('x', x(utc(first))).attr('y', yA).attr('height', yB - yA).attr('fill', '#C9A4D2').attr('opacity', 0.25)
-      .attr('width', RM ? x(utc(linked)) - x(utc(first)) : 0);
-    gap.transition().delay(dur(500)).duration(dur(1600)).ease(easeCubicOut).attr('width', x(utc(linked)) - x(utc(first)));
-    const counter = svg.append('text').attr('x', (x(utc(first)) + x(utc(linked))) / 2).attr('y', (yA + yB) / 2 + 4).attr('text-anchor', 'middle').attr('class', 'fig-count');
-    const counterSub = svg.append('text').attr('x', (x(utc(first)) + x(utc(linked))) / 2).attr('y', (yA + yB) / 2 + 26).attr('text-anchor', 'middle').attr('class', 'fig-note').text('days');
-    if (RM) counter.text(String(days));
-    else counter.transition().delay(500).duration(1600).ease(easeCubicOut).tween('text', function () { const f = interpolateNumber(0, days); return (t) => { this.textContent = String(Math.round(f(t))); }; });
-    counterSub.attr('opacity', 1);
-    // Lines
-    svg.append('text').attr('x', 20).attr('y', yA + 20).attr('class', 'fig-label strong').text('What happened');
-    svg.append('line').attr('x1', x(utc(tl[0]?.date ?? first))).attr('x2', x(utc(tl.at(-1)?.date ?? linked))).attr('y1', yA).attr('y2', yA).attr('stroke', INK).attr('stroke-width', 1);
-    stacked(tl.map((e) => ({ x: x(utc(e.date)), text: e.stop, filled: true })), yA, -1);
-    svg.append('text').attr('x', 20).attr('y', yB - 10).attr('class', 'fig-label strong').text('Who knew');
-    svg.append('line').attr('x1', x(utc('2026-05-12'))).attr('x2', x(utc(linked))).attr('y1', yB).attr('y2', yB).attr('stroke', INK).attr('stroke-width', 1).attr('stroke-dasharray', '4 3');
-    // Hugging Face published no exact date: an open marker placed in mid-July.
-    stacked(items.map((it) => ({ x: it.date ? x(utc(it.date)) : x(utc('2026-07-14')), text: it.date ? it.label ?? '' : 'Hugging Face, mid-July', filled: !!it.date })), yB, 1);
-
-    // Labels in rows so none overlap; a thin leader joins each label to its marker.
-    function stacked(marks: { x: number; text: string; filled: boolean }[], y0: number, dir: 1 | -1) {
-      const rowsEnd: number[] = [];
-      [...marks].sort((a, b) => a.x - b.x).forEach((m) => {
-        const w = m.text.length * 6.4 + 8;
-        const anchor = m.x + w / 2 > W - 6 ? 'end' : m.x - w / 2 < 6 ? 'start' : 'middle';
-        const left = anchor === 'end' ? m.x - w : anchor === 'start' ? m.x : m.x - w / 2;
-        let row = rowsEnd.findIndex((end) => end < left);
-        if (row === -1) { row = rowsEnd.length; rowsEnd.push(0); }
-        rowsEnd[row] = left + w;
-        const ly = y0 + dir * (14 + row * 14);
-        svg.append('line').attr('x1', m.x).attr('x2', m.x).attr('y1', y0).attr('y2', ly - (dir > 0 ? 10 : -3)).attr('stroke', LINE).attr('stroke-width', 0.75);
-        svg.append('circle').attr('cx', m.x).attr('cy', y0).attr('r', 3.5).attr('fill', m.filled ? INK : '#fff').attr('stroke', INK);
-        svg.append('text').attr('x', m.x).attr('y', ly).attr('text-anchor', anchor).attr('class', 'fig-note').text(m.text);
-      });
-    }
-    // Month ticks
-    ['2026-05-01', '2026-06-01', '2026-07-01'].forEach((m) => {
-      svg.append('text').attr('x', x(utc(m)) + 2).attr('y', 368).attr('class', 'axis').text(new Date(m + 'T00:00:00Z').toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }));
-    });
-    const list = select(el).append('ol').attr('class', 'noticed-list');
-    items.forEach((it) => list.append('li').html(`<strong>${escapeHtml(it.label ?? '')}.</strong> ${escapeHtml(it.text)} ${srcLinks(it.sources).replace('<p class="frame-src">', '<span class="frame-src">').replace('</p>', '</span>')}`));
-  }
-
-  function drawResponse(el: HTMLElement) {
-    const items = s.company_response.items ?? [];
-    const box = select(el).append('div').attr('class', 'response');
-    const ol = box.append('ol').attr('class', 'response-list');
-    const li = ol.selectAll('li').data(items).join('li').html((d) => `${escapeHtml(d.text)} ${srcLinks(d.sources).replace('<p class="frame-src">', '<span class="frame-src">').replace('</p>', '</span>')}`);
-    if (!RM) li.style('opacity', '0').transition().delay((_, i) => 200 + i * 250).duration(400).style('opacity', '1');
-    box.append('h3').text('Sources');
-    const ul = box.append('ul').attr('class', 'source-list');
-    input.sources.filter((x) => [OA, TR, HF].includes(x.url)).forEach((x) => ul.append('li').html(`<a href="${x.url}">${escapeHtml(x.title)}</a>. ${escapeHtml(x.publisher)}.`));
-    box.append('p').html(`<a href="${input.url}">Read the full incident page →</a>`);
-    box.append('button').attr('type', 'button').attr('class', 'btn-primary').text('Next escape').on('click', close);
-  }
-
-  // ---------- helpers ----------
-
-  function revealPath(p: Selection<SVGPathElement, unknown, null, undefined>, delay: number, ms: number) {
-    if (RM) return;
-    const len = p.node()!.getTotalLength();
-    p.attr('stroke-dasharray', `${len} ${len}`).attr('stroke-dashoffset', len)
-      .transition().delay(delay).duration(ms).ease(easeCubicOut).attr('stroke-dashoffset', 0)
-      .on('end', () => p.attr('stroke-dasharray', null));
-  }
-
-  function travel(el: Selection<SVGRectElement, unknown, null, undefined>, path: SVGPathElement, delay: number, ms: number, rest = false) {
-    const len = path.getTotalLength();
-    const at = (t: number) => path.getPointAtLength(len * t);
-    const place = (t: number) => { const p = at(t); el.attr('x', p.x - 5).attr('y', p.y - 4); };
-    if (RM) { place(1); return; }
-    place(0);
-    el.attr('opacity', 0).transition().delay(delay).duration(1).attr('opacity', 1)
-      .transition().duration(ms).ease(easeCubicOut).tween('pos', () => (t) => place(t))
-      .on('end', () => { if (!rest) el.attr('opacity', 0); });
-  }
-
-  function travelGroup(el: Selection<SVGGElement, unknown, null, undefined>, path: SVGPathElement, delay: number, ms: number) {
-    const len = path.getTotalLength();
-    const place = (t: number) => { const p = path.getPointAtLength(len * t); el.attr('transform', `translate(${p.x},${p.y})`); };
-    if (RM) { place(1); return; }
-    place(0);
-    el.transition().delay(delay).duration(ms).ease(easeCubicOut).tween('pos', () => (t) => place(t));
-  }
+  show(index, false);
+  (root.querySelector('.story-next') as HTMLElement).focus({ preventScroll: true });
 }
 
-// ---------- shared helpers ----------
+// ---------- helpers ----------
+
+function envelope(parent: Selection<SVGGElement, unknown, null, undefined>) {
+  const g = parent.append('g');
+  g.append('rect').attr('x', -13).attr('y', -9).attr('width', 26).attr('height', 18).attr('rx', 2).attr('fill', '#fff').attr('stroke', ACCENT).attr('stroke-width', 1.5);
+  g.append('path').attr('d', 'M-13,-9 L0,2 L13,-9').attr('fill', 'none').attr('stroke', ACCENT).attr('stroke-width', 1.5);
+  return g;
+}
+
+/** Move an element along a path, eased. */
+function along(el: Selection<any, unknown, null, undefined>, path: SVGPathElement, delay: number, ms: number, end?: () => void, isCircle = false) {
+  const len = path.getTotalLength();
+  const place = (t: number) => {
+    const p = path.getPointAtLength(len * t);
+    if (isCircle) el.attr('cx', p.x).attr('cy', p.y); else el.attr('transform', `translate(${p.x},${p.y})`);
+  };
+  place(0);
+  if (ms === 0) { place(1); end?.(); return; }
+  el.attr('opacity', 0).transition('beat').delay(delay).duration(1).attr('opacity', 1)
+    .transition().duration(ms).ease(easeCubicInOut).tween('along', () => (t: number) => place(t))
+    .on('end', () => end?.());
+}
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function utc(d: string): Date { return new Date(`${d}T00:00:00Z`); }
-function dayDiff(a: string, b: string): number { return Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000); }
-function addDays(d: string, n: number): string { return new Date(utc(d).getTime() + n * 86_400_000).toISOString().slice(0, 10); }
-function longDate(d: string): string { return utc(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
 function mulberry(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

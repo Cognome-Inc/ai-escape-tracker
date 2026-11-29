@@ -45,7 +45,17 @@ export interface Point {
   sortDate: string;
   /** Day-precision date_occurred, if known. Used for "days since". */
   day: string | null;
+  /** Id of the incident whose story this dot plays, if any. */
+  storyId: string | null;
   hasStory: boolean;
+  /** Label shown beside a ringed dot. */
+  callout: string | null;
+  /** Line shown at the top of frame 1 when the story opens from this dot. */
+  intro: string | null;
+  summary: string;
+  environment: 'testing' | 'real-world';
+  model: string;
+  sources: { title: string; url: string; publisher: string }[];
 }
 
 export interface PointInput {
@@ -58,7 +68,12 @@ export interface PointInput {
   reach: number;
   date_occurred: string;
   date_reported: string;
-  story?: unknown;
+  summary: string;
+  environment: 'testing' | 'real-world';
+  model: string;
+  sources: { title: string; url: string; publisher: string }[];
+  story?: { callout: string } | undefined;
+  story_link?: { incident: string; callout: string; intro: string } | undefined;
 }
 
 // ---------- dates ----------
@@ -111,7 +126,14 @@ export function toPoint(i: PointInput): Point {
     dateLabel,
     sortDate: parts === 3 ? i.date_occurred : exact ? `${month}-15` : i.date_reported,
     day: parts === 3 ? i.date_occurred : null,
-    hasStory: Boolean(i.story),
+    storyId: i.story ? i.id : i.story_link?.incident ?? null,
+    hasStory: Boolean(i.story || i.story_link),
+    callout: i.story?.callout ?? i.story_link?.callout ?? null,
+    intro: i.story_link?.intro ?? null,
+    summary: i.summary,
+    environment: i.environment,
+    model: i.model,
+    sources: i.sources.map((x) => ({ title: x.title, url: x.url, publisher: x.publisher })),
   };
 }
 
@@ -144,7 +166,7 @@ export function dotSvg(cx: number, cy: number, method: MethodKey, _hollow = fals
 // ---------- layout ----------
 
 /** Dot radius by reach at desktop width. */
-export const REACH_RADIUS = [0, 2.5, 4.6, 6.8, 9.2, 12];
+export const REACH_RADIUS = [0, 3.6, 5.6, 7.6, 9.8, 12.4];
 
 export interface Node extends SimulationNodeDatum {
   p: Point;
@@ -167,34 +189,43 @@ export interface Layout {
   yTicks: number[];
   nodes: Node[];
   labels: { company: string; total: number; x: number; y: number; color: string }[];
+  callouts: { id: string; text: string; x: number; y: number; ax: number; ay: number; anchor: 'start' | 'end' }[];
+  /** Incidents before the start month, shown as a note at the left edge. */
+  early: Point[];
 }
 
 export interface LayoutOptions {
   width: number;
+  height: number;
   start: string;
   end: string;
 }
 
+/** The chart's x-axis starts here. Earlier incidents appear as a note. */
+export const CHART_START = '2025-06';
+
 export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const narrow = o.width < 600;
   const width = o.width;
-  const height = narrow ? 380 : 440;
-  const scale = Math.max(0.62, Math.min(1, width / 1000));
-  const plot = { left: narrow ? 28 : 40, right: width - (narrow ? 104 : 150), top: 18, bottom: height - 34 };
+  const height = Math.max(220, o.height);
+  const scale = Math.max(0.7, Math.min(1, width / 900, height / 420));
+  const plot = { left: narrow ? 26 : 36, right: width - (narrow ? 96 : 140), top: 16, bottom: height - 28 };
   const months = monthsBetween(o.start, o.end);
   const span = Math.max(1, months.length - 1);
   const xOf = (m: string) => {
     const i = Math.max(0, months.indexOf(m));
-    return plot.left + 12 + (i / span) * (plot.right - plot.left - 24);
+    return plot.left + 14 + (i / span) * (plot.right - plot.left - 28);
   };
 
-  // Running total per company, in date order.
+  // Running total per company, in date order. Early incidents count toward the
+  // totals but are not drawn as dots.
   const byCompany = new Map<string, Point[]>();
   for (const p of [...points].sort((a, b) => a.sortDate.localeCompare(b.sortDate) || a.id.localeCompare(b.id))) {
     const list = byCompany.get(p.company) ?? [];
     list.push(p);
     byCompany.set(p.company, list);
   }
+  const early = points.filter((p) => p.month < o.start);
   const maxTotal = Math.max(1, ...[...byCompany.values()].map((l) => l.length));
   const step = maxTotal <= 6 ? 1 : maxTotal <= 12 ? 2 : maxTotal <= 30 ? 5 : 10;
   const top = Math.ceil(maxTotal / step) * step;
@@ -205,9 +236,9 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const nodes: Node[] = [];
   for (const [company, list] of byCompany) {
     list.forEach((p, k) => {
+      if (p.month < o.start) return;
       const tx = xOf(p.month);
       const ty = yOf(k + 1);
-      // Deterministic start: a small offset by index breaks ties between equal targets.
       const a = nodes.length * 2.39996;
       nodes.push({
         p,
@@ -226,29 +257,45 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const sim = forceSimulation(nodes)
     .force('x', forceX<Node>((d) => d.tx).strength(0.6))
     .force('y', forceY<Node>((d) => d.ty).strength(0.6))
-    .force('collide', forceCollide<Node>((d) => d.r + 1.2).strength(1).iterations(6))
+    .force('collide', forceCollide<Node>((d) => d.r + 1.4).strength(1).iterations(6))
     .stop();
   for (let i = 0; i < 320; i++) sim.tick();
   for (const n of nodes) {
-    n.x = Math.max(plot.left + n.r, Math.min(plot.right + 40 - n.r, n.x));
+    n.x = Math.max(plot.left + n.r, Math.min(plot.right + 36 - n.r, n.x));
     n.y = Math.max(plot.top + n.r, Math.min(plot.bottom - n.r, n.y));
   }
-  // Larger dots first, so smaller dots are drawn on top.
   nodes.sort((a, b) => b.r - a.r || a.p.id.localeCompare(b.p.id));
 
   // End labels: company name and total, next to each staircase's last dot.
-  const labels = [...byCompany.entries()].map(([company, list]) => {
-    const last = nodes.find((n) => n.p.id === list.at(-1)!.id)!;
-    const right = Math.max(...nodes.filter((n) => n.p.company === company).map((n) => n.x + n.r));
-    return { company, total: list.length, x: Math.min(right + 8, width - 4), y: last.y, color: companyColor(company) };
-  });
+  const labels = [...byCompany.entries()]
+    .map(([company, list]) => {
+      const mine = nodes.filter((n) => n.p.company === company);
+      if (!mine.length) return null;
+      const last = nodes.find((n) => n.p.id === list.at(-1)!.id) ?? mine.at(-1)!;
+      const right = Math.max(...mine.map((n) => n.x + n.r));
+      return { company, total: list.length, x: Math.min(right + 8, width - 4), y: last.y, color: companyColor(company) };
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x);
   labels.sort((a, b) => a.y - b.y);
   const gap = narrow ? 14 : 16;
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < gap) labels[i].y = labels[i - 1].y + gap;
   const over = labels.length ? labels.at(-1)!.y - plot.bottom : 0;
   if (over > 0) for (const l of labels) l.y -= over;
 
-  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels };
+  // Callouts beside ringed dots, placed up and to the left, kept inside the plot.
+  const callouts = nodes
+    .filter((n) => n.p.callout)
+    .sort((a, b) => a.y - b.y)
+    .map((n, i) => {
+      const dx = n.r + 10;
+      const anchor: 'start' | 'end' = n.x - dx - 190 > plot.left ? 'end' : 'start';
+      const x = anchor === 'end' ? n.x - dx - 14 : n.x + dx + 14;
+      const y = Math.max(plot.top + 10, n.y - 18 - i * 4);
+      return { id: n.p.id, text: n.p.callout!, x, y, ax: n.x + (anchor === 'end' ? -n.r - 3 : n.r + 3), ay: n.y, anchor };
+    });
+  for (let i = 1; i < callouts.length; i++) if (Math.abs(callouts[i].y - callouts[i - 1].y) < 16) callouts[i].y = callouts[i - 1].y + 16;
+
+  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels, callouts, early };
 }
 
 // ---------- static SVG ----------
@@ -265,7 +312,7 @@ export function xTicks(months: string[]): string[] {
   return months.filter((m, i) => i === 0 || m.endsWith('-01'));
 }
 
-export function renderChartSvg(l: Layout): string {
+export function renderChartSvg(l: Layout, hrefOf: (p: Point) => string = (p) => p.url, selected?: string): string {
   const out: string[] = [];
   out.push(
     `<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="${l.width}" height="${l.height}" viewBox="0 0 ${l.width} ${l.height}" role="group" aria-label="Escapes over time. Each dot is one incident. Dots climb as each company's total grows.">`,
@@ -281,13 +328,23 @@ export function renderChartSvg(l: Layout): string {
   out.push('</g><g class="dots">');
   for (const n of l.nodes) {
     out.push(
-      `<a class="dot${n.p.hasStory ? ' has-story' : ''}" href="${esc(n.p.url)}" data-id="${esc(n.p.id)}" aria-label="${esc(dotAria(n.p))}">` +
+      `<a class="dot${n.p.hasStory ? ' has-story' : ''}${selected === n.p.id ? ' selected' : ''}" href="${esc(hrefOf(n.p))}" data-id="${esc(n.p.id)}" aria-label="${esc(dotAria(n.p))}">` +
         `<title>${esc(dotAria(n.p))}</title>` +
         (n.p.hasStory
           ? `<circle class="ring" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r + 3.5).toFixed(1)}" fill="none" stroke="${n.color}" stroke-width="1"/>`
           : '') +
         `<circle class="mark" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" fill="${n.color}" stroke="#FFFFFF" stroke-width="0.75"/>` +
         `</a>`,
+    );
+  }
+  out.push('</g><g class="callouts">');
+  const byId = new Map(l.nodes.map((n) => [n.p.id, n]));
+  for (const c of l.callouts) {
+    const n = byId.get(c.id)!;
+    out.push(
+      `<a class="callout" href="${esc(hrefOf(n.p))}" data-id="${esc(c.id)}">` +
+        `<path d="M${c.ax.toFixed(1)},${c.ay.toFixed(1)} Q${((c.ax + c.x) / 2).toFixed(1)},${c.ay.toFixed(1)} ${(c.x + (c.anchor === 'end' ? 4 : -4)).toFixed(1)},${(c.y - 4).toFixed(1)}" fill="none" stroke="#8A8A85" stroke-width="0.75"/>` +
+        `<text x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" text-anchor="${c.anchor}" class="callout-text">${esc(c.text)}</text></a>`,
     );
   }
   out.push('</g><g class="labels">');
@@ -311,4 +368,8 @@ export function renderSizeKey(scale = 1): string {
     x += rad + 8;
   }
   return `<svg width="${Math.ceil(x)}" height="28" viewBox="0 0 ${Math.ceil(x)} 28" aria-hidden="true">${parts.join('')}</svg>`;
+}
+
+export function chartPath(base: string, id: string): string {
+  return `${base.replace(/\/$/, '')}/chart/${id}/`;
 }

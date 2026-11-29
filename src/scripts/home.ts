@@ -1,13 +1,14 @@
-// Home page layer: the flip counter, the interactive chart and the story.
-// Everything here is self-hosted. The page is complete without it.
+// Tracker page layer: the split-flap counter, the interactive chart, the
+// incident panel and the story. Everything is self-hosted. The page is
+// complete without this script.
 
 import { easeCubicOut, select } from 'd3';
 // Registers selection.transition(); the bundler would otherwise drop it.
 import 'd3-transition';
-import { COMPANY_LOGOS } from '../lib/companies';
+import { companyColor } from '../lib/companies';
 import { METHODS } from '../lib/methods';
 import {
-  daysSinceLastEscape,
+  chartPath,
   dotAria,
   esc,
   layoutChart,
@@ -18,73 +19,83 @@ import {
   type Node as ChartNode,
   type Point,
 } from '../lib/chart';
+import { renderPanel } from '../lib/panel';
 
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('static');
 
 flipCounter();
-
 const dataEl = document.getElementById('tracker-data');
-if (dataEl) initChart(JSON.parse(dataEl.textContent || '{}'));
+if (dataEl) initTracker(JSON.parse(dataEl.textContent || '{}'));
 
-// ---------- the safety sign ----------
+// ---------- the safety strip: a split-flap counter ----------
 
 function flipCounter() {
   const el = document.getElementById('flip');
   if (!el || !el.dataset.days) return;
   const target = Number(el.dataset.days);
+  if (reduce || target === 0) return; // The HTML already shows the final number.
   const width = Math.max(2, String(target).length);
-  const cards = () => [...el.querySelectorAll<HTMLElement>('.flip-card')];
-  const setValue = (v: number, animate: boolean) => {
-    const s = String(v).padStart(width, '0');
-    let cs = cards();
-    while (cs.length < s.length) { const c = document.createElement('span'); c.className = 'flip-card'; c.setAttribute('aria-hidden', 'true'); el.prepend(c); cs = cards(); }
-    s.split('').forEach((d, i) => {
-      if (cs[i].textContent !== d) {
-        cs[i].textContent = d;
-        if (animate) { cs[i].classList.remove('flipping'); void cs[i].offsetWidth; cs[i].classList.add('flipping'); }
-      }
-    });
+  const pad = (v: number) => String(v).padStart(width, '0');
+
+  // One split-flap card per digit: static top and bottom halves, plus two
+  // flaps that fold over when the digit changes.
+  el.innerHTML = '';
+  const cards = pad(0).split('').map((d) => {
+    const c = document.createElement('span');
+    c.className = 'flap';
+    c.setAttribute('aria-hidden', 'true');
+    c.innerHTML = `<span class="flap-top"><b>${d}</b></span><span class="flap-bottom"><b>${d}</b></span>` +
+      `<span class="flap-fold-top"><b>${d}</b></span><span class="flap-fold-bottom"><b>${d}</b></span>`;
+    el.append(c);
+    return c;
+  });
+  const set = (c: HTMLElement, sel: string, d: string) => { c.querySelector(`${sel} b`)!.textContent = d; };
+  const flipTo = (c: HTMLElement, from: string, to: string) => {
+    set(c, '.flap-top', to);          // revealed behind the falling top flap
+    set(c, '.flap-fold-top', from);   // falls away
+    set(c, '.flap-fold-bottom', to);  // falls into place
+    set(c, '.flap-bottom', from);     // covered as the bottom flap lands
+    c.classList.remove('flipping');
+    void c.offsetWidth;
+    c.classList.add('flipping');
+    window.setTimeout(() => set(c, '.flap-bottom', to), 340);
   };
-  if (reduce || target === 0) { setValue(target, false); return; }
-  // From 00 up to the real number in about 2 seconds: fast first, slow at the end.
-  setValue(0, false);
-  const startT = performance.now();
-  const D = 2000;
-  const tick = (now: number) => {
-    const t = Math.min(1, (now - startT) / D);
-    const eased = 1 - Math.pow(1 - t, 4);
-    setValue(Math.round(target * eased), true);
-    if (t < 1) requestAnimationFrame(tick);
+
+  // One number at a time, about 2.5 numbers per second.
+  let value = 0;
+  const STEP = 400;
+  const tick = () => {
+    const prev = pad(value);
+    value += 1;
+    const next = pad(value);
+    next.split('').forEach((d, i) => { if (d !== prev[i]) flipTo(cards[i], prev[i], d); });
+    if (value < target) window.setTimeout(tick, STEP);
   };
-  requestAnimationFrame(tick);
-  // Animation frames pause in background tabs. Always land on the real number.
-  window.setTimeout(() => setValue(target, false), D + 250);
+  window.setTimeout(tick, 600);
 }
 
-// ---------- the chart ----------
+// ---------- the tracker ----------
 
-interface Data { today: string; start: string; points: Point[]; stories: Record<string, any> }
+interface Data {
+  today: string; start: string; base: string; site: string;
+  points: Point[]; stories: Record<string, any>; selected: string | null;
+}
 
-function initChart(data: Data) {
+function initTracker(data: Data) {
   const area = document.getElementById('chart-area')!;
   const controls = document.getElementById('controls')!;
   const card = document.getElementById('hovercard')!;
   const empty = document.getElementById('chart-empty')!;
-  const chartSection = document.querySelector('.chart-section') as HTMLElement;
-  const intro = document.querySelector('.intro') as HTMLElement;
-  const storyEl = document.getElementById('story')!;
+  const panel = document.getElementById('panel')!;
+  const row = document.getElementById('stage-row')!;
+  const prompt = document.getElementById('chart-prompt')!;
   const now = new Date().toISOString().slice(0, 10);
   const today = now > data.today ? now : data.today;
   const byId = new Map(data.points.map((p) => [p.id, p]));
   controls.hidden = false;
 
-  // Keep the sign current with the visitor's date.
-  const flip = document.getElementById('flip');
-  const live = daysSinceLastEscape(data.points, today);
-  if (flip && live !== null) flip.setAttribute('aria-label', `${live} days`);
-
-  const state = { company: '', method: '', status: '', exact: false };
+  const state = { company: '', method: '', status: '', exact: false, selected: null as string | null };
   const filtered = () =>
     data.points.filter(
       (p) =>
@@ -97,51 +108,64 @@ function initChart(data: Data) {
   area.innerHTML = '';
   const svg = select(area).append('svg').attr('class', 'chart-svg').attr('role', 'group')
     .attr('aria-label', "Escapes over time. Each dot is one incident. Dots climb as each company's total grows.");
+  const bg = svg.append('rect').attr('class', 'chart-bg').attr('fill', 'transparent');
   const gGrid = svg.append('g').attr('class', 'grid');
   const gDots = svg.append('g').attr('class', 'dots');
+  const gCallouts = svg.append('g').attr('class', 'callouts');
   const gLabels = svg.append('g').attr('class', 'labels');
   let layout: Layout;
 
   function render(animate: boolean) {
     hideCard();
     const list = filtered();
-    const width = Math.max(320, Math.min(area.clientWidth, 1100));
-    layout = layoutChart(list, { width, start: data.start, end: today.slice(0, 7) });
+    const width = Math.max(300, area.clientWidth);
+    const height = Math.max(220, area.clientHeight);
+    layout = layoutChart(list, { width, height, start: data.start, end: today.slice(0, 7) });
     const t = animate && !reduce ? 650 : 0;
+    const tr = (x: any): any => (t ? x.transition().duration(t).ease(easeCubicOut) : x);
     svg.attr('viewBox', `0 0 ${layout.width} ${layout.height}`).attr('width', layout.width).attr('height', layout.height);
+    bg.attr('width', layout.width).attr('height', layout.height);
     empty.hidden = list.length > 0;
 
-    // Grid: hairlines and recessive labels.
     gGrid.selectAll('*').remove();
     for (const v of layout.yTicks) {
-      gGrid.append('line').attr('x1', layout.plot.left).attr('x2', layout.plot.right + 40).attr('y1', layout.yOf(v)).attr('y2', layout.yOf(v))
+      gGrid.append('line').attr('x1', layout.plot.left).attr('x2', layout.plot.right + 36).attr('y1', layout.yOf(v)).attr('y2', layout.yOf(v))
         .attr('stroke', '#E4E3DE').attr('stroke-width', 0.5);
       gGrid.append('text').attr('class', 'axis').attr('x', layout.plot.left - 8).attr('y', layout.yOf(v) + 4).attr('text-anchor', 'end').text(v);
     }
     for (const m of xTicks(layout.months)) {
-      gGrid.append('text').attr('class', 'axis').attr('x', layout.xOf(m)).attr('y', layout.height - 10).attr('text-anchor', 'middle').text(m.slice(0, 4));
+      const label = m.endsWith('-01') ? m.slice(0, 4) : new Date(`${m}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      gGrid.append('text').attr('class', 'axis').attr('x', layout.xOf(m)).attr('y', layout.height - 8).attr('text-anchor', 'middle').text(label);
     }
 
-    // Dots, keyed by incident. Larger dots are drawn first.
-    // With motion reduced (or on first draw), apply changes at once, not through transitions.
-    const tr = (x: any): any => (t ? x.transition().duration(t).ease(easeCubicOut) : x);
     const sel = gDots.selectAll<SVGAElement, ChartNode>('a.dot').data(layout.nodes, (d) => d.p.id);
-    if (t) sel.exit().transition().duration(t).style('opacity', 0).remove();
-    else sel.exit().remove();
-    const enter = sel.enter().append('a').attr('class', (d) => `dot${d.p.hasStory ? ' has-story' : ''}`)
-      .attr('href', (d) => d.p.url).attr('data-id', (d) => d.p.id).attr('aria-label', (d) => dotAria(d.p)).style('opacity', t ? 0 : 1);
-    enter.filter((d) => d.p.hasStory).append('circle').attr('class', 'ring').attr('fill', 'none').attr('stroke-width', 1);
+    if (t) sel.exit().transition().duration(t).style('opacity', 0).remove(); else sel.exit().remove();
+    const enter = sel.enter().append('a').attr('class', 'dot').attr('href', (d) => chartPath(data.base, d.p.id))
+      .attr('data-id', (d) => d.p.id).attr('aria-label', (d) => dotAria(d.p)).style('opacity', t ? 0 : 1);
+    enter.append('circle').attr('class', 'ring').attr('fill', 'none').attr('stroke-width', 1);
     enter.append('circle').attr('class', 'mark').attr('stroke', '#fff').attr('stroke-width', 0.75);
     enter.selectAll<SVGCircleElement, ChartNode>('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y);
     const all = enter.merge(sel as any) as unknown as typeof sel;
     all.order();
-    tr(all).style('opacity', 1);
+    all.classed('has-story', (d) => d.p.hasStory);
+    // Fade in, then drop the inline opacity so the dimmed class can apply.
+    if (t) all.transition().duration(t).ease(easeCubicOut).style('opacity', 1).on('end', function () { select(this).style('opacity', null); });
+    else all.style('opacity', null);
     all.select<SVGCircleElement>('circle.mark').attr('fill', (d) => d.color);
     tr(all.select<SVGCircleElement>('circle.mark')).attr('cx', (d: ChartNode) => d.x).attr('cy', (d: ChartNode) => d.y).attr('r', (d: ChartNode) => d.r);
     all.select<SVGCircleElement>('circle.ring').attr('stroke', (d) => d.color);
     tr(all.select<SVGCircleElement>('circle.ring')).attr('cx', (d: ChartNode) => d.x).attr('cy', (d: ChartNode) => d.y).attr('r', (d: ChartNode) => d.r + 3.5);
 
-    // End labels on the chart, not in a legend.
+    // Callouts beside ringed dots. Clicking a callout selects its dot.
+    gCallouts.selectAll('*').remove();
+    for (const c of layout.callouts) {
+      const a = gCallouts.append('a').attr('class', 'callout').attr('href', chartPath(data.base, c.id)).attr('data-id', c.id);
+      a.append('path').attr('fill', 'none').attr('stroke', '#8A8A85').attr('stroke-width', 0.75)
+        .attr('d', `M${c.ax},${c.ay} Q${(c.ax + c.x) / 2},${c.ay} ${c.x + (c.anchor === 'end' ? 4 : -4)},${c.y - 4}`);
+      a.append('text').attr('class', 'callout-text').attr('x', c.x).attr('y', c.y).attr('text-anchor', c.anchor).text(c.text);
+      if (t) a.style('opacity', 0).transition().delay(t).duration(250).style('opacity', 1);
+    }
+
     const lab = gLabels.selectAll<SVGTextElement, Layout['labels'][number]>('text').data(layout.labels, (d) => d.company);
     lab.exit().remove();
     const le = lab.enter().append('text').attr('class', 'end-label').attr('x', (d) => d.x).attr('y', (d) => d.y + 4);
@@ -151,7 +175,75 @@ function initChart(data: Data) {
     lm.select('tspan').text((d) => d.company);
     lm.select('tspan.muted').text((d) => ` ${d.total}`);
     tr(lm).attr('x', (d: Layout['labels'][number]) => d.x).attr('y', (d: Layout['labels'][number]) => d.y + 4);
+    paintSelection();
   }
+
+  function paintSelection() {
+    gDots.selectAll<SVGAElement, ChartNode>('a.dot')
+      .classed('selected', (d) => d.p.id === state.selected)
+      .classed('dimmed', (d) => !!state.selected && d.p.id !== state.selected);
+    gCallouts.selectAll<SVGAElement, unknown>('a.callout').classed('dimmed', function () {
+      return !!state.selected && (this as SVGAElement).dataset.id !== state.selected;
+    });
+  }
+
+  // ---------- selection, panel and address ----------
+
+  const linksFor = (p: Point) => ({
+    shareUrl: `${data.site}chart/${p.id}/`,
+    pageUrl: p.url,
+    playUrl: `${chartPath(data.base, p.id)}?play=1`,
+  });
+
+  function selectDot(id: string, opts: { push?: boolean } = {}) {
+    const p = byId.get(id);
+    if (!p) return;
+    const wasOpen = !!state.selected;
+    state.selected = id;
+    panel.innerHTML = renderPanel(p, linksFor(p));
+    panel.hidden = false;
+    prompt.hidden = true;
+    row.classList.add('has-panel');
+    if (opts.push !== false) history.pushState({ id }, '', chartPath(data.base, id));
+    document.title = `${p.title} | AI Escape Tracker`;
+    // The chart narrows to make room on wide screens.
+    if (!wasOpen) window.setTimeout(() => render(true), reduce ? 0 : 280);
+    else paintSelection();
+  }
+
+  function clearSelection(opts: { push?: boolean } = {}) {
+    if (!state.selected) return;
+    const id = state.selected;
+    state.selected = null;
+    panel.hidden = true;
+    panel.innerHTML = '';
+    prompt.hidden = false;
+    row.classList.remove('has-panel');
+    if (opts.push !== false) history.pushState({ id: null }, '', data.base);
+    document.title = 'AI Escape Tracker | Cognome';
+    window.setTimeout(() => {
+      render(true);
+      (gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`).node() as SVGAElement | null)?.focus({ preventScroll: true });
+    }, reduce ? 0 : 280);
+  }
+
+  window.addEventListener('popstate', () => {
+    const m = location.pathname.match(/\/chart\/([^/]+)\/?$/);
+    if (m && byId.has(m[1])) selectDot(m[1], { push: false });
+    else clearSelection({ push: false });
+  });
+
+  panel.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.panel-close')) clearSelection();
+    const play = t.closest('[data-play]') as HTMLElement | null;
+    if (play) { e.preventDefault(); openStory(play.dataset.play!); }
+    const copy = t.closest('.share-copy') as HTMLElement | null;
+    if (copy) {
+      try { await navigator.clipboard.writeText(copy.dataset.url!); copy.textContent = 'Link copied'; }
+      catch { copy.textContent = copy.dataset.url!; }
+    }
+  });
 
   // ---------- controls ----------
 
@@ -165,31 +257,24 @@ function initChart(data: Data) {
   (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; render(true); });
   (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; render(true); });
   (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; render(true); });
+  document.querySelector('.early-note')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    selectDot((e.currentTarget as HTMLElement).dataset.id!);
+  });
 
-  // ---------- hover card ----------
+  // ---------- hover card: small, no links ----------
 
-  let pinned: string | null = null;
-  let hideTimer = 0;
-  const dotOf = (t: EventTarget | null) => (t instanceof Element ? (t.closest('a.dot') as SVGAElement | null) : null);
+  const dotOf = (t: EventTarget | null) => (t instanceof Element ? (t.closest('a.dot, a.callout') as SVGAElement | null) : null);
 
   function showCard(a: Element) {
     const p = byId.get((a as HTMLElement).dataset.id || '');
     if (!p) return;
-    window.clearTimeout(hideTimer);
-    const node = layout.nodes.find((n) => n.p.id === p.id);
-    const logo = COMPANY_LOGOS[p.company];
     card.innerHTML =
       `<p class="hc-title">${esc(p.title)}</p>` +
-      `<p class="hc-company">${logo ? `<img src="${logo}" alt="" height="16">` : ''}<span class="cdot" style="background:${node?.color ?? '#999'}"></span>${esc(p.company)}</p>` +
-      `<dl>` +
-      `<dt>Date</dt><dd>${esc(p.dateLabel)}</dd>` +
-      `<dt>How far</dt><dd>${p.reach} of 5: ${esc(REACH_LABELS[p.reach])}</dd>` +
+      `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)}</p>` +
+      `<dl><dt>How far</dt><dd>${p.reach} of 5: ${esc(REACH_LABELS[p.reach])}</dd>` +
       `<dt>Method</dt><dd>${esc(METHODS[p.method].label)}</dd>` +
-      `<dt>Status</dt><dd>${esc(STATUS_LABELS[p.status])}</dd>` +
-      `</dl>` +
-      (p.hasStory
-        ? `<p class="hc-links"><button type="button" class="hc-story" data-id="${esc(p.id)}">Play the story →</button> <a href="${esc(p.url)}">Incident page</a></p>`
-        : `<p class="hc-links"><a href="${esc(p.url)}">Open incident →</a></p>`);
+      `<dt>Status</dt><dd>${esc(STATUS_LABELS[p.status])}</dd></dl>`;
     card.hidden = false;
     const wrap = card.parentElement!.getBoundingClientRect();
     const r = a.getBoundingClientRect();
@@ -201,76 +286,58 @@ function initChart(data: Data) {
     card.style.left = `${left}px`;
     card.style.top = `${top}px`;
   }
-  function hideCard() { pinned = null; card.hidden = true; }
-  function scheduleHide() {
-    window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => {
-      if (!pinned && !card.matches(':hover') && !card.contains(document.activeElement)) card.hidden = true;
-    }, 160);
-  }
+  function hideCard() { card.hidden = true; }
 
   area.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') { const a = dotOf(e.target); if (a) showCard(a); } });
-  area.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch' && dotOf(e.target) && !pinned) scheduleHide(); });
-  card.addEventListener('pointerleave', () => { if (!pinned) scheduleHide(); });
+  area.addEventListener('pointerout', (e) => { if (dotOf(e.target)) hideCard(); });
   area.addEventListener('focusin', (e) => { const a = dotOf(e.target); if (a) showCard(a); });
-  area.addEventListener('focusout', (e) => { if (dotOf(e.target) && !card.contains(e.relatedTarget as Node)) scheduleHide(); });
-  card.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('.hc-story') as HTMLElement | null;
-    if (b) openStory(b.dataset.id!);
-  });
+  area.addEventListener('focusout', () => hideCard());
 
-  // Mouse click or Enter opens the incident, or the story for a ringed dot.
-  // On touch, the first tap shows the card and the second tap opens it.
-  let lastPointer = 'mouse';
-  area.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+  // Click or Enter selects. Clicking empty chart space clears.
   area.addEventListener('click', (e) => {
     const a = dotOf(e.target);
-    if (!a) return;
-    const id = a.dataset.id!;
-    if (lastPointer === 'touch' && pinned !== id) { e.preventDefault(); showCard(a); pinned = id; lastPointer = 'mouse'; return; }
-    if (byId.get(id)?.hasStory) { e.preventDefault(); openStory(id); }
+    if (a) { e.preventDefault(); hideCard(); selectDot(a.dataset.id!); return; }
+    if ((e.target as Element).closest('svg')) clearSelection();
   });
-  document.addEventListener('pointerdown', (e) => { if (pinned && !dotOf(e.target) && !card.contains(e.target as Node)) hideCard(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && storyEl.hidden) hideCard(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.documentElement.classList.contains('story-open')) clearSelection();
+  });
 
   // ---------- story ----------
 
-  async function openStory(id: string, frame?: number) {
-    const info = data.stories[id];
-    if (!info) return;
+  async function openStory(fromId: string) {
+    const p = byId.get(fromId);
+    if (!p?.storyId || !data.stories[p.storyId]) return;
     hideCard();
-    const target = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`);
-    if (!reduce && frame === undefined && !target.empty()) {
-      // The other dots fade; the chosen dot grows.
-      gDots.selectAll<SVGAElement, ChartNode>('a.dot').filter((d) => d.p.id !== id).transition().duration(450).style('opacity', 0.06);
-      gLabels.transition().duration(450).style('opacity', 0);
-      await target.select('circle.mark').transition().duration(550).ease(easeCubicOut).attr('r', 40).end().catch(() => {});
-    }
+    const node = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(fromId)}"] circle.mark`).node() as SVGCircleElement | null;
+    const box = node?.getBoundingClientRect();
     const { startStory } = await import('./story');
-    chartSection.hidden = true;
-    intro.hidden = true;
-    startStory(storyEl, { id, ...info }, {
-      frame,
+    const info = data.stories[p.storyId];
+    startStory(document.getElementById('story')!, {
+      id: p.storyId,
+      title: info.title,
+      sources: info.sources,
+      story: info.story,
+      intro: p.intro,
+      origin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2, color: companyColor(p.company) } : null,
+    }, {
       reduce,
+      frame: Number(params.get('frame') || 1),
+      step: Number(params.get('step') || 1),
       onClose: () => {
-        chartSection.hidden = false;
-        intro.hidden = false;
-        gLabels.style('opacity', 1);
-        render(false);
-        const back = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`).node();
-        chartSection.scrollIntoView({ block: 'start' });
-        back?.focus({ preventScroll: true });
-        history.replaceState(null, '', location.pathname);
+        // The visitor lands on the chart with the dot selected.
+        history.replaceState({ id: fromId }, '', chartPath(data.base, fromId));
+        selectDot(fromId, { push: false });
       },
     });
-    history.replaceState(null, '', `${location.pathname}?story=${encodeURIComponent(id)}`);
   }
 
   let resizeTimer = 0;
   window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => render(false), 150); });
 
   render(false);
-
-  const deep = params.get('story');
-  if (deep && data.stories[deep]) openStory(deep, Number(params.get('frame') || 1));
+  if (data.selected) {
+    selectDot(data.selected, { push: false });
+    if (params.get('play') === '1') openStory(data.selected);
+  }
 }

@@ -1,0 +1,54 @@
+---
+// Every incident as a list.
+import Base from '../layouts/Base.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { getIncidents, incidentPath } from '../lib/incidents';
+import { METHODS } from '../lib/methods';
+import { companyLabel, REACH_LABELS, toPoint } from '../lib/chart';
+
+const base = import.meta.env.BASE_URL;
+const incidents = await getIncidents();
+const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, i.id), ...i.data }));
+---
+
+<Base title="Every incident" description="Every incident in the AI Escape Tracker, as a list.">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">AI Escape Tracker</p>
+      <h1>Every incident</h1>
+      <p class="lede"><a href={base}>← Back to the tracker</a></p>
+    </div>
+  </section>
+  <div class="wrap">
+    {incidents.length === 0 ? (
+      <p>No incidents are published yet.</p>
+    ) : (
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">AI company</th>
+              <th scope="col">Incident</th>
+              <th scope="col">How far it got</th>
+              <th scope="col">Escape method</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {incidents.map((i, n) => (
+              <tr>
+                <td class="date">{points[n].dateLabel}</td>
+                <td>{companyLabel(i.data.ai_company)}</td>
+                <td><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>
+                <td>{i.data.reach}. {REACH_LABELS[i.data.reach]}</td>
+                <td>{METHODS[i.data.escape_method].label}</td>
+                <td><StatusBadge status={i.data.status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+</Base>

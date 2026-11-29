@@ -91,7 +91,10 @@ The check does four things:
 | `src/pages/` | The site pages and the `incidents.json` export. |
 | `src/lib/chart.ts` | Chart layout and SVG drawing. The build and the browser script share it. |
 | `src/lib/companies.ts` | Company chart colors and approved logo files. |
-| `src/scripts/home.ts` | The flip counter and the interactive chart. |
+| `src/scripts/home.ts` | The split-flap counter, the interactive chart and the incident panel. |
+| `src/components/Tracker.astro` | The tracker, rendered at `/` and at `/chart/<id>/` with one incident selected. |
+| `src/lib/panel.ts` | The incident panel, shared by the build and the browser. |
+| `STORY_STYLE.md` | Rules for writing and staging incident stories. |
 | `src/scripts/story.ts` | The story player. |
 | `src/assets/logos/SOURCES.md` | Why there are no company logos yet, and how to add an approved one. |
 | `tests/fixtures/invalid-incident.md` | A deliberately bad incident file for the validation test. The site never publishes it. |
@@ -104,7 +107,8 @@ The check does four things:
 - [Astro](https://astro.build/) with static output only.
 - Every page is complete as plain HTML and CSS. Search engines and AI tools read everything without JavaScript.
 - On the home page, a script from the site itself adds the flip counter, the interactive chart and the incident stories. It uses D3, bundled with the site. It loads nothing from outside.
-- Incident pages with a story also show it as plain HTML, with a share image and structured data.
+- Every incident has a share image. Selecting a dot moves the address to `/chart/<id>/`, which shows the chart with that dot selected and the incident's preview on LinkedIn.
+- `/list/` shows every incident as a table.
 - Azure Static Web Apps hosts the site.
 
 ## Hosting and deployment

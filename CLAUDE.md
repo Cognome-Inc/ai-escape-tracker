@@ -69,57 +69,69 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 
 ## Look
 
-Home page, top to bottom:
+Read STORY_STYLE.md before you touch a story. It holds the writing and screen rules, and the Hugging Face story as the example.
 
-1. A factory safety sign: a rounded panel with a dark green band reading "Industry safety record", then "This industry has gone", flip-card digits, and "days without an AI escape*", with the footnote "*That we know of. Escapes are often disclosed weeks or months after they happen."
-2. The headline "The rule was in the way" and one sentence under it.
-3. One quiet row of controls: company buttons (with "All companies"), an "All escape methods" dropdown, an "All events" dropdown (Confirmed, Not yet confirmed, Disputed) and an "Exact dates only" switch, off by default.
-4. The chart: escapes over time, dots only. One staircase per company: x is the month, y is that company's running total. No lines connect the dots.
-5. A size key under the chart: five circles and "Dot size: how far it got".
-6. The full incidents table, then "How to read this".
+The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Top to bottom:
+
+1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then "This industry has gone", split-flap digits, and "days without an AI escape*". The footnote sits underneath in small type: "*That we know of. Escapes are often disclosed weeks or months after they happen."
+2. One row of controls: company buttons (with "All companies"), "All escape methods", "All events" (Confirmed, Not yet confirmed, Disputed) and "Exact dates only". On phones the row scrolls sideways.
+3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
+4. One line under the chart: "Earliest: Sep 2024" (a clickable note for incidents before June 2025), the size key ("Dot size: how far it got") and "See every incident as a list".
+5. A one-line footer.
 
 Chart rules:
 
+- Escapes over time, dots only. One staircase per company: x is the month, y is that company's running total. No connecting lines.
+- The x-axis starts at June 2025 (`CHART_START` in `src/lib/chart.ts`). Earlier incidents count toward totals and appear in the "Earliest" note.
 - Every dot is solid. Year-only incidents sit at the month of `date_reported`; the hover card says "On or before <month year>".
-- Dot radius follows `reach`: about 2.5, 4.6, 6.8, 9.2 and 12 px at desktop width. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
-- Overlapping dots push apart into small clusters (`d3-force` collision in `src/lib/chart.ts`). No dot may hide another.
-- Hairline gridlines, recessive axis labels, generous white space. Labels sit on the chart (company name and total at the end of each staircase), not in legends.
-- Dot color is the company. Colors live in `src/lib/companies.ts` and are exempt from the Cognome palette: OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, Company not named #B8B7B1. They pass colorblind and normal-vision checks on all pairs. Run the dataviz skill's validator before you change them.
-- A dot with a story gets a thin ring. Clicking it starts the story in place.
-- The hover card shows title, company, date (or "On or before"), reach label, escape method and status. Mouse click or Enter opens the incident page. On touch, the first tap shows the card and the second tap opens it.
+- Dot radius follows `reach`: 3.6, 5.6, 7.6, 9.8 and 12.4 px at desktop width, scaled to the chart. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
+- Overlapping dots push apart into small clusters (`d3-force`). No dot may hide another.
+- Hairline gridlines, recessive axis labels, labels on the chart (company name and total), no legends.
+- Dot color is the company (`src/lib/companies.ts`): OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, Company not named #B8B7B1. Run the dataviz skill's validator before you change them.
+- A dot that plays a story gets a thin ring and a callout label (`story.callout` or `story_link.callout`). Clicking the label selects the dot.
+- Hover shows a small card with no links.
+- Click selects a dot: it gets a ring, other dots dim, and the incident panel opens. On wide screens the panel slides in from the right and the chart narrows. On phones it is a pull-up panel. Clicking empty chart space or pressing Escape clears the selection.
+- Selecting a dot moves the address to `/chart/<id>/`. That page is built for every incident, opens with the dot selected, and carries the incident's share image, so LinkedIn shows the right preview. The back button works.
+- With nothing selected, a prompt reads "Click any dot to see what happened."
+- The panel shows what happened, key facts, sources, "Play the story" when there is one, and Share (copy link, share to LinkedIn).
+- The full table lives on `/list/`. It has no colored dots.
+
+Incident pages show only the incident: summary, facts, sources, a large "Play the story" button when a story exists, and the story as text in a section folded shut ("Read the story as text").
 
 Story rules:
 
-- `src/scripts/story.ts` plays a story as full-width frames. Next, Back, arrow keys, scrolling and swiping move between frames. On phones, frames are full-screen panels.
-- Every number and statement in a story comes from the incident's `story` data or cites one of its sources. Do not add facts from memory.
-- `?story=<id>&frame=<n>` opens a story at a frame. `&static=1` shows end states without animation. `&shot=1` hides the page above the story, for review screenshots only.
-- The incident page shows the same story as plain HTML with numbered citations, plus its own share image (`og.png`), structured data and canonical link.
+- The only way into a story is "Play the story": `/chart/<id>/?play=1`. It selects the dot and starts the story at once. When the story ends, the visitor is on the chart with that dot selected.
+- `src/scripts/story.ts` is one continuous stage: a single SVG scene, with each frame a camera move. While it plays, it covers the whole window and shows only the title line, "Close story", the frame and the navigation.
+- Next, Back, arrow keys, scrolling and swiping move between frames. Frame 7 has its own play, pause and step controls.
+- Tall (phone) stages use a vertical layout for wide scenes (`geometry(portrait)` in `story.ts`).
+- `&frame=<n>` and `&step=<n>` open a later frame or step. They exist for review screenshots.
+- Every number and statement comes from the incident's story data and cites its sources as footnote numbers.
 
 Brand rules:
 
-- Typography, buttons and layout follow the Cognome brand (Inter body, Barlow labels, pill buttons).
-- Exceptions requested by the project brief: serif headlines (Source Serif 4, self-hosted from `@fontsource/source-serif-4`), the chart colors, and the sign's green band (#1E5A3C). Nothing else may be off-brand.
-- Lines are 1 px or finer. No shadows or gradients.
+- Inter everywhere, as the brand requires. Frame 8's headline uses Inter Display (Inter's optical size, self-hosted from `@fontsource-variable/inter`).
+- The chart colors and the sign's green band (#1E5A3C) are the only off-brand colors.
+- Lines are 1 px or finer. No shadows or gradients. Pill buttons.
 - Caption text uses #5F6F78, not Blue Grey, so small text meets 4.5:1.
-- Host fonts with the site. Do not load fonts from outside services.
+- Host fonts with the site. Never load fonts from outside services.
 - Never use color alone. Text always names the company, method and status.
-- Company logos: do not add any logo without written permission from the company. OpenAI, Meta and Google require permission. `src/assets/logos/SOURCES.md` records the terms and how to add an approved file. Never recolor a logo.
+- Company logos: do not add any logo without written permission from the company. `src/assets/logos/SOURCES.md` records the terms. Never recolor a logo.
 
 Motion:
 
-- Respect "reduce motion" everywhere. Show the end state of every animation at once.
-- The flip counter runs from 00 to the real number in about 2 seconds, fast first and slow at the end. The plain HTML always holds the final number.
+- Respect "reduce motion" everywhere. CSS animations and transitions are off; scripts show end states; story frames cross-fade.
+- The split-flap counter counts up from 00 one number at a time, about 2.5 numbers per second. The digits flip, never flutter. The plain HTML always holds the final number.
 
 ## Tech rules
 
 - Use Astro with static output only. Do not add an adapter or server code.
 - Every page must be complete as plain HTML without JavaScript. Search engines and AI tools must read everything.
-- JavaScript is a layer on top, only on the home page. Without it, the page shows the sign with the real number, a static chart drawn at build time, and the full incidents table.
+- JavaScript is a layer on top, only on the tracker pages (`/` and `/chart/<id>/`). Without it, they show the sign with the real number, a static chart drawn at build time, and (on `/chart/<id>/`) the incident panel. The full table is on `/list/`.
 - Use D3 for the chart and transitions. It is bundled from `node_modules` and served from the site. Import `d3-transition` explicitly in any script that uses `.transition()`: the bundler drops it otherwise.
 - Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
-- `src/lib/chart.ts` lays out and draws the chart for both the build and the browser.
+- `src/lib/chart.ts` lays out and draws the chart, and `src/lib/panel.ts` builds the incident panel, for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
-- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident, or if the sign does not show the real number.
+- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, or if the sign does not show the real number.
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
@@ -142,7 +154,8 @@ Motion:
 - Put every date in quotes. Unquoted YAML dates are unsafe: the parser turns `2025-02-30` into March 2 without an error.
 - Front matter fields: `title`, `date_occurred`, `date_reported`, `ai_company`, `model`, `environment`, `contained_in`, `status`, `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
-- `story` has eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
+- `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
+- `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
 - Days since the last escape count only from incidents whose `date_occurred` has day precision.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.

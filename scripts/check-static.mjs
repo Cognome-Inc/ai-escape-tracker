@@ -1,8 +1,8 @@
 // Checks the built site.
 // 1. Scripts load only from the site itself. No inline scripts run. No outside hosts.
 // 2. Without JavaScript, the home page still has every incident: one dot per
-//    incident in the static chart and one row per incident in the table, and the
-//    safety sign shows the real number of days.
+//    incident in the static chart (or the earliest note), one row per incident in
+//    the list page's table, and the safety sign shows the real number of days.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -55,10 +55,17 @@ for (const file of files) {
 const index = readFileSync(path.join(site, 'index.html'), 'utf8');
 const { incidents } = JSON.parse(readFileSync(path.join(site, 'incidents.json'), 'utf8'));
 const dots = (index.match(/<a class="dot[" ]/g) || []).length;
-const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(index)?.[1] ?? '';
+// Incidents before the chart's start month appear as the "Earliest" note, not as dots.
+const earlyNotes = (index.match(/class="early-note"/g) || []).length;
+const earlyCount = earlyNotes ? Number((/data-early-count="(\d+)"/.exec(index) || [, 1])[1]) : 0;
+if (dots + earlyCount !== incidents.length) {
+  problems.push(`index.html: static chart has ${dots} dots and ${earlyCount} in the earliest note, for ${incidents.length} incidents.`);
+}
+// The full table lives on the list page.
+const listHtml = readFileSync(path.join(site, 'list', 'index.html'), 'utf8');
+const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(listHtml)?.[1] ?? '';
 const rows = (tbody.match(/<tr\b/g) || []).length;
-if (dots !== incidents.length) problems.push(`index.html: static chart has ${dots} dots for ${incidents.length} incidents.`);
-if (rows !== incidents.length) problems.push(`index.html: table has ${rows} rows for ${incidents.length} incidents.`);
+if (rows !== incidents.length) problems.push(`list/index.html: table has ${rows} rows for ${incidents.length} incidents.`);
 if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static chart is hidden.');
 // The safety sign must hold the real number in plain HTML.
 const flip = /<p class="flip" id="flip" data-days(?:="(\d*)")?[^>]*>([\s\S]*?)<\/p>/.exec(index);

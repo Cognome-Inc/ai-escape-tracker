@@ -1,47 +1,39 @@
 ---
-import { render } from 'astro:content';
+// Incident page: the incident only. Summary, facts, sources, and, when a story
+// exists, a large "Play the story" button and the story as text, folded shut.
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { formatDate } from '../../lib/dates';
-import { getIncidents, REPO_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
+import { getIncidents, REPO_URL, SITE_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
 import { METHODS } from '../../lib/methods';
-import { companyLabel, dotSvg, REACH_LABELS } from '../../lib/chart';
-import { SITE_URL } from '../../lib/incidents';
+import { chartPath, companyLabel, REACH_LABELS } from '../../lib/chart';
 
 export async function getStaticPaths() {
   const incidents = await getIncidents();
-  return incidents.map((incident) => ({ params: { id: incident.id }, props: { incident } }));
+  return incidents.map((incident) => ({ params: { id: incident.id }, props: { incident, all: incidents } }));
 }
 
 interface Props {
   incident: Incident;
+  all: Incident[];
 }
 
-const { incident } = Astro.props;
+const { incident, all } = Astro.props;
 const d = incident.data;
-const { Content } = await render(incident);
 const base = import.meta.env.BASE_URL;
-const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact month not known)' }[
-  d.date_occurred_precision
-];
 const pageUrl = `${SITE_URL}incidents/${incident.id}/`;
 const image = `${pageUrl}og.png`;
-const story = d.story;
-// Number each source once, in list order, for story citations.
-const srcIndex = new Map(d.sources.map((s, i) => [s.url, i + 1]));
-const cite = (urls: string[]) => [...new Set(urls)].map((u) => srcIndex.get(u)).filter(Boolean).sort((a, b) => a! - b!);
-const beats = story
-  ? ([
-      ['The mission', story.mission],
-      ['The wall', story.wall],
-      ['The exploit', story.exploit],
-      ['Did it get what it wanted?', story.got_what_it_wanted],
-      ['The side quest', story.side_quest],
-      ['Who got hit', story.who_got_hit],
-      ['Who noticed', story.who_noticed],
-      ['What the company did', story.company_response],
-    ] as const)
-  : [];
+const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact month not known)' }[d.date_occurred_precision];
+
+// The story this incident plays: its own, or the one it links to.
+const storyOwner = d.story ? incident : d.story_link ? all.find((i) => i.id === d.story_link!.incident) : undefined;
+const story = storyOwner?.data.story;
+const playUrl = `${chartPath(base, incident.id)}?play=1`;
+// Footnote numbers follow the story owner's source list.
+const storySources = storyOwner?.data.sources ?? [];
+const fn = new Map(storySources.map((s, i) => [s.url, i + 1]));
+const notes = (urls: string[]) => [...new Set(urls)].map((u) => fn.get(u)).filter((n): n is number => !!n).sort((a, b) => a - b);
+
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
@@ -57,22 +49,21 @@ const jsonLd = {
   about: { '@type': 'Event', name: d.title, startDate: d.date_occurred, organizer: { '@type': 'Organization', name: companyLabel(d.ai_company) } },
   citation: d.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url, publisher: s.publisher })),
 };
-const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${encodeURIComponent(
-  `Correction: ${d.title}`,
-)}`;
+const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${encodeURIComponent(`Correction: ${d.title}`)}`;
 ---
 
 <Base title={d.title} description={d.summary} image={image} jsonLd={jsonLd} ogType="article">
   <section class="hero">
-    <div class="wrap">
+    <div class="wrap narrow">
       <p class="eyebrow">{companyLabel(d.ai_company)} · {formatDate(d.date_occurred)}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
+      {story && <a class="btn-primary btn-large" href={playUrl}>Play the story</a>}
     </div>
   </section>
 
-  <div class="wrap">
-    <section class="panel" aria-labelledby="facts-heading">
+  <div class="wrap narrow">
+    <section class="block" aria-labelledby="facts-heading">
       <h2 id="facts-heading">Facts</h2>
       <dl class="facts">
         <dt>Status</dt>
@@ -90,10 +81,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
         <dt>Escaped from</dt>
         <dd>{d.contained_in}</dd>
         <dt>Escape method</dt>
-        <dd class="method">
-          <Fragment set:html={`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${dotSvg(9, 9, d.escape_method, false, 7)}</svg>`} />
-          {METHODS[d.escape_method].label}. <span class="meta">{METHODS[d.escape_method].description}</span>
-        </dd>
+        <dd>{METHODS[d.escape_method].label}. <span class="meta">{METHODS[d.escape_method].description}</span></dd>
         <dt>How far it got</dt>
         <dd>{d.reach} of 5. {REACH_LABELS[d.reach]}</dd>
         <dt>Last reviewed</dt>
@@ -101,44 +89,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
       </dl>
     </section>
 
-    {story && (
-      <section class="panel prose story-static" aria-labelledby="story-heading">
-        <h2 id="story-heading">The story</h2>
-        <p class="meta">Every statement cites the numbered sources below. <a href={`${base}?story=${incident.id}`}>Play the interactive story →</a></p>
-        {beats.map(([heading, b]) => (
-          <section class="beat">
-            <h3>{heading}</h3>
-            <p>{b.text} {cite(b.sources).length > 0 && <sup class="cite">[{cite(b.sources).join(', ')}]</sup>}</p>
-            {b.items && b.items.length > 0 && (
-              <ul class="beat-items">
-                {b.items.map((it) => (
-                  <li>
-                    {it.label && <strong>{it.label}. </strong>}{it.text} <sup class="cite">[{cite(it.sources).join(', ')}]</sup>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-        {story.timeline && (
-          <section class="beat">
-            <h3>Timeline</h3>
-            <ol class="beat-items">
-              {story.timeline.map((e) => (
-                <li><strong>{formatDate(e.date)}.</strong> {e.text} <sup class="cite">[{cite(e.sources).join(', ')}]</sup></li>
-              ))}
-            </ol>
-          </section>
-        )}
-      </section>
-    )}
-
-    <section class="panel prose" aria-labelledby="account-heading">
-      <h2 id="account-heading">Full account</h2>
-      <Content />
-    </section>
-
-    <section class="panel" aria-labelledby="sources-heading">
+    <section class="block" aria-labelledby="sources-heading">
       <h2 id="sources-heading">Sources</h2>
       <ol class="sources">
         {d.sources.map((s) => (
@@ -153,19 +104,40 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
           <h3>Credits</h3>
           <ul>
             {d.credits.map((c) => (
-              <li>
-                {c.url ? <a href={c.url}>{c.name}</a> : c.name}
-                {c.note && <span>. {c.note}</span>}
-              </li>
+              <li>{c.url ? <a href={c.url}>{c.name}</a> : c.name}{c.note && <span>. {c.note}</span>}</li>
             ))}
           </ul>
         </>
       )}
     </section>
 
+    {story && (
+      <details class="block story-text">
+        <summary>Read the story as text</summary>
+        {d.story_link && <p class="meta">{d.story_link.intro}</p>}
+        {story.frames.map((f) => (
+          <section class="beat">
+            {f.label && <p class="eyebrow">{f.label}</p>}
+            <h3>{f.headline}</h3>
+            {f.text && <p>{f.text}<sup class="fn">{notes(f.sources).join(',')}</sup></p>}
+            {f.steps && (
+              <ol class="beat-steps">
+                {f.steps.map((st) => <li>{st.text}<sup class="fn">{notes(st.sources).join(',')}</sup></li>)}
+              </ol>
+            )}
+            {f.caption && <p class="meta">{f.caption}</p>}
+          </section>
+        ))}
+        <h3>Sources for the story</h3>
+        <ol class="sources">
+          {storySources.map((s) => <li><a href={s.url}>{s.title}</a>. {s.publisher}.</li>)}
+        </ol>
+      </details>
+    )}
+
     <p class="notice">
       See an error? <a href={correctionUrl}>Request a correction →</a>
-      <br /><a href={base}>← Back to the tracker</a>
+      <br /><a href={chartPath(base, incident.id)}>← See it on the tracker</a>
     </p>
   </div>
 </Base>
