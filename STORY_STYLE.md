@@ -7,7 +7,7 @@ Follow it for every new story.
 
 - Put the story in the incident file, under `story`.
 - Put the copy for each frame in `story.frames`. Each frame has a `scene`, an optional `label`, a `headline`, optional `text`, an optional `caption`, and `sources`.
-- Set `story.stage` to the stage the story is drawn on: `library` (the prison with a library, for Hugging Face, and the default), `film-set` (the film set next to a real company, for Opus 4.7) or `practice-room` (the student locksmith who walks out of the practice room, for WorkOS). The build rejects a scene that is not part of the story's stage. Quiet scenes (`irony`, `foil`, `taken`, `noticed`, `response`) work on every stage. A quiet frame hides the stage, so its caption shows under the copy.
+- Set `story.stage` to the stage the story is drawn on: `library` (the prison with a library, for Hugging Face, and the default), `film-set` (the film set next to a real company, for Opus 4.7) `practice-room` (the student locksmith who walks out of the practice room, for WorkOS) or `exam` (kids taking an exam in closed booths, for the German wiki). The build rejects a scene that is not part of the story's stage. Quiet scenes (`irony`, `foil`, `taken`, `noticed`, `response`) work on every stage. A quiet frame hides the stage, so its caption shows under the copy.
 - Every story runs on the shared engine in `src/scripts/story.ts`. Each stage is a scene set in `src/scripts/story/`. A new metaphor gets a new scene set. Never copy the engine.
 - Put the research layer in the eight beats: `mission`, `wall`, `exploit`, `got_what_it_wanted`, `side_quest`, `who_got_hit`, `who_noticed`, `company_response`.
 - Every frame, step and fact cites one or more URLs from the incident's `sources`. The build fails otherwise.
