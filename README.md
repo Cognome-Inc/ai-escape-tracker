@@ -95,6 +95,7 @@ The check does four things:
 | `src/components/Tracker.astro` | The tracker, rendered at `/` and at `/chart/<id>/` with one incident selected. |
 | `src/lib/panel.ts` | The incident panel, shared by the build and the browser. |
 | `STORY_STYLE.md` | Rules for writing and staging incident stories. |
+| `STORY_PLAYBOOK.md` | The process for turning an incident into a story, from research to the review sheet. |
 | `src/scripts/story.ts` | The story player. |
 | `src/assets/logos/SOURCES.md` | Why there are no company logos yet, and how to add an approved one. |
 | `tests/fixtures/invalid-incident.md` | A deliberately bad incident file for the validation test. The site never publishes it. |

@@ -69,6 +69,8 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 
 ## Look
 
+To make a story, follow STORY_PLAYBOOK.md for the process and STORY_STYLE.md for the writing and screen rules.
+
 Read STORY_STYLE.md before you touch a story. It holds the writing and screen rules, and the Hugging Face story as the example.
 
 The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Top to bottom:
