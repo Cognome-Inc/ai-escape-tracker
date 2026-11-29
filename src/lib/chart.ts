@@ -293,14 +293,24 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const over = labels.length ? labels.at(-1)!.y - plot.bottom : 0;
   if (over > 0) for (const l of labels) l.y -= over;
 
-  // Callouts beside ringed dots, placed up and to the left, kept inside the plot.
+  // Callouts beside ringed dots, placed up and to the left when the label fits
+  // there, else up and to the right. When it fits on neither side (narrow
+  // phones), it slides inward so the whole label stays inside the chart.
+  // Width is estimated from the text: 12 px semibold Inter is about 7 px a character.
   const callouts = nodes
     .filter((n) => n.p.callout)
     .sort((a, b) => a.y - b.y)
     .map((n, i) => {
       const dx = n.r + 10;
-      const anchor: 'start' | 'end' = n.x - dx - 190 > plot.left ? 'end' : 'start';
-      const x = anchor === 'end' ? n.x - dx - 14 : n.x + dx + 14;
+      const w = n.p.callout!.length * 7;
+      const leftX = n.x - dx - 14;
+      const rightX = n.x + dx + 14;
+      const leftRoom = leftX - plot.left;
+      const rightRoom = width - 4 - rightX;
+      const anchor: 'start' | 'end' = leftRoom >= w ? 'end' : rightRoom >= w ? 'start' : leftRoom >= rightRoom ? 'end' : 'start';
+      const x = anchor === 'end'
+        ? Math.min(width - 4, Math.max(leftX, 4 + w))
+        : Math.max(4, Math.min(rightX, width - 4 - w));
       const y = Math.max(plot.top + 10, n.y - 18 - i * 4);
       return { id: n.p.id, text: n.p.callout!, x, y, ax: n.x + (anchor === 'end' ? -n.r - 3 : n.r + 3), ay: n.y, anchor };
     });

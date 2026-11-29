@@ -35,6 +35,10 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {/* Keep search engines out until the site moves to www.cognome.com. Remove this
+        tag, and the X-Robots-Tag header in azure/staticwebapp.config.json, when
+        path routing from cognome.com goes live. */}
+    <meta name="robots" content="noindex" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/json" href={`${base}/incidents.json`} title="All incidents (JSON)" />
     <meta property="og:title" content={pageTitle} />
