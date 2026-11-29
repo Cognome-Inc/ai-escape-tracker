@@ -100,11 +100,12 @@ const STAGE_SCENES = {
   'film-set': ['cast', 'set', 'fence', 'same-name', 'break-in'],
   'practice-room': ['room', 'out', 'side-door', 'no-alarm'],
   exam: ['booths', 'timed', 'rules', 'board', 'relay', 'caretaker', 'pass'],
+  'test-host': ['setup', 'goal', 'dark', 'search', 'new-copy'],
 } as const;
 const QUIET_SCENES = ['irony', 'foil', 'taken', 'noticed', 'response'] as const;
 // Presentation copy for the story player: one entry per frame.
 const storyFrame = z.strictObject({
-  scene: z.enum([...STAGE_SCENES.library, ...STAGE_SCENES['film-set'], ...STAGE_SCENES['practice-room'], ...STAGE_SCENES.exam, ...QUIET_SCENES]),
+  scene: z.enum([...STAGE_SCENES.library, ...STAGE_SCENES['film-set'], ...STAGE_SCENES['practice-room'], ...STAGE_SCENES.exam, ...STAGE_SCENES['test-host'], ...QUIET_SCENES]),
   label: text(60).optional(),
   headline: text(160),
   text: text(600).optional(),
@@ -122,7 +123,7 @@ const story = z.strictObject({
   /** Short label shown beside the ringed dot on the chart. */
   callout: text(60),
   /** The stage the story is drawn on. The Hugging Face story uses the library. */
-  stage: z.enum(['library', 'film-set', 'practice-room', 'exam']).default('library'),
+  stage: z.enum(['library', 'film-set', 'practice-room', 'exam', 'test-host']).default('library'),
   frames: z.array(storyFrame).min(1),
   mission: beat,
   wall: beat,

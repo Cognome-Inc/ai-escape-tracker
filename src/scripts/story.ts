@@ -20,6 +20,7 @@ import { buildLibrary } from './story/library';
 import { buildFilmSet } from './story/film-set';
 import { buildPracticeRoom } from './story/practice-room';
 import { buildExam } from './story/exam';
+import { buildTestHost } from './story/test-host';
 
 export interface StoryInput {
   id: string;
@@ -39,6 +40,7 @@ const STAGES: Record<string, (ctx: SceneCtx) => SceneSet> = {
   'film-set': buildFilmSet,
   'practice-room': buildPracticeRoom,
   exam: buildExam,
+  'test-host': buildTestHost,
 };
 
 /** Words-only frames: the stage fades and the copy takes the room. */
