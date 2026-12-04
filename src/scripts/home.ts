@@ -135,14 +135,13 @@ function initTracker(data: Data) {
   const byId = new Map(data.points.map((p) => [p.id, p]));
   controls.hidden = false;
 
-  const state = { company: '', method: '', status: '', exact: false, selected: null as string | null };
+  const state = { company: '', method: '', status: '', selected: null as string | null };
   const filtered = () =>
     data.points.filter(
       (p) =>
         (!state.company || p.company === state.company) &&
         (!state.method || p.method === state.method) &&
-        (!state.status || p.status.includes(state.status as Point['status'][number])) &&
-        (!state.exact || p.exact),
+        (!state.status || p.status.includes(state.status as Point['status'][number])),
     );
 
   area.innerHTML = '';
@@ -152,7 +151,6 @@ function initTracker(data: Data) {
   const gGrid = svg.append('g').attr('class', 'grid');
   const gDots = svg.append('g').attr('class', 'dots');
   const gCallouts = svg.append('g').attr('class', 'callouts');
-  const gLabels = svg.append('g').attr('class', 'labels');
   let layout: Layout;
 
   function render(animate: boolean) {
@@ -160,7 +158,7 @@ function initTracker(data: Data) {
     const list = filtered();
     const width = Math.max(300, area.clientWidth);
     const height = Math.max(220, area.clientHeight);
-    // Phones show a color key under the chart instead of company labels.
+    // Phones show a color key under the chart; wide screens use the company buttons.
     // Upright phones show the y-axis title as text above the chart.
     const compact = narrowMq.matches || sideways();
     layout = layoutChart(list, { width, height, start: data.start, end: today.slice(0, 7), compact, yTitle: !upright() });
@@ -206,15 +204,6 @@ function initTracker(data: Data) {
     const ids = layout.callouts.map((c) => c.id);
     showCallout(calloutAt && ids.includes(calloutAt) ? calloutAt : ids[0] ?? null);
 
-    const lab = gLabels.selectAll<SVGTextElement, Layout['labels'][number]>('text').data(layout.labels, (d) => d.company);
-    lab.exit().remove();
-    const le = lab.enter().append('text').attr('class', 'end-label').attr('x', (d) => d.x).attr('y', (d) => d.y + 4);
-    le.append('tspan').attr('font-weight', 600);
-    le.append('tspan').attr('class', 'muted');
-    const lm = le.merge(lab);
-    lm.select('tspan').text((d) => d.company);
-    lm.select('tspan.muted').text((d) => ` ${d.total}`);
-    tr(lm).attr('x', (d: Layout['labels'][number]) => d.x).attr('y', (d: Layout['labels'][number]) => d.y + 4);
     paintSelection();
     placeSalesLine();
     tourHook?.();
@@ -256,12 +245,12 @@ function initTracker(data: Data) {
 
   // The Cognome message: one fixed-size card in the top left of the chart.
   // On the all-companies view it sits between the 10 and 15 gridlines. It
-  // must never cover a dot, a selection ring, a callout or a company label:
+  // must never cover a dot, a selection ring or a callout:
   // if a view leaves no room, it hides for that view. On phones it sits under
   // the chart. It is hidden while a story plays (CSS).
   //
   // The next message shows on every redraw: page load, a company filter, the
-  // method or events dropdown, "Exact dates only" and the end of a story.
+  // method or events dropdown, and the end of a story.
   // Selecting a dot, hovering and resizing only re-place the card.
   const lineEl = document.getElementById('sales-line');
   const lineSlot = document.getElementById('sales-line-slot');
@@ -340,10 +329,6 @@ function initTracker(data: Data) {
         const y = (1 - t) ** 2 * c.ay + 2 * (1 - t) * t * c.ay + t * t * ey;
         if (x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1) return true;
       }
-    }
-    for (const l of layout.labels) {
-      const w = textWidth(l.company, `600 ${LABEL_PX}px Inter`) + textWidth(` ${l.total}`, `400 ${LABEL_PX}px Inter`);
-      if (overlaps(box, { x0: l.x - 3, y0: l.y + 4 - LABEL_PX - 1, x1: l.x + w + 3, y1: l.y + 4 + 5 })) return true;
     }
     const ctm = (svg.node() as SVGSVGElement).getScreenCTM();
     if (ctm && !prompt.hidden && getComputedStyle(prompt).display !== 'none') {
@@ -532,7 +517,6 @@ function initTracker(data: Data) {
   paintMethodAll();
   (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
   (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
-  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; nextLine(); applyFilters(); });
   // "?company=<name>" opens the chart filtered to one company.
   const preset = params.get('company');
   if (preset && data.points.some((p) => p.company === preset)) setCompany(preset);
@@ -582,7 +566,7 @@ function initTracker(data: Data) {
 
   /**
    * Open a dot's story. `tour` is set when the walkthrough plays it: the story
-   * starts at frame 1, and `done` runs when it ends, closes or reaches "Next escape".
+   * starts at frame 1, and `done` runs when it reaches its last frame or closes.
    */
   async function openStory(fromId: string, tour?: { done: () => void }) {
     const p = byId.get(fromId);
@@ -684,11 +668,11 @@ function initTracker(data: Data) {
       dotId: hf.id,
       storeKey: TOUR_KEY,
       reduce,
-      upright,
       start: Number(params.get('tourstep') || 1),
       setHook: (fn) => { tourHook = fn; },
       render: () => render(false),
-      dot: () => gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(hf.id)}"]`).node() as SVGAElement | null,
+      layout: () => layout,
+      svg: () => svg.node() as SVGSVGElement,
       pin: (id) => { pinned = id; showCallout(id ?? calloutAt); if (!id) startCycle(); },
       select: (id) => selectDot(id, { push: false }),
       clear: () => { if (state.selected) clearSelection({ replace: true, focus: false }); },

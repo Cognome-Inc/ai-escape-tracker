@@ -165,9 +165,7 @@ body.fit .site-header .wrap { padding-top: 10px; padding-bottom: 10px; }
 .cbtn[aria-pressed="true"] { border-color: var(--deep-purple); box-shadow: inset 0 0 0 1px var(--deep-purple); color: var(--deep-purple); }
 .cbtn:hover { border-color: var(--deep-purple); }
 .select select { max-width: 191px; min-height: 32px; padding: 5px 20px 5px 7px; border: 1px solid #d9d8d2; background: var(--white); color: var(--text); }
-.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; cursor: pointer; white-space: nowrap; }
-.toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--deep-purple); }
-.cbtn:focus-visible, .select select:focus-visible, .toggle input:focus-visible, .btn-primary:focus-visible, .story-nav button:focus-visible,
+.cbtn:focus-visible, .select select:focus-visible, .btn-primary:focus-visible, .story-nav button:focus-visible,
 .story-close:focus-visible, .ctl:focus-visible, .step-chip:focus-visible, .share summary:focus-visible, .link-btn:focus-visible {
   outline: 3px solid var(--bright-purple); outline-offset: 2px;
 }
@@ -200,8 +198,8 @@ body.fit .site-header .wrap { padding-top: 10px; padding-bottom: 10px; }
 .chart-svg text.axis { font-family: var(--font-body); font-size: 13px; fill: #75756f; }
 .chart-svg text.axis-year { font-weight: 600; }
 .chart-svg text.axis-title { font-family: var(--font-body); font-size: 14px; font-weight: 600; fill: var(--muted); }
-.chart-svg text.axis-note { font-family: var(--font-body); font-size: 13px; fill: #75756f; }
-.chart-svg text.end-label { font-family: var(--font-body); font-size: 14px; fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.chart-svg text.axis.big { font-size: 16px; }
+.chart-svg text.axis-title.big { font-size: 17px; }
 .chart-svg tspan.muted { fill: var(--muted); }
 .chart-svg .callout-text { font-family: var(--font-body); font-size: 14px; font-weight: 600; fill: var(--deep-purple); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; cursor: pointer; }
 .chart-svg a.callout:hover .callout-text { text-decoration: underline; }
@@ -272,19 +270,20 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 
 /* ---------- Story: one full-window stage ---------- */
 /* Rows: the top line, the progress bar, the stage, and (phones) the control bar. */
-.story { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; background: #fff; padding: 0 clamp(16px, 3vw, 40px); transition: background-color 450ms ease, opacity 300ms ease; cursor: default; }
+.story { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: #fff; padding: 0 clamp(16px, 3vw, 40px); transition: background-color 450ms ease, opacity 300ms ease; cursor: default; }
 .story.opening { background: rgba(255, 255, 255, 0); }
 .story.opening .story-bar, .story.opening .story-copy, .story.opening .story-ctrl, .story.opening .story-progress { opacity: 0; }
 .story-bar, .story-copy, .story-ctrl, .story-progress { transition: opacity 450ms ease; }
 .story.closing { opacity: 0; }
 .story-open, .story-open body { overflow: hidden; }
-/* The top line: story name · company · n of N, centered and large. */
-.story-bar { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 12px; padding: 14px 0 12px; }
-.story-top { grid-column: 2; margin: 0; text-align: center; font-weight: 700; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; color: var(--deep-purple); letter-spacing: -0.01em; }
+/* Wide screens: "Close story" on top, then the progress line, then the top
+   line (story name · company · n of N), centered and large. */
+.story-bar { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 0 12px; padding: 14px 0 4px; }
+.story-top { grid-column: 2; grid-row: 3; margin: 10px 0 0; text-align: center; font-weight: 700; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; color: var(--deep-purple); letter-spacing: -0.01em; }
 .story-top .st-count { font-variant-numeric: tabular-nums; }
-.story-close { grid-column: 3; justify-self: end; background: var(--white); border: 1px solid #d9d8d2; padding: 8px 14px; color: var(--text); }
+.story-close { grid-column: 3; grid-row: 1; justify-self: end; background: var(--white); border: 1px solid #d9d8d2; padding: 8px 14px; color: var(--text); }
 /* A thin bar for the current frame's time. */
-.story-progress { height: 3px; background: var(--lilac); border-radius: 2px; overflow: hidden; }
+.story-progress { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; height: 3px; background: var(--lilac); border-radius: 2px; overflow: hidden; }
 .story-progress i { display: block; height: 100%; width: 0; background: var(--bright-purple); }
 .story-body { min-height: 0; display: grid; grid-template-columns: minmax(260px, 30%) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: center; padding-right: 92px; }
 .story-copy { align-self: center; max-width: 31rem; transition: opacity 200ms ease; }
@@ -384,7 +383,7 @@ td.date { white-space: nowrap; }
   .sign-foot { font-size: 0.875rem; margin: 0; line-height: 1.35; }
   /* Three dropdowns on one row: companies, methods, events. */
   .controls { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 6px; overflow: visible; padding: 0; }
-  .company-buttons, .controls .toggle { display: none; }
+  .company-buttons { display: none; }
   .select-company { display: block; }
   .controls .select select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 6px 20px 6px 10px; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
   /* The native arrow takes too much room on phones: a small drawn chevron instead. */
@@ -413,8 +412,9 @@ td.date { white-space: nowrap; }
   .site-footer.compact { font-size: 0.6875rem; }
   /* Story: the top line, copy on top, stage below, and the control bar at the bottom. */
   .story { padding: 0 16px; }
-  .story-bar { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0 8px; gap: 8px; }
-  .story-top { grid-column: 1; grid-row: 1; font-size: 1.0625rem; text-align: center; }
+  .story-bar { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0 0; gap: 8px; }
+  .story-top { grid-column: 1; grid-row: 1; margin: 0; font-size: 1.0625rem; text-align: center; }
+  .story-progress { margin-top: 0; }
   .story-close { grid-column: 2; grid-row: 1; padding: 7px 10px; font-size: 0.8125rem; }
   .story-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 8px; padding-right: 0; }
   .story-copy { max-width: none; padding-top: 10px; }
@@ -454,7 +454,7 @@ td.date { white-space: nowrap; }
   .flap > span b { line-height: 30px; }
   .sign-foot, .y-title, .chart-prompt, .chart-prompt-foot, .sales-line, .sales-line-slot, .list-link { display: none !important; }
   .controls { grid-column: 2; grid-row: 1; align-self: center; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 6px; overflow: visible; padding: 0; }
-  .company-buttons, .controls .toggle { display: none; }
+  .company-buttons { display: none; }
   .select-company { display: block; }
   .controls .select select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 5px 20px 5px 10px; -webkit-appearance: none; appearance: none; }
   .controls .select::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border-right: 1px solid var(--text); border-bottom: 1px solid var(--text); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
@@ -463,8 +463,9 @@ td.date { white-space: nowrap; }
   .chart-foot { grid-column: 2; grid-row: 3; justify-content: flex-end; font-size: 0.8125rem; }
   .tap-row { justify-content: flex-end; }
   /* Story: keep the side controls; tighten the top line. */
-  .story-bar { padding: 6px 0; }
-  .story-top { font-size: 1rem; }
+  .story-bar { padding: 6px 0 0; gap: 6px 12px; }
+  .story-top { grid-row: 1; margin: 0; font-size: 1rem; }
+  .story-progress { margin-top: 0; }
   .story-body { padding-right: 70px; }
   .frame-head { font-size: 1.25rem; }
   .frame-body { font-size: 0.9375rem; }
@@ -477,46 +478,72 @@ td.date { white-space: nowrap; }
 }
 
 /* ---------- First-visit walkthrough ---------- */
-/* The dock sits at the bottom; the page above it shrinks to make room. */
+/* The bar sits at the bottom; the page above it shrinks to make room. */
 html.touring .site-footer { display: none; }
 html.touring body.fit main { padding-bottom: var(--tour-h, 0px); }
 html.touring .site-header nav, html.touring .nav-menu { visibility: hidden; }
 .tracker.tour-on .controls, .tracker.tour-on .chart-key, .tracker.tour-on .chart-prompt, .tracker.tour-on .chart-prompt-foot,
-.tracker.tour-on .sales-line, .tracker.tour-on .sales-line-slot, .tracker.tour-on .list-link, .tracker.tour-on .chart-svg .labels,
+.tracker.tour-on .sales-line, .tracker.tour-on .sales-line-slot, .tracker.tour-on .list-link,
 .tracker.tour-on:not(.t-grid) .chart-svg .grid, .tracker.tour-on:not(.t-grid) .y-title,
 .tracker.tour-on:not(.t-size) .size-key,
 .tracker.tour-on:not(.t-ring) .chart-svg .callouts,
-.tracker.tour-on:not(.t-dot) .chart-svg a.dot,
-.tracker.tour-on .chart-svg a.dot:not(.tour-focus) { visibility: hidden; opacity: 0; }
+.tracker.tour-on .chart-svg a.dot:not(.tour-show) { visibility: hidden; opacity: 0; }
 .tracker.tour-on:not(.t-ring) .chart-svg a.dot circle.ring { opacity: 0; }
 .tracker.tour-on .chart-svg .grid, .tracker.tour-on .chart-svg a.dot, .tracker.tour-on .size-key, .tracker.tour-on .y-title { transition: opacity 400ms ease, visibility 400ms; }
-.tracker.tour-on.t-all .controls, .tracker.tour-on.t-all .chart-svg .labels, .tracker.tour-on.t-all .chart-svg a.dot,
+.tracker.tour-on.t-all .controls, .tracker.tour-on.t-all .chart-svg a.dot,
 .tracker.tour-on.t-all .list-link, .tracker.tour-on.t-all .chart-prompt-foot, .tracker.tour-on.t-all .chart-prompt { visibility: visible; opacity: 1; }
 .tracker.tour-on.t-all .chart-key { visibility: visible; opacity: 1; }
-.tracker.tour-on:not(.t-all) .stage-row { pointer-events: none; }
+.tracker.tour-on:not(.t-all):not(.t-click) .stage-row { pointer-events: none; }
 html.touring .ipanel { bottom: var(--tour-h, 0px); }
-.tour-pulse { stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: tour-pulse 1.4s ease-out infinite; pointer-events: none; }
-@keyframes tour-pulse { from { transform: scale(0.55); opacity: 0.9; } to { transform: scale(1.5); opacity: 0; } }
-.tour-skip { position: fixed; top: 10px; right: 16px; z-index: 130; background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); border-radius: 999px; padding: 8px 16px; font: 600 0.9375rem/1 var(--font-body); cursor: pointer; }
-.tour-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px clamp(16px, 3vw, 40px) calc(14px + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--hair); }
-.tour-copy { min-width: 0; }
-.tour-text { margin: 0; font-size: clamp(1.1875rem, 1.9vw, 1.5rem); font-weight: 600; color: var(--deep-purple); line-height: 1.3; }
-.tour-dont { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.8125rem; color: var(--caption); cursor: pointer; }
-.tour-dont input { width: 15px; height: 15px; margin: 0; accent-color: var(--deep-purple); }
-.tour-btns { display: flex; gap: 10px; flex: none; }
-.tour-btns button { border-radius: 999px; cursor: pointer; font: 600 1rem/1 var(--font-body); padding: 14px 24px; }
-.tour-back { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); }
-.tour-back:disabled { opacity: 0.35; cursor: default; }
-.tour-next { background: var(--deep-purple); border: 1px solid var(--deep-purple); color: #fff; min-width: 140px; font-size: 1.0625rem !important; padding: 16px 30px !important; }
-.tour-next:hover { background: var(--bright-purple); border-color: var(--bright-purple); }
-.tour-skip:focus-visible, .tour-btns button:focus-visible, .tour-dont input:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
-html.touring.story-open .tour-dock { display: none; }
+/* Step 11: two rings swell out from the dot, one after the other. */
+.tour-pulse { stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: tour-pulse 1.8s ease-out infinite; pointer-events: none; }
+.tour-pulse.late { animation-delay: 0.9s; opacity: 0; }
+@keyframes tour-pulse { from { transform: scale(1); opacity: 0.95; } to { transform: scale(3.4); opacity: 0; } }
+/* Step 3: the marker on the bottom axis. */
+.tour-marker { pointer-events: none; }
+.tour-marker .tm-halo { fill: var(--lilac); stroke: var(--bright-purple); stroke-width: 1; }
+.tour-marker .tm-dot { fill: var(--bright-purple); }
+/* The wash: a light gray over everything but the part being explained. */
+.tour-wash { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+.tour-wash .tw-fill { fill: rgba(196, 196, 191, 0.62); }
+/* Top right on every step: "Don't show this again" and "Skip tour". */
+.tour-top { position: fixed; top: 10px; right: 16px; z-index: 130; display: flex; align-items: center; gap: 14px; }
+.tour-dont { display: inline-flex; align-items: center; gap: 7px; font-size: 0.9375rem; color: var(--text); cursor: pointer; background: var(--white); border-radius: 999px; padding: 6px 10px; }
+.tour-dont input { width: 17px; height: 17px; margin: 0; accent-color: var(--deep-purple); }
+.tour-skip { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); border-radius: 999px; padding: 9px 18px; font: 600 0.9375rem/1 var(--font-body); cursor: pointer; }
+/* The bar: Back on the left; the step count and Next on the right. */
+.tour-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; gap: 18px; padding: 12px clamp(16px, 3vw, 40px) calc(12px + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--hair); }
+.tour-bar[hidden] { display: flex; visibility: hidden; }
+html.tour-last .tour-bar { display: none; }
+.tour-count { margin-left: auto; font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tour-bar button, .tour-welcome button { border-radius: 999px; cursor: pointer; font: 600 1.0625rem/1 var(--font-body); padding: 15px 28px; }
+.tour-back, .tour-leave { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); }
+.tour-next, .tour-start { background: var(--deep-purple); border: 1px solid var(--deep-purple); color: #fff; min-width: 140px; }
+.tour-next:hover, .tour-start:hover { background: var(--bright-purple); border-color: var(--bright-purple); }
+.tour-next[hidden], .tour-count[hidden] { display: none; }
+.tour-ui button:focus-visible, .tour-dont input:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
+/* The welcome card, centered under the counter. */
+.tour-welcome { position: fixed; z-index: 65; width: min(560px, calc(100vw - 32px)); background: var(--white); border: 1px solid #cfcec8; border-radius: 20px; padding: 28px 32px; text-align: center; }
+.tour-welcome .tw-text { margin: 0 0 22px; font-size: clamp(1.25rem, 2vw, 1.625rem); font-weight: 600; line-height: 1.3; color: var(--deep-purple); }
+.tw-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+/* The callout: big text in a card, with an arrow at the part it describes. */
+.tour-callout { position: fixed; z-index: 65; max-width: min(380px, calc(100vw - 20px)); background: var(--white); border: 1px solid var(--deep-purple); border-radius: 16px; padding: 16px 20px; }
+.tour-callout .tc-text { margin: 0; font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); font-weight: 600; line-height: 1.3; color: var(--deep-purple); }
+.tour-callout .tc-arrow { position: absolute; width: 16px; height: 16px; background: var(--white); border: 1px solid var(--deep-purple); transform: rotate(45deg); }
+.tour-callout.s-below .tc-arrow { top: -9px; left: calc(var(--a) - 8px); border-right: 0; border-bottom: 0; }
+.tour-callout.s-above .tc-arrow { bottom: -9px; left: calc(var(--a) - 8px); border-left: 0; border-top: 0; }
+.tour-callout.s-right .tc-arrow { left: -9px; top: calc(var(--a) - 8px); border-right: 0; border-top: 0; }
+.tour-callout.s-left .tc-arrow { right: -9px; top: calc(var(--a) - 8px); border-left: 0; border-bottom: 0; }
+.tour-callout.s-none .tc-arrow { display: none; }
+.tour-callout.s-none { padding-right: 48px; }
+.tc-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: #5F6F78; font: 400 1.5rem/1 var(--font-body); cursor: pointer; }
+.tc-x:hover { background: var(--lilac); }
 /* While the tour plays its story, "Skip tour" takes the place of "Close story": both continue the tour. */
+html.touring.story-open .tour-bar, html.touring.story-open .tour-callout, html.touring.story-open .tour-welcome { display: none; }
 html.touring.story-open .story-close { visibility: hidden; }
-html.touring.story-open .tour-skip { top: 12px; right: clamp(16px, 3vw, 40px); }
-/* The size key builds out in place, one row a step. */
+html.touring.story-open .tour-top { top: 12px; right: clamp(16px, 3vw, 40px); }
+/* The size key builds out above the bottom axis, one row a step. */
 .tour-key { position: fixed; z-index: 55; background: var(--white); border: 1px solid #cfcec8; border-radius: 14px; padding: 6px 10px; transform-origin: bottom left; transition: transform 300ms ease, opacity 300ms ease; }
-.tour-key.from-right { transform-origin: bottom right; }
 .tour-key.collapsed { transform: scale(0.2); opacity: 0; pointer-events: none; }
 .tour-key ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 2px; }
 .tour-key li { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 2px; border-radius: 10px; font-size: 0.9375rem; color: var(--text); animation: key-row 300ms ease; }
@@ -524,21 +551,27 @@ html.touring.story-open .tour-skip { top: 12px; right: clamp(16px, 3vw, 40px); }
 .tour-key li.on circle { fill: var(--deep-purple); }
 @keyframes key-row { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 720px) {
-  /* Phones: the text above a full-width bar with Back and Next, where the story controls sit. */
-  .tour-dock { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px calc(10px + env(safe-area-inset-bottom)); }
-  .tour-text { font-size: 1.125rem; }
-  .tour-btns { gap: 10px; }
-  .tour-btns button { flex: 1 1 0; height: 48px; padding: 0 12px; }
-  .tour-next { flex: 1.4 1 0 !important; padding: 0 12px !important; }
-  .tour-skip { top: 8px; right: 12px; padding: 8px 14px; }
+  /* Phones: the top row spans the header; the bar is full width. */
+  html.touring .site-header .logo { visibility: hidden; }
+  .tour-top { left: 12px; right: 12px; top: 12px; justify-content: space-between; }
+  .tour-dont { font-size: 0.875rem; padding: 6px 0; }
+  .tour-bar { gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .tour-bar button, .tour-welcome button { height: 48px; padding: 0 20px; }
+  .tour-next { min-width: 112px; }
+  .tour-count { font-size: 0.9375rem; }
+  .tour-welcome { padding: 22px 20px; }
+  .tour-callout { padding: 12px 16px; }
+  .tour-callout .tc-text { font-size: 1.125rem; }
   .tour-key li { font-size: 0.875rem; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .tour-dock { padding: 8px 16px; }
-  .tour-text { font-size: 1.0625rem; }
-  .tour-btns button { padding: 10px 18px; }
-  .tour-next { padding: 12px 22px !important; }
-  .tour-skip { top: 6px; }
+  .tour-top { top: 6px; }
+  .tour-dont { font-size: 0.8125rem; }
+  .tour-skip { padding: 7px 14px; }
+  .tour-bar { padding: 6px 16px; }
+  .tour-bar button { padding: 10px 20px; }
+  .tour-callout .tc-text { font-size: 1.0625rem; }
+  .tour-welcome { padding: 16px 20px; }
 }
 
 /* Reduce motion: no CSS movement anywhere. Scripts show end states. */

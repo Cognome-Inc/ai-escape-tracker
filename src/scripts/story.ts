@@ -110,8 +110,8 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
     <div class="story-bar">
       <p class="story-top"><span class="st-name">${escapeHtml(storyName)}</span><span class="st-sep" aria-hidden="true"> · </span><span class="st-company">${escapeHtml(input.company)}</span><span class="st-sep" aria-hidden="true"> · </span><span class="st-count"></span></p>
       <button type="button" class="story-close">Close story</button>
+      <div class="story-progress" aria-hidden="true"><i></i></div>
     </div>
-    <div class="story-progress" aria-hidden="true"><i></i></div>
     <div class="story-body">
       <div class="story-copy" aria-live="polite"></div>
       <div class="story-stage">
@@ -425,8 +425,11 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
   // A tap or click anywhere on the story pauses or plays it. Buttons, links,
   // the step controls and the source list keep their own jobs.
   let swipedAt = 0;
+  // Check the whole event path, not the target: a button may replace its own
+  // icon on click, which detaches the target before the click reaches here.
+  const KEEP = 'button, a, input, select, label, .source-list, .stage-controls';
   root.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('button, a, input, select, label, .source-list, .stage-controls')) return;
+    if (e.composedPath().some((n) => n instanceof Element && n.matches(KEEP))) return;
     if (Date.now() - swipedAt < 400) return;
     toggle();
   }, { signal });
@@ -445,15 +448,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
   }
   window.addEventListener('keydown', onKey, { signal });
 
-  // Scrolling or swiping moves one frame at a time, and pauses.
-  let lock = 0;
-  root.addEventListener('wheel', (e) => {
-    if ((e.target as HTMLElement).closest('.source-list')) return;
-    e.preventDefault();
-    if (Math.abs(e.deltaY) < 24 || Date.now() < lock) return;
-    lock = Date.now() + 900;
-    step(e.deltaY > 0 ? 1 : -1);
-  }, { passive: false, signal });
+  // Swiping moves one frame at a time, and pauses. Scrolling does nothing.
   let ty = 0, tx = 0;
   root.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true, signal });
   root.addEventListener('touchend', (e) => {

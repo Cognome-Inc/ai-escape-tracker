@@ -101,7 +101,6 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
           <option value="Disputed">Disputed</option>
         </select>
       </label>
-      <label class="toggle"><input type="checkbox" id="f-exact" role="switch" /><span>Exact dates only</span></label>
     </div>
   )}
 
@@ -126,7 +125,7 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
     </aside>
   </div>
 
-  {/* Phones: a one-line color key under the chart, in place of the company labels. */}
+  {/* Phones: a one-line color key under the chart. Wide screens use the company buttons as the key. */}
   {points.length > 0 && (
     <ul class="chart-key" id="chart-key" aria-label="Company colors">
       {companies.map((c) => (
