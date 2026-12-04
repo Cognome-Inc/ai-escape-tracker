@@ -19,6 +19,9 @@
 //  13     the dot is selected and its panel opens; its "Watch the story" moves on
 //  14     the story plays; when it ends or closes, the tour continues
 //  15     the full chart: "Now you try". A dot, a filter or the × ends the tour.
+//
+// The Cognome message stays hidden while the tour runs. It shows when the
+// tour ends, or as soon as the visitor skips it.
 
 import { REACH_LABELS, REACH_RADIUS, type Layout } from '../lib/chart';
 
@@ -373,6 +376,9 @@ export function startTour(api: TourApi) {
       const mx = svgBox.left + svgBox.width / 2, my = svgBox.top + svgBox.height / 2 - 20;
       const busy: Box[] = l.nodes.map((n) => circleHole(p.x(n.x), p.y(n.y), n.r * p.k + 6));
       svg.querySelectorAll('a.callout text').forEach((el) => { const b = rectOf(el, 4); if (b) busy.push(b); });
+      // The Cognome message shows once the visitor skips the tour.
+      const ad = document.getElementById('sales-line');
+      if (t.classList.contains('t-skipped') && ad && !ad.hidden) { const b = rectOf(ad, 8); if (b) busy.push(b); }
       let best = { x: mx - w / 2, y: my - h / 2 }, bestD = Infinity;
       for (let dy = -svgBox.height / 2; dy <= svgBox.height / 2; dy += 10) {
         for (let dx = -svgBox.width / 2; dx <= svgBox.width / 2; dx += 10) {
@@ -449,7 +455,7 @@ export function startTour(api: TourApi) {
   function end() {
     remember(dont.checked);
     ui.remove();
-    for (const c of ['tour-on', 't-grid', 't-size', 't-ring', 't-click', 't-all']) t.classList.remove(c);
+    for (const c of ['tour-on', 't-grid', 't-size', 't-ring', 't-click', 't-all', 't-skipped']) t.classList.remove(c);
     html.classList.remove('touring', 'tour-last');
     html.style.removeProperty('--tour-h');
     cancelAnimationFrame(settleRaf);
@@ -469,6 +475,8 @@ export function startTour(api: TourApi) {
   /** "Skip tour" and "Skip to the tracker": store the choice, then "Now you try". */
   function skip() {
     remember(dont.checked);
+    // The Cognome message, hidden while the tour runs, comes back now.
+    t.classList.add('t-skipped');
     if (step === 14 && api.storyOpen()) api.stopStory();
     else if (step === LAST) end();
     else go(LAST);

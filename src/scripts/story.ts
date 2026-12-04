@@ -117,6 +117,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
       <div class="story-stage">
         <svg class="story-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Story illustration"></svg>
         <p class="stage-date" aria-hidden="true"></p>
+        <p class="stage-caption-room" aria-hidden="true"></p>
         <p class="stage-caption"></p>
         <div class="stage-controls" hidden></div>
       </div>
@@ -129,6 +130,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
   const copy = root.querySelector('.story-copy') as HTMLElement;
   const stageEl = root.querySelector('.story-stage') as HTMLElement;
   const caption = root.querySelector('.stage-caption') as HTMLElement;
+  const capRoom = root.querySelector('.stage-caption-room') as HTMLElement;
   const dateEl = root.querySelector('.stage-date') as HTMLElement;
   const controls = root.querySelector('.stage-controls') as HTMLElement;
   const ctrl = root.querySelector('.story-ctrl') as HTMLElement;
@@ -159,6 +161,48 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
   agents = gAgents.selectAll('circle').data(Array.from({ length: S.cast }, (_, i) => i)).join('circle')
     .attr('r', 0).attr('fill', '#111111').attr('stroke', '#fff').attr('stroke-width', 1)
     .attr('cx', S.center.x).attr('cy', S.center.y) as unknown as Agents;
+
+  // The caption sits directly under the drawing, centered on it. Once the
+  // camera arrives, the engine measures what is visible on the stage and puts
+  // the caption just below it, then fades it in. A hidden copy of the caption
+  // in the stage's flow keeps room for it at the bottom.
+  function drawingBox() {
+    const el = svg.node() as SVGSVGElement;
+    const sb = el.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const painted = (v: string) => v !== 'none' && v !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(v) && v !== 'rgb(255, 255, 255)';
+    el.querySelectorAll('circle, ellipse, rect, path, line, polyline, polygon, text, image').forEach((n) => {
+      const r = n.getBoundingClientRect();
+      if (r.width < 0.5 && r.height < 0.5) return;
+      if (r.right < sb.left || r.left > sb.right || r.bottom < sb.top || r.top > sb.bottom) return;
+      let o = 1;
+      for (let a: Element | null = n; a && a !== el; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        o *= Number(cs.opacity);
+        if (o < 0.05) return;
+      }
+      const cs = getComputedStyle(n);
+      if (!painted(cs.fill) && !(painted(cs.stroke) && parseFloat(cs.strokeWidth) > 0)) return;
+      x0 = Math.min(x0, Math.max(r.left, sb.left)); x1 = Math.max(x1, Math.min(r.right, sb.right));
+      y0 = Math.min(y0, Math.max(r.top, sb.top)); y1 = Math.max(y1, Math.min(r.bottom, sb.bottom));
+    });
+    return x1 > x0 ? { x0, y0, x1, y1 } : null;
+  }
+  function placeCaption() {
+    if (!caption.textContent) return;
+    const box = drawingBox();
+    const st = stageEl.getBoundingClientRect();
+    const w = Math.min(caption.offsetWidth, st.width);
+    const cx = box ? (box.x0 + box.x1) / 2 - st.left : st.width / 2;
+    const top = box ? box.y1 - st.top + 14 : capRoom.offsetTop;
+    caption.style.left = `${Math.round(Math.max(w / 2, Math.min(st.width - w / 2, cx)))}px`;
+    caption.style.top = `${Math.round(Math.min(top, st.height - caption.offsetHeight - 4))}px`;
+    caption.classList.add('on');
+  }
+  let capTimer = 0;
+  const onResize = () => { window.clearTimeout(capTimer); capTimer = window.setTimeout(placeCaption, 120); };
+  window.addEventListener('resize', onResize, { signal });
 
   function applyState(st: State, animate: boolean) {
     const tr: Tr = (sel: any, ms = MOVE) => (animate && !RM ? sel.transition().duration(ms).ease(easeCubicInOut) : sel);
@@ -318,6 +362,10 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
     controls.hidden = !S.stepScene || f.scene !== S.stepScene;
     dateEl.textContent = '';
     caption.textContent = f.caption ?? '';
+    capRoom.textContent = f.caption ?? '';
+    caption.classList.remove('on');
+    window.clearTimeout(capTimer);
+    capTimer = window.setTimeout(placeCaption, animate && !RM ? MOVE + 30 : 30);
     renderCopy(f);
     if (RM && animate) {
       // Cross-fade instead of moving.
@@ -480,6 +528,8 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
       frameMeta(0);
       renderCopy(frames[0]);
       caption.textContent = frames[0].caption ?? '';
+      capRoom.textContent = frames[0].caption ?? '';
+      capTimer = window.setTimeout(placeCaption, 1050 + MOVE + S.cast * 20 + 30);
       S.reset(frames[0].scene);
       for (const [k, g] of Object.entries(S.layers)) g.attr('opacity', firstState.show[k] ?? 0);
       S.apply?.(firstState, (sel: any) => sel);

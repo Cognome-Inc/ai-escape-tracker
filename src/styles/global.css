@@ -289,7 +289,14 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .story-copy { align-self: center; max-width: 31rem; transition: opacity 200ms ease; }
 .story-stage { position: relative; min-height: 0; height: 100%; display: flex; flex-direction: column; transition: opacity 200ms ease; }
 .story-svg { flex: 1; min-height: 0; width: 100%; }
-.stage-caption { margin: 0 0 4px; text-align: center; font-size: 0.9375rem; color: var(--muted); min-height: 1.3em; }
+/* The caption sits directly under the drawing, centered on it, in large dark
+   text. story.ts places it once the camera arrives, then fades it in. The
+   hidden copy in the flow keeps room for it at the bottom of the stage. */
+.stage-caption, .stage-caption-room { margin: 0 0 6px; max-width: min(36rem, 100%); text-align: center; font-size: clamp(1.0625rem, 1.45vw, 1.25rem); font-weight: 500; line-height: 1.35; color: var(--text); }
+.stage-caption-room { visibility: hidden; align-self: center; min-height: 1.35em; }
+.stage-caption { position: absolute; z-index: 1; width: max-content; transform: translateX(-50%); opacity: 0; transition: opacity 300ms ease; pointer-events: none; }
+.stage-caption.on { opacity: 1; }
+.stage-caption:empty { display: none; }
 .stage-date { position: absolute; top: 4px; right: 8px; margin: 0; font-weight: 700; font-size: clamp(1.5rem, 3vw, 2.5rem); color: var(--deep-purple); letter-spacing: -0.02em; }
 .stage-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; padding-bottom: 10px; }
 .ctl { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); padding: 7px 14px; min-width: 34px; }
@@ -308,7 +315,7 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .story.quiet .frame-head.long { font-size: clamp(1.6rem, 3.2vw, 2.6rem); }
 .story.quiet .frame-head.display { font-family: var(--font-display); font-optical-sizing: auto; font-variation-settings: 'opsz' 32; font-weight: 700; letter-spacing: -0.025em; }
 /* A quiet frame hides the stage, so its caption sits under the copy. */
-.frame-caption { margin: 10px 0 0; font-size: 0.9375rem; color: #5F6F78; }
+.frame-caption { margin: 14px 0 0; font-size: clamp(1.0625rem, 1.45vw, 1.25rem); font-weight: 500; color: var(--text); }
 .story.quiet .frame-body { font-size: clamp(1.0625rem, 1.7vw, 1.3125rem); }
 .frame-actions { margin: 8px 0; }
 .skip-intro { margin-top: 10px; }
@@ -325,7 +332,7 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .sc-btn:hover:not(:disabled) { background: var(--bright-purple); border-color: var(--bright-purple); color: #fff; }
 .sc-btn:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 3px; }
 .sc-btn:disabled { opacity: 0.35; cursor: default; }
-.story-ctrl.playing .sc-back, .story-ctrl.playing .sc-next { visibility: hidden; }
+/* Back, Pause or Play, and Next show in the same places whether the story plays or is paused. */
 /* Text inside the story scene, in world units */
 .story-svg .w-label { font-family: var(--font-body); font-size: 26px; fill: var(--text); }
 .story-svg .w-label.strong { font-weight: 600; }
@@ -483,7 +490,7 @@ html.touring .site-footer { display: none; }
 html.touring body.fit main { padding-bottom: var(--tour-h, 0px); }
 html.touring .site-header nav, html.touring .nav-menu { visibility: hidden; }
 .tracker.tour-on .controls, .tracker.tour-on .chart-key, .tracker.tour-on .chart-prompt, .tracker.tour-on .chart-prompt-foot,
-.tracker.tour-on .sales-line, .tracker.tour-on .sales-line-slot, .tracker.tour-on .list-link,
+.tracker.tour-on:not(.t-skipped) .sales-line, .tracker.tour-on:not(.t-skipped) .sales-line-slot, .tracker.tour-on .list-link,
 .tracker.tour-on:not(.t-grid) .chart-svg .grid, .tracker.tour-on:not(.t-grid) .y-title,
 .tracker.tour-on:not(.t-size) .size-key,
 .tracker.tour-on:not(.t-ring) .chart-svg .callouts,

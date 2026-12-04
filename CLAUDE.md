@@ -131,6 +131,7 @@ Incident pages show only the incident: summary, facts, sources, a large "Watch t
 First-visit walkthrough (`src/scripts/tour.ts`):
 
 - It opens on the first visit to the home page only: not on `/chart/<id>/`, not with `?company=`. Every storage read and write is in try/catch. If storage fails, the tour does not show.
+- The Cognome message stays hidden while the tour runs. It shows when the tour ends, or as soon as the visitor skips it (on "Now you try", the callout keeps clear of it).
 - "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step, also during the story, where "Skip tour" takes the place of "Close story". The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
 - "Skip tour" and "Skip to the tracker" go to the last step.
 - Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
@@ -157,7 +158,7 @@ Story rules:
 - `src/scripts/story.ts` is one continuous stage: a single SVG scene, with each frame a camera move. While it plays, it covers the whole window and shows only "Close story", a thin progress bar, the top line, the frame and the player controls.
 - The top line sits just below the progress bar on wide screens (beside "Close story", above the bar, on phones). It is centered and large on every frame: "story name · company · n of N", for example "The swarm that hit Hugging Face · OpenAI · 3 of 10". The story name is `story.callout`.
 - Stories autoplay. A frame shows for 2 seconds plus its words (headline, text and caption) at 2.5 words a second. On a frame with steps, each step gets the same formula (the first also counts the headline), and the clock moves through the steps. The progress bar shows the current frame's time.
-- Player controls: a large Pause button, vertically centered on the right edge of the story on wide screens and in a full-width bar at the bottom on phones. Paused, it becomes Play in the same place, with Back and Next on either side. Back and Next move one frame and stay paused. Play resumes from the current frame; after the last frame, Play starts the story again.
+- Player controls: Back, a large Pause button and Next, vertically centered on the right edge of the story on wide screens and in a full-width bar at the bottom on phones. All three show whether the story plays or is paused, in the same places, so no control moves. Paused, Pause becomes Play in the same place. Back and Next move one frame and switch to manual: the story pauses. Play resumes from the current frame; after the last frame, Play starts the story again.
 - A tap or click anywhere on the story pauses or plays it (buttons, links, the step controls and the source list keep their own jobs). Space pauses and plays. The arrow keys and swiping move one frame and pause. Scrolling does not move frames.
 - With reduce motion on, the story starts paused.
 - At the end the story stays on the last frame, with Sources and "Next escape".
@@ -177,7 +178,8 @@ Brand rules:
 - Inter everywhere, as the brand requires. Frame 8's headline uses Inter Display (Inter's optical size, self-hosted from `@fontsource-variable/inter`).
 - The chart colors and the sign's green band (#1E5A3C) are the only off-brand colors.
 - Lines are 1 px or finer. No shadows or gradients. Pill buttons.
-- Caption text uses #5F6F78, not Blue Grey, so small text meets 4.5:1.
+- Small caption text (footers, prompts, notes) uses #5F6F78, not Blue Grey, so it meets 4.5:1.
+- A story frame's `caption` sits directly under the drawing, centered on it, in large dark body text (Inter Medium, #222222). The engine measures what is visible on the stage once the camera arrives and puts the caption just below it, then fades it in. On a quiet frame, with no drawing, the caption sits under the copy in the same style.
 - Host fonts with the site. Never load fonts from outside services.
 - Never use color alone. Text always names the company, method and status.
 - Company logos: do not add any logo without written permission from the company. `src/assets/logos/SOURCES.md` records the terms. Never recolor a logo.
