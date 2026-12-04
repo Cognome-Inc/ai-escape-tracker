@@ -131,7 +131,7 @@ Incident pages show only the incident: summary, facts, sources, a large "Watch t
 First-visit walkthrough (`src/scripts/tour.ts`):
 
 - It opens on the first visit to the home page only: not on `/chart/<id>/`, not with `?company=`. Every storage read and write is in try/catch. If storage fails, the tour does not show.
-- The Cognome message stays hidden while the tour runs. It shows when the tour ends, or as soon as the visitor skips it (on "Now you try", the callout keeps clear of it).
+- The Cognome message stays hidden for the whole tour, "Now you try" included, however the visitor got there. It shows once the tour ends: a dot, a filter or the × on "Now you try". (A selected dot with its panel open hides it, as always.)
 - "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step, also during the story, where "Skip tour" takes the place of "Close story". The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
 - "Skip tour" and "Skip to the tracker" go to the last step.
 - Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
@@ -141,15 +141,16 @@ First-visit walkthrough (`src/scripts/tour.ts`):
   1. Welcome, centered in the empty space under the counter, with "Start the tour" and "Skip to the tracker".
   2. The counter and its footnote.
   3. The bottom axis; a marker slides along it from 2024 to now.
-  4. The side axis; OpenAI's dots appear one by one and stack up to the Hugging Face dot, OpenAI's tenth.
+  4. The side axis; OpenAI's dots appear one by one and stack up to the Hugging Face dot. The callout reads "Up: each company's escapes add up."
   5. The Hugging Face dot.
   6 to 10. The size key builds out above the bottom axis, one highlighted row a step, with the callout beside it.
   11. The key collapses and the dot pulses. Clicking the dot moves on; so does Next.
   12. The story ring and label.
-  13. The dot selected with its panel open. The bar shows only Back: the panel's own "Watch the story" is the only way forward.
-  14. The story plays, and works as it does outside the tour. When it reaches its last frame or closes, the tour continues.
+  13. The dot selected with its panel open. The tour waits until the panel is fully open and its "Watch the story" button has stopped moving, then lights the panel and points at the button. The bar shows Back; after 2 seconds it also shows Next, which starts the story like the panel's button.
+  14. The story plays, and works as it does outside the tour. The step starts only once the story is open: the tour stays on step 13 until then. The story's code loads when the tour starts. When the story reaches its last frame or closes, the tour continues.
   15. The full chart with "Now you try. Click any dot." over the middle of the chart, covering no dot, with a × to close it. A dot, a filter or the × ends the tour; a dot opens its panel as normal.
 - The copy lives in `tour.ts`. "Click" reads "Tap" on phones.
+- The tour never leaves the page blocked. If a step cannot find the part it points at, or the panel never settles (3 seconds), or the story cannot open, the wash goes, nothing is blocked and the bar shows Back and Next. If the story cannot open, Next goes to "Now you try".
 - `?tour=1&tourstep=<n>` opens the tour at a step, for review screenshots. `?tour=0` keeps it shut.
 
 Story rules:

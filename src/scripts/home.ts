@@ -568,13 +568,16 @@ function initTracker(data: Data) {
    * Open a dot's story. `tour` is set when the walkthrough plays it: the story
    * starts at frame 1, and `done` runs when it reaches its last frame or closes.
    */
-  async function openStory(fromId: string, tour?: { done: () => void }) {
+  async function openStory(fromId: string, tour?: { done: () => void }): Promise<boolean> {
     const p = byId.get(fromId);
-    if (!p?.storyId || !data.stories[p.storyId]) return;
-    hideCard();
+    if (!p?.storyId || !data.stories[p.storyId]) return false;
     const node = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(fromId)}"] circle.mark`).node() as SVGCircleElement | null;
     const box = node?.getBoundingClientRect();
-    const { startStory } = await import('./story');
+    // The story's code loads on demand. It can fail, for example when a newer
+    // deploy has replaced the file since the page loaded.
+    let startStory: typeof import('./story').startStory;
+    try { ({ startStory } = await import('./story')); } catch { return false; }
+    hideCard();
     const info = data.stories[p.storyId];
     const company = byId.get(p.storyId)?.company ?? p.company;
     const frame = tour ? 1 : params.get('frame') ? Number(params.get('frame')) : undefined;
@@ -615,6 +618,7 @@ function initTracker(data: Data) {
       },
     });
     storyHandle = handle;
+    return true;
   }
   let storyHandle: { close: () => void; toChart: () => void } | null = null;
 
@@ -663,6 +667,8 @@ function initTracker(data: Data) {
   }
   const hf = data.points.find((p) => p.id === TOUR_DOT) ?? data.points.find((p) => p.hasStory && p.storyId === p.id);
   if (wantTour && hf) {
+    // Load the story's code now, so the tour's story step never waits for it.
+    import('./story').catch(() => { /* openStory reports the failure. */ });
     import('./tour').then(({ startTour }) => startTour({
       tracker: document.querySelector('.tracker') as HTMLElement,
       dotId: hf.id,
@@ -676,7 +682,7 @@ function initTracker(data: Data) {
       pin: (id) => { pinned = id; showCallout(id ?? calloutAt); if (!id) startCycle(); },
       select: (id) => selectDot(id, { push: false }),
       clear: () => { if (state.selected) clearSelection({ replace: true, focus: false }); },
-      play: (id, done) => { openStory(id, { done }); },
+      play: (id, done) => openStory(id, { done }),
       stopStory: () => { storyHandle?.toChart(); },
       storyOpen: () => document.documentElement.classList.contains('story-open'),
     }));

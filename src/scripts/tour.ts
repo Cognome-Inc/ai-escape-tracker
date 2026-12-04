@@ -16,12 +16,17 @@
 //  6-10   the size key builds out, one row a step
 //  11     the key collapses; the dot pulses; clicking it moves on
 //  12     + the story ring and label
-//  13     the dot is selected and its panel opens; its "Watch the story" moves on
+//  13     the dot is selected and its panel opens; its "Watch the story" moves on.
+//         After 2 seconds a Next button in the bar does the same.
 //  14     the story plays; when it ends or closes, the tour continues
 //  15     the full chart: "Now you try". A dot, a filter or the × ends the tour.
 //
-// The Cognome message stays hidden while the tour runs. It shows when the
-// tour ends, or as soon as the visitor skips it.
+// The Cognome message stays hidden for the whole tour, "Now you try" included.
+// It shows once the tour ends.
+//
+// The tour never leaves the page blocked. Step 14 starts only once the story
+// is open. If a step cannot find the part it points at, or the story cannot
+// open, the wash goes and the bar shows Back and Next.
 
 import { REACH_LABELS, REACH_RADIUS, type Layout } from '../lib/chart';
 
@@ -44,8 +49,8 @@ export interface TourApi {
   pin: (id: string | null) => void;
   select: (id: string) => void;
   clear: () => void;
-  /** Play a dot's story. `done` runs when it ends or closes. */
-  play: (id: string, done: () => void) => void;
+  /** Play a dot's story. `done` runs when it ends or closes. Resolves false if the story could not open. */
+  play: (id: string, done: () => void) => Promise<boolean>;
   stopStory: () => void;
   storyOpen: () => boolean;
 }
@@ -64,7 +69,7 @@ function textFor(step: number): string {
     case 1: return "Welcome to the AI Escape Tracker. Here's a one-minute tour of how it works.";
     case 2: return 'It starts with how long since the last known escape.';
     case 3: return 'Across: when the escape happened.';
-    case 4: return "Up: each company's escapes add up. This was OpenAI's tenth.";
+    case 4: return "Up: each company's escapes add up.";
     case 5: return 'Each dot is one AI escape. The bigger the dot, the further it got.';
     case 11: return `${tap} a dot to learn more about that escape.`;
     case 12: return 'Dots with an extra circle have a story you can watch.';
@@ -312,7 +317,12 @@ export function startTour(api: TourApi) {
     callout.hidden = true;
     cx.hidden = step !== LAST;
     ctext.textContent = textFor(step);
-    if (!p || api.storyOpen()) { paintWash(api.storyOpen() ? null : []); return; }
+    if (api.storyOpen()) { safe = false; paintWash(null); applyBar(); return; }
+    // The safety net: a step that cannot find its part, or a story that cannot
+    // open, leaves the page as it is, with Back and Next in the bar.
+    safe = !p;
+    if (stuck || safe) { paintWash(null); applyBar(); return; }
+    if (!p) return;
     const svgBox = svg.getBoundingClientRect();
     const base = p.y(l.plot.bottom);
     const holes: Hole[] = [];
@@ -332,7 +342,7 @@ export function startTour(api: TourApi) {
       if (sign) {
         holes.push({ ...sign, round: 16 });
         placeCallout(sign, ['below'], [], flip ? (flip.x0 + flip.x1) / 2 + 40 : undefined);
-      }
+      } else safe = true;
     } else if (step === 3) {
       const band: Hole = { x0: p.x(l.plot.left) - 14, y0: base - 14, x1: p.x(l.plot.right + 36) + 8, y1: svgBox.bottom, round: 12 };
       holes.push(band);
@@ -344,7 +354,7 @@ export function startTour(api: TourApi) {
       placeCallout(band, ['right', 'above'], holes.slice(1), undefined, undefined, base - 4);
     } else if (step === 5) {
       const d = dotHole(10);
-      if (d) { holes.push(d); placeCallout(d, ['right', 'below', 'left', 'above'], [...holes, ...stairBoxes()]); }
+      if (d) { holes.push(d); placeCallout(d, ['right', 'below', 'left', 'above'], [...holes, ...stairBoxes()]); } else safe = true;
     } else if (step >= 6 && step <= 10) {
       const k = rectOf(key, 4), sk = rectOf(document.querySelector('#size-key svg'), 5);
       if (sk) holes.push({ ...sk, round: 14 });
@@ -352,21 +362,24 @@ export function startTour(api: TourApi) {
         holes.push({ ...k, round: 16 });
         const lit = rectOf(key.querySelector('li.on'));
         placeCallout(k, ['right', 'above'], [...holes, ...stairBoxes()], undefined, lit ? (lit.y0 + lit.y1) / 2 : undefined, base - 4);
-      }
+      } else safe = true;
     } else if (step === 11) {
       const d = dotHole(30);
-      if (d) { holes.push(d); placeCallout(d, ['right', 'below', 'left', 'above'], [...holes, ...stairBoxes()]); }
+      if (d) { holes.push(d); placeCallout(d, ['right', 'below', 'left', 'above'], [...holes, ...stairBoxes()]); } else safe = true;
     } else if (step === 12) {
       const d = dotHole(12);
       const lab = H(rectOf(svg.querySelector(`a.callout[data-id="${CSS.escape(api.dotId)}"] text`), 6), 10);
       if (d) holes.push(d);
       if (lab) holes.push(lab);
-      if (d) placeCallout(d, ['below', 'left', 'right', 'above'], [...holes, ...stairBoxes()]);
+      if (d) placeCallout(d, ['below', 'left', 'right', 'above'], [...holes, ...stairBoxes()]); else safe = true;
     } else if (step === 13) {
-      const panel = H(rectOf(document.getElementById('panel'), 0), 0);
-      const btn = rectOf(document.querySelector('#panel .panel-play'), 6);
-      if (panel) holes.push(panel);
-      if (btn) placeCallout(btn, ['left', 'above', 'below'], [btn]);
+      // Only once the panel is fully open and its button has stopped moving
+      // (waitPanel). Until then the page stays dimmed.
+      if (ready13) {
+        const panel = H(rectOf(document.getElementById('panel'), 0), 0);
+        const btn = rectOf(document.querySelector('#panel .panel-play'), 6);
+        if (panel && btn) { holes.push(panel); placeCallout(btn, ['left', 'above', 'below'], [btn]); } else safe = true;
+      }
     } else if (step === LAST) {
       // Over the middle of the chart, with a close button.
       callout.hidden = false;
@@ -376,9 +389,6 @@ export function startTour(api: TourApi) {
       const mx = svgBox.left + svgBox.width / 2, my = svgBox.top + svgBox.height / 2 - 20;
       const busy: Box[] = l.nodes.map((n) => circleHole(p.x(n.x), p.y(n.y), n.r * p.k + 6));
       svg.querySelectorAll('a.callout text').forEach((el) => { const b = rectOf(el, 4); if (b) busy.push(b); });
-      // The Cognome message shows once the visitor skips the tour.
-      const ad = document.getElementById('sales-line');
-      if (t.classList.contains('t-skipped') && ad && !ad.hidden) { const b = rectOf(ad, 8); if (b) busy.push(b); }
       let best = { x: mx - w / 2, y: my - h / 2 }, bestD = Infinity;
       for (let dy = -svgBox.height / 2; dy <= svgBox.height / 2; dy += 10) {
         for (let dx = -svgBox.width / 2; dx <= svgBox.width / 2; dx += 10) {
@@ -391,7 +401,66 @@ export function startTour(api: TourApi) {
       callout.style.left = `${Math.round(best.x)}px`;
       callout.style.top = `${Math.round(best.y)}px`;
     }
-    paintWash(step === LAST ? null : holes);
+    if (safe) { callout.hidden = true; paintWash(null); } else paintWash(step === LAST ? null : holes);
+    applyBar();
+  }
+
+  /**
+   * The bar: Back, the step count and Next. Not on the welcome, the story or
+   * the last step. On the panel step, Back only at first: the panel's button
+   * moves on, and a Next button that does the same follows after 2 seconds.
+   * The safety net always shows Back and Next.
+   */
+  let safe = false;
+  let stuck = false;
+  let backup = false;
+  function applyBar() {
+    const rescue = safe || stuck;
+    const wasHidden = bar.hidden;
+    bar.hidden = !rescue && (step === 1 || step === 14 || step === LAST);
+    const nx = rescue || step !== 13 || backup;
+    next.hidden = !nx;
+    count.hidden = !nx;
+    if (wasHidden !== bar.hidden) sizeBar();
+  }
+
+  /** Step 13: wait until the panel is fully open and its button is still for 3 frames. */
+  let ready13 = false;
+  let waitRaf = 0;
+  function waitPanel() {
+    ready13 = false;
+    cancelAnimationFrame(waitRaf);
+    const t0 = performance.now();
+    let last = '';
+    let same = 0;
+    const loop = () => {
+      if (step !== 13) return;
+      const panel = document.getElementById('panel');
+      const r = document.querySelector('#panel .panel-play')?.getBoundingClientRect();
+      const moving = !panel || panel.hidden || !r || !r.width ||
+        (typeof panel.getAnimations === 'function' && panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'));
+      const k = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` : '';
+      same = !moving && k === last ? same + 1 : 0;
+      last = k;
+      if (same >= 3) { ready13 = true; paint(); return; }
+      if (performance.now() - t0 > 3000) { stuck = true; paint(); return; }
+      waitRaf = requestAnimationFrame(loop);
+    };
+    waitRaf = requestAnimationFrame(loop);
+  }
+
+  /** "Watch the story" and the step 13 Next: step 14 starts only once the story is open. */
+  let opening = false;
+  /** The story could not open: Next moves on to "Now you try" instead. */
+  let storyFailed = false;
+  async function watch() {
+    if (opening) return;
+    opening = true;
+    const ok = await api.play(api.dotId, () => { if (step === 14) go(LAST); });
+    opening = false;
+    if (ok && step === 13) go(14);
+    else if (ok && api.storyOpen()) api.stopStory();
+    else if (!ok) { stuck = true; storyFailed = true; paint(); }
   }
   /** The staircase dots as boxes, so a callout covers none of them. */
   const stairBoxes = (): Box[] => {
@@ -410,9 +479,22 @@ export function startTour(api: TourApi) {
     settleRaf = requestAnimationFrame(loop);
   }
 
+  let backupTimer = 0;
   function go(s: number) {
     const from = step;
-    step = Math.max(1, Math.min(LAST, s));
+    s = Math.max(1, Math.min(LAST, s));
+    // The story step exists only while the story is open.
+    if (s === 14 && !api.storyOpen()) {
+      if (step !== 13) go(13);
+      void watch();
+      return;
+    }
+    step = s;
+    safe = false;
+    stuck = false;
+    storyFailed = false;
+    backup = false;
+    window.clearTimeout(backupTimer);
     if (from === 14 && step !== 14 && api.storyOpen()) api.stopStory();
     const cls: Record<string, boolean> = {
       'tour-on': true,
@@ -427,24 +509,20 @@ export function startTour(api: TourApi) {
     html.classList.toggle('tour-last', step === LAST);
     if (step === 4 && from !== 4) seq = true;
 
-    // The bar: Back, the step count and Next. Not on the welcome, the story or
-    // the last step. On the panel step, Back only: the panel's button moves on.
-    bar.hidden = step === 1 || step === 14 || step === LAST;
-    next.hidden = step === 13;
-    count.hidden = step === 13;
+    applyBar();
     count.textContent = `Step ${step} of ${LAST}`;
     $<HTMLElement>('.tour-skip').hidden = false;
 
     api.pin(step >= 12 && step < LAST ? api.dotId : null);
-    if (step === 13) api.select(api.dotId);
-    else if (step !== 14) api.clear();
+    if (step === 13) {
+      api.select(api.dotId);
+      waitPanel();
+      backupTimer = window.setTimeout(() => { if (step === 13) { backup = true; applyBar(); } }, 2000);
+    } else if (step !== 14) api.clear();
     sizeBar();
     api.render();
     settle();
-    if (step === 14) {
-      if (!api.storyOpen()) api.play(api.dotId, () => { if (step === 14) go(LAST); });
-      return;
-    }
+    if (step === 14) return;
     if (from === step) return;
     if (step === 1) $<HTMLButtonElement>('.tour-start').focus({ preventScroll: true });
     else if (step === 13) (document.querySelector('#panel .panel-play') as HTMLElement | null)?.focus({ preventScroll: true });
@@ -455,11 +533,13 @@ export function startTour(api: TourApi) {
   function end() {
     remember(dont.checked);
     ui.remove();
-    for (const c of ['tour-on', 't-grid', 't-size', 't-ring', 't-click', 't-all', 't-skipped']) t.classList.remove(c);
+    for (const c of ['tour-on', 't-grid', 't-size', 't-ring', 't-click', 't-all']) t.classList.remove(c);
     html.classList.remove('touring', 'tour-last');
     html.style.removeProperty('--tour-h');
     cancelAnimationFrame(settleRaf);
+    cancelAnimationFrame(waitRaf);
     window.clearTimeout(seqTimer);
+    window.clearTimeout(backupTimer);
     const svg = api.svg();
     svg.querySelectorAll('.tour-pulse, .tour-marker').forEach((c) => c.remove());
     svg.querySelectorAll<SVGAElement>('a.dot').forEach((d) => { d.classList.remove('tour-focus', 'tour-show'); d.style.transitionDelay = ''; });
@@ -475,15 +555,16 @@ export function startTour(api: TourApi) {
   /** "Skip tour" and "Skip to the tracker": store the choice, then "Now you try". */
   function skip() {
     remember(dont.checked);
-    // The Cognome message, hidden while the tour runs, comes back now.
-    t.classList.add('t-skipped');
     if (step === 14 && api.storyOpen()) api.stopStory();
     else if (step === LAST) end();
     else go(LAST);
   }
 
   back.addEventListener('click', () => go(step - 1));
-  next.addEventListener('click', () => go(step + 1));
+  next.addEventListener('click', () => {
+    if (step === 13 && !storyFailed) void watch();
+    else go(step === 13 ? LAST : step + 1);
+  });
   $<HTMLButtonElement>('.tour-skip').addEventListener('click', skip);
   $<HTMLButtonElement>('.tour-start').addEventListener('click', () => go(2));
   $<HTMLButtonElement>('.tour-leave').addEventListener('click', skip);
@@ -503,7 +584,9 @@ export function startTour(api: TourApi) {
       return;
     }
     if (step === 11 && el.closest(`a.dot[data-id="${CSS.escape(api.dotId)}"]`)) { stop(e); go(12); return; }
-    if (step === 13 && el.closest('#panel .panel-play')) { stop(e); go(14); return; }
+    if (step === 13 && el.closest('#panel .panel-play')) { stop(e); void watch(); return; }
+    // With the safety net up, nothing is blocked.
+    if (safe || stuck) return;
     if (el.closest('.tracker, .site-header')) stop(e);
   };
   document.addEventListener('click', onClick, true);

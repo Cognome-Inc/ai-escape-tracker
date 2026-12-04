@@ -490,7 +490,7 @@ html.touring .site-footer { display: none; }
 html.touring body.fit main { padding-bottom: var(--tour-h, 0px); }
 html.touring .site-header nav, html.touring .nav-menu { visibility: hidden; }
 .tracker.tour-on .controls, .tracker.tour-on .chart-key, .tracker.tour-on .chart-prompt, .tracker.tour-on .chart-prompt-foot,
-.tracker.tour-on:not(.t-skipped) .sales-line, .tracker.tour-on:not(.t-skipped) .sales-line-slot, .tracker.tour-on .list-link,
+.tracker.tour-on .sales-line, .tracker.tour-on .sales-line-slot, .tracker.tour-on .list-link,
 .tracker.tour-on:not(.t-grid) .chart-svg .grid, .tracker.tour-on:not(.t-grid) .y-title,
 .tracker.tour-on:not(.t-size) .size-key,
 .tracker.tour-on:not(.t-ring) .chart-svg .callouts,
