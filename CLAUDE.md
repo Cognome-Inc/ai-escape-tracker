@@ -131,27 +131,31 @@ Incident pages show only the incident: summary, facts, sources, a large "Watch t
 First-visit walkthrough (`src/scripts/tour.ts`):
 
 - It opens on the first visit to the home page only: not on `/chart/<id>/`, not with `?company=`. Every storage read and write is in try/catch. If storage fails, the tour does not show.
-- The Cognome message stays hidden for the whole tour, "Now you try" included, however the visitor got there. It shows once the tour ends: a dot, a filter or the × on "Now you try". (A selected dot with its panel open hides it, as always.)
-- "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step, also during the story, where "Skip tour" takes the place of "Close story". The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
-- "Skip tour" and "Skip to the tracker" go to the last step.
+- It opens on a welcome card, centered in the empty space under the counter: "Welcome to the AI Escape Tracker. Here's a 30-second tour of how it works.", with "Start the tour" and "Skip to the tracker".
+- After "Start the tour" the tour plays on its own. No click is needed until the last step.
+- The Cognome message stays hidden for the whole tour. It shows once the tour ends. (A selected dot with its panel open hides it, as always.)
+- "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step. The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
+- "Skip tour", "Skip to the tracker" and Escape end the tour.
 - Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
-- A light gray wash dims the rest of the page. The part being explained stays bright.
-- A bar at the bottom holds Back, and the step count ("Step 3 of 15") next to Next. The page above it shrinks, so the bar covers nothing. The welcome, the story and the last step have no bar.
-- The same 15 steps run everywhere, with the real Hugging Face dot in its real position and size:
-  1. Welcome, centered in the empty space under the counter, with "Start the tour" and "Skip to the tracker".
-  2. The counter and its footnote.
-  3. The bottom axis; a marker slides along it from 2024 to now.
-  4. The side axis; OpenAI's dots appear one by one and stack up to the Hugging Face dot. The callout reads "Up: each company's escapes add up."
-  5. The Hugging Face dot.
-  6 to 10. The size key builds out above the bottom axis, one highlighted row a step, with the callout beside it.
-  11. The key collapses and the dot pulses. Clicking the dot moves on; so does Next.
-  12. The story ring and label.
-  13. The dot selected with its panel open. The tour waits until the panel is fully open and its "Watch the story" button has stopped moving, then lights the panel and points at the button. The bar shows Back; after 2 seconds it also shows Next, which starts the story like the panel's button.
-  14. The story plays, and works as it does outside the tour. The step starts only once the story is open: the tour stays on step 13 until then. The story's code loads when the tour starts. When the story reaches its last frame or closes, the tour continues.
-  15. The full chart with "Now you try. Click any dot." over the middle of the chart, covering no dot, with a × to close it. A dot, a filter or the × ends the tour; a dot opens its panel as normal.
+- A light gray wash dims the rest of the page. The part being explained stays bright. The last step has no wash.
+- A bar at the bottom holds Back, a Pause button (Play when paused, in the same place), the step count ("Step 3 of 8") and Next. The page above it shrinks, so the bar covers nothing. The welcome card has no bar. The last step shows Back only.
+- The controls work as in the story player. Back and Next move one step and pause. Play resumes. Space pauses and plays. The arrow keys move one step and pause. There is no speed control.
+- The tour pauses while the browser tab is hidden and resumes when it shows again.
+- Timing: a step shows for at least 3 seconds. A longer callout gets 1 second plus 0.25 seconds a word. A step with its own animation keeps its callout up at least 1.5 seconds after the animation ends. The last step has no timer. From "Start the tour" to the last step takes about 31 seconds (about 24 seconds with reduce motion).
+- The same 8 steps run everywhere, with the real Hugging Face dot in its real position and size:
+  1. The counter and its footnote.
+  2. The bottom axis; a marker slides along it from 2024 to now.
+  3. The side axis; OpenAI's dots appear one by one and stack up to the Hugging Face dot. The callout reads "Up: each company's escapes add up."
+  4. The Hugging Face dot.
+  5. The size key builds out above the bottom axis, one row about every second. The callout reads "The bigger the dot, the further it got."
+  6. The key collapses and the dot pulses: "Click a dot to learn more about that escape." The step does not wait for a click. Clicking the dot moves on.
+  7. The story ring and label.
+  8. The dot selected with its panel open. The tour waits until the panel has settled, then shows two callouts over the chart, clear of the panel summary: "1. Click here to watch the story", with a line to the panel's "Watch the story", and "2. Close this panel to explore the tracker", with a line to the panel's ×. The step waits for the visitor. "Watch the story", the ×, another dot or a filter ends the tour and does its own job. The story plays as it does outside the tour, and the tour does not come back.
+- On phones the last step's two callouts sit above the pull-up panel. They cover the counter and the filters.
 - The copy lives in `tour.ts`. "Click" reads "Tap" on phones.
-- The tour never leaves the page blocked. If a step cannot find the part it points at, or the panel never settles (3 seconds), or the story cannot open, the wash goes, nothing is blocked and the bar shows Back and Next. If the story cannot open, Next goes to "Now you try".
-- `?tour=1&tourstep=<n>` opens the tour at a step, for review screenshots. `?tour=0` keeps it shut.
+- With reduce motion on, the tour still plays on its own. Animated steps show their end state, and callouts cross-fade.
+- The tour never leaves the page blocked. If a step cannot find the part it points at, or the panel never settles (3 seconds), the wash goes, nothing is blocked and the bar shows Back and Next.
+- `?tour=1&tourstep=<n>` opens the tour paused at a step, for review screenshots (0 is the welcome card). `?tour=0` keeps it shut.
 
 Story rules:
 

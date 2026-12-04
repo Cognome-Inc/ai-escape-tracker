@@ -564,11 +564,8 @@ function initTracker(data: Data) {
 
   // ---------- story ----------
 
-  /**
-   * Open a dot's story. `tour` is set when the walkthrough plays it: the story
-   * starts at frame 1, and `done` runs when it reaches its last frame or closes.
-   */
-  async function openStory(fromId: string, tour?: { done: () => void }): Promise<boolean> {
+  /** Open a dot's story. Resolves false if the story could not open. */
+  async function openStory(fromId: string): Promise<boolean> {
     const p = byId.get(fromId);
     if (!p?.storyId || !data.stories[p.storyId]) return false;
     const node = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(fromId)}"] circle.mark`).node() as SVGCircleElement | null;
@@ -580,7 +577,7 @@ function initTracker(data: Data) {
     hideCard();
     const info = data.stories[p.storyId];
     const company = byId.get(p.storyId)?.company ?? p.company;
-    const frame = tour ? 1 : params.get('frame') ? Number(params.get('frame')) : undefined;
+    const frame = params.get('frame') ? Number(params.get('frame')) : undefined;
     const handle = startStory(document.getElementById('story')!, {
       id: p.storyId,
       title: info.title,
@@ -593,15 +590,12 @@ function initTracker(data: Data) {
     }, {
       reduce,
       frame,
-      step: tour ? 1 : Number(params.get('step') || 1),
-      // The walkthrough moves on when its story ends.
-      onEnd: tour ? () => handle.toChart() : undefined,
+      step: Number(params.get('step') || 1),
       onClose: () => {
         // The visitor lands on the chart with the dot selected.
         history.replaceState({ id: fromId }, '', chartPath(data.base, fromId));
         selectDot(fromId, { push: false });
         storyEnded();
-        tour?.done();
       },
       // "Next escape", the same for every story: back to the chart page with no
       // dot selected and the prompt showing, so the reader picks the next one.
@@ -614,7 +608,7 @@ function initTracker(data: Data) {
           return;
         }
         // Keyboard and screen reader users land on the chart.
-        if (tour) tour.done(); else (svg.node() as SVGSVGElement).focus({ preventScroll: true });
+        (svg.node() as SVGSVGElement).focus({ preventScroll: true });
       },
     });
     storyHandle = handle;
@@ -659,7 +653,8 @@ function initTracker(data: Data) {
   //
   // First visit to the home page only. "Don't show this again" is stored in
   // localStorage; if storage fails, the tour does not show. `?tour=1` (with
-  // `&tourstep=<n>`) opens it for review screenshots; `?tour=0` keeps it shut.
+  // `&tourstep=<n>`, 0 for the welcome card) opens it, paused, for review
+  // screenshots; `?tour=0` keeps it shut.
   const TOUR_KEY = 'ai-escape-tracker.tour';
   let wantTour = params.get('tour') === '1';
   if (!wantTour && params.get('tour') !== '0' && !data.selected && !preset) {
@@ -667,14 +662,14 @@ function initTracker(data: Data) {
   }
   const hf = data.points.find((p) => p.id === TOUR_DOT) ?? data.points.find((p) => p.hasStory && p.storyId === p.id);
   if (wantTour && hf) {
-    // Load the story's code now, so the tour's story step never waits for it.
+    // Load the story's code now, so "Watch the story" on the tour's last step opens at once.
     import('./story').catch(() => { /* openStory reports the failure. */ });
     import('./tour').then(({ startTour }) => startTour({
       tracker: document.querySelector('.tracker') as HTMLElement,
       dotId: hf.id,
       storeKey: TOUR_KEY,
       reduce,
-      start: Number(params.get('tourstep') || 1),
+      start: Number(params.get('tourstep') || 0),
       setHook: (fn) => { tourHook = fn; },
       render: () => render(false),
       layout: () => layout,
@@ -682,9 +677,6 @@ function initTracker(data: Data) {
       pin: (id) => { pinned = id; showCallout(id ?? calloutAt); if (!id) startCycle(); },
       select: (id) => selectDot(id, { push: false }),
       clear: () => { if (state.selected) clearSelection({ replace: true, focus: false }); },
-      play: (id, done) => openStory(id, { done }),
-      stopStory: () => { storyHandle?.toChart(); },
-      storyOpen: () => document.documentElement.classList.contains('story-open'),
     }));
   }
 }
