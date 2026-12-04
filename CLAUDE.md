@@ -88,47 +88,87 @@ To make a story, follow STORY_PLAYBOOK.md for the process and STORY_STYLE.md for
 
 Read STORY_STYLE.md before you touch a story. It holds the writing and screen rules, and the Hugging Face story as the example.
 
-The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Top to bottom:
+The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Text runs one step above the browser default: the root font size is 17 px. Top to bottom:
 
-1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then "This industry has gone", split-flap digits, and "days without an AI escape*". Directly under it, a subheading at body size in dark text: "*That we know of. Escapes are often disclosed weeks or months after they happen."
-2. One row of controls: company buttons (with "All companies"), "All escape methods", "All events" (Confirmed, Not yet confirmed, Disputed) and "Exact dates only". On phones the row scrolls sideways.
+1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days without an AI escape*". Directly under it, a subheading at body size in dark text: "*That we know of. Escapes are often disclosed weeks or months later."
+2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Confirmed, Not yet confirmed, Disputed). The company buttons are the color key on wide screens.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
-4. One line under the chart: the size key ("Dot size: how far it got") and "See every incident as a list". On phones the "Click any dot" prompt sits here too.
+4. One line under the chart: the size key ("Dot size: how far it got") and "See every incident as a list".
 5. A one-line footer.
+
+Phones, upright (`max-width: 720px`), top to bottom: a compact header (logo left, a menu icon right that holds Tracker, About and Suggest an incident, built as a `<details>` element so it works without JavaScript); a smaller counter strip; the footnote; three dropdowns on one row ("All companies", "All methods", "All events"); "Escapes so far, per company" as a line of text above the chart; the chart at full width; a one-line color key (a colored dot and the name of each company shown, "Not named" for Company not named); one row with "Tap any dot to see what happened." on the left and the size key on the right; the Cognome message; "See every incident as a list"; the footer.
+
+Phones, sideways (`max-height: 500px` and landscape): no logo, footnote, Cognome message, list link, footer or tap line. The compact counter and the three dropdowns share the top row, with the menu icon at the right. The chart fills the rest, with its rotated y-axis title. The color key and the size key share one line under it. Turning the phone switches layouts at once: the chart redraws to fit.
+
+The chart redraws whenever its area changes size (a `ResizeObserver` in `home.ts`).
 
 Chart rules:
 
 - Escapes over time, dots only. One staircase per company: x is the month, y is that company's running total. No connecting lines.
 - Broken time axis: a narrow slice on the left holds incidents before November 2025 (today, the September 2024 dot) as normal clickable dots. A break mark (two short slanted lines) sits on the axis. The main axis restarts at November 2025 (`CHART_START` in `src/lib/chart.ts`).
-- Axes (`axisSvg` in `src/lib/chart.ts`): y-axis title rotated up the left side, "Escapes so far, per company"; a small note in the top-left corner, "Each company's dots climb as its escapes add up"; a small x tick every month, labels every quarter (Dec, Mar, Jun, Sep), the year on a second line under its months, and the title "When the escape happened" centered below.
+- Axes (`axisSvg` in `src/lib/chart.ts`): y-axis title rotated up the left side, "Escapes so far, per company" (upright phones show it as text above the chart instead); a small x tick every month, labels every quarter (Dec, Mar, Jun, Sep), the year on a second line under its months, and the title "When the escape happened" centered below. Wide screens use larger axis text (16 px numbers and months, 17 px titles; `big` in the layout); phones keep 13 and 14 px.
 - The y-axis maximum is always one more than the tallest staircase shown.
 - Every dot is solid. Year-only incidents sit at the month of `date_reported`; the hover card says "On or before <month year>".
 - Dot radius follows `reach`: 3.6, 5.6, 7.6, 9.8 and 12.4 px at desktop width, scaled to the chart. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
 - Overlapping dots push apart into small clusters (`d3-force`). No dot may hide another.
-- Hairline gridlines, recessive axis labels, labels on the chart (company name and total), no legends.
+- Hairline gridlines and recessive axis labels. No company names or totals on the chart. On wide screens the company buttons above the chart are the color key; phones show a one-line color key under the chart. The plot runs to the right edge.
 - Dot color is the company (`src/lib/companies.ts`): OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, Company not named #B8B7B1. Run the dataviz skill's validator before you change them.
 - A dot that plays a story gets a thin ring and a callout label (`story.callout` or `story_link.callout`). Clicking the label selects the dot.
+- The live chart shows one story label at a time and moves to the next story dot every 2.8 seconds. Selecting a story dot shows its label and restarts the cycle from there. The static chart (no JavaScript) shows every label.
+- A label takes the nearest spot where its text clears every dot (`layoutChart`), with a thin leader line to its dot. Phone charts keep a lane along the top for the label; a label too wide for the chart wraps to two lines there. Labels never cover a dot.
 - Hover shows a small card with no links.
 - If a filter hides the selected dot, the selection clears: the panel closes, the prompt returns and all dots go back to full color. A selected dot that stays visible stays selected.
 - `?company=<name>` opens the tracker filtered to one company.
 - Click selects a dot: it gets a ring, other dots dim, and the incident panel opens. On wide screens the panel slides in from the right and the chart narrows. On phones it is a pull-up panel. Clicking empty chart space or pressing Escape clears the selection.
 - Selecting a dot moves the address to `/chart/<id>/`. That page is built for every incident, opens with the dot selected, and carries the incident's share image, so LinkedIn shows the right preview. The back button works.
-- With nothing selected, a prompt reads "Click any dot to see what happened."
-- A rotating Cognome message sits on the chart in the top left, as one fixed-size card: Light Lilac fill, 1 px Pink border, large rounded corners, the question (Inter SemiBold, Deep Purple) centered above a Deep Purple pill button with the link text (hover: solid Bright Purple), and a Blue Grey close button (×, "Close message") in the top right. JavaScript sets the card's height from the tallest message, so it never changes size. On the all-companies view it sits between the 10 and 15 gridlines, touching neither; on other views it takes the highest gap between gridlines in the upper half of the plot that fits. The copy lives in `src/data/sales-lines.json` (number, question, linkText, url, hold). Held messages never show. Every link gets `utm_source=ai-escape-tracker` and `utm_content=<number>` (`src/lib/sales-lines.ts`). The next message, in number order and looping, shows on every redraw: page load, a company filter, the method or events dropdown, "Exact dates only" and the end of a story. Selecting a dot, hovering and resizing do not change it. The last number shown is stored in localStorage; if storage fails, the rotation starts at a random message. The close button hides the card through filter changes, with no advance, until the end of the next story, when it returns with the next message; the closed state is not saved. It never covers a dot, ring, callout or company label: if a view leaves no room, it hides for that view. It is hidden while a story plays. On phones it sits under the chart, full width. It fades in after the chart draws, at once with reduce motion.
-- The panel shows what happened, key facts, sources, "Play the story" when there is one, and Share (copy link, share to LinkedIn).
+- With nothing selected, a prompt reads "Click any dot to see what happened." ("Tap any dot to see what happened." on phones).
+- A rotating Cognome message sits on the chart in the top left, as one fixed-size card: Light Lilac fill, 1 px Pink border, large rounded corners, the question (Inter SemiBold, Deep Purple) centered above a Deep Purple pill button with the link text (hover: solid Bright Purple), and a Blue Grey close button (×, "Close message") in the top right. JavaScript sets the card's height from the tallest message, so it never changes size. On the all-companies view it sits between the 10 and 15 gridlines, touching neither; on other views it takes the highest gap between gridlines in the upper half of the plot that fits. The copy lives in `src/data/sales-lines.json` (number, question, linkText, url, hold). Held messages never show. Every link gets `utm_source=ai-escape-tracker` and `utm_content=<number>` (`src/lib/sales-lines.ts`). The next message, in number order and looping, shows on every redraw: page load, a company filter, the method or events dropdown and the end of a story. Selecting a dot, hovering and resizing do not change it. The last number shown is stored in localStorage; if storage fails, the rotation starts at a random message. The close button hides the card through filter changes, with no advance, until the end of the next story, when it returns with the next message; the closed state is not saved. It never covers a dot, ring or callout: if a view leaves no room, it hides for that view. It is hidden while a story plays. On upright phones it sits under the tap prompt and size key row, full width, never between the chart and that row. Sideways phones do not show it. It fades in after the chart draws, at once with reduce motion.
+- The panel shows what happened, key facts, sources, "Watch the story" when there is one, and Share (copy link, share to LinkedIn).
 - The full table lives on `/list/`. It has no colored dots.
 
-Incident pages show only the incident: summary, facts, sources, a large "Play the story" button when a story exists, and the story as text in a section folded shut ("Read the story as text").
+Incident pages show only the incident: summary, facts, sources, a large "Watch the story" button when a story exists, and the story as text in a section folded shut ("Read the story as text").
+
+First-visit walkthrough (`src/scripts/tour.ts`):
+
+- It opens on the first visit to the home page only: not on `/chart/<id>/`, not with `?company=`. Every storage read and write is in try/catch. If storage fails, the tour does not show.
+- The Cognome message stays hidden for the whole tour, "Now you try" included, however the visitor got there. It shows once the tour ends: a dot, a filter or the × on "Now you try". (A selected dot with its panel open hides it, as always.)
+- "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step, also during the story, where "Skip tour" takes the place of "Close story". The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
+- "Skip tour" and "Skip to the tracker" go to the last step.
+- Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
+- A light gray wash dims the rest of the page. The part being explained stays bright.
+- A bar at the bottom holds Back, and the step count ("Step 3 of 15") next to Next. The page above it shrinks, so the bar covers nothing. The welcome, the story and the last step have no bar.
+- The same 15 steps run everywhere, with the real Hugging Face dot in its real position and size:
+  1. Welcome, centered in the empty space under the counter, with "Start the tour" and "Skip to the tracker".
+  2. The counter and its footnote.
+  3. The bottom axis; a marker slides along it from 2024 to now.
+  4. The side axis; OpenAI's dots appear one by one and stack up to the Hugging Face dot. The callout reads "Up: each company's escapes add up."
+  5. The Hugging Face dot.
+  6 to 10. The size key builds out above the bottom axis, one highlighted row a step, with the callout beside it.
+  11. The key collapses and the dot pulses. Clicking the dot moves on; so does Next.
+  12. The story ring and label.
+  13. The dot selected with its panel open. The tour waits until the panel is fully open and its "Watch the story" button has stopped moving, then lights the panel and points at the button. The bar shows Back; after 2 seconds it also shows Next, which starts the story like the panel's button.
+  14. The story plays, and works as it does outside the tour. The step starts only once the story is open: the tour stays on step 13 until then. The story's code loads when the tour starts. When the story reaches its last frame or closes, the tour continues.
+  15. The full chart with "Now you try. Click any dot." over the middle of the chart, covering no dot, with a × to close it. A dot, a filter or the × ends the tour; a dot opens its panel as normal.
+- The copy lives in `tour.ts`. "Click" reads "Tap" on phones.
+- The tour never leaves the page blocked. If a step cannot find the part it points at, or the panel never settles (3 seconds), or the story cannot open, the wash goes, nothing is blocked and the bar shows Back and Next. If the story cannot open, Next goes to "Now you try".
+- `?tour=1&tourstep=<n>` opens the tour at a step, for review screenshots. `?tour=0` keeps it shut.
 
 Story rules:
 
-- The only way into a story is "Play the story": `/chart/<id>/?play=1`. It selects the dot and starts the story at once. "Close story" returns to the chart with that dot selected.
-- `src/scripts/story.ts` is one continuous stage: a single SVG scene, with each frame a camera move. While it plays, it covers the whole window and shows only the title line, "Close story", the frame and the navigation.
+- The only way into a story is "Watch the story": `/chart/<id>/?play=1`. It selects the dot and starts the story at once. "Close story" returns to the chart with that dot selected.
+- `src/scripts/story.ts` is one continuous stage: a single SVG scene, with each frame a camera move. While it plays, it covers the whole window and shows only "Close story", a thin progress bar, the top line, the frame and the player controls.
+- The top line sits just below the progress bar on wide screens (beside "Close story", above the bar, on phones). It is centered and large on every frame: "story name · company · n of N", for example "The swarm that hit Hugging Face · OpenAI · 3 of 10". The story name is `story.callout`.
+- Stories autoplay. A frame shows for 2 seconds plus its words (headline, text and caption) at 2.5 words a second. On a frame with steps, each step gets the same formula (the first also counts the headline), and the clock moves through the steps. The progress bar shows the current frame's time.
+- Player controls: Back, a large Pause button and Next, vertically centered on the right edge of the story on wide screens and in a full-width bar at the bottom on phones. All three show whether the story plays or is paused, in the same places, so no control moves. Paused, Pause becomes Play in the same place. Back and Next move one frame and switch to manual: the story pauses. Play resumes from the current frame; after the last frame, Play starts the story again.
+- A tap or click anywhere on the story pauses or plays it (buttons, links, the step controls and the source list keep their own jobs). Space pauses and plays. The arrow keys and swiping move one frame and pause. Scrolling does not move frames.
+- With reduce motion on, the story starts paused.
+- At the end the story stays on the last frame, with Sources and "Next escape".
+- A dot with `story_link` plays its intro line as its own quiet frame before frame 1 ("Intro" in the top line), with a "Skip intro" button that goes straight into frame 1.
 - `src/scripts/story.ts` is the engine every story shares: the page around the stage, the agent dots, the camera, the copy, quiet frames, step controls, sources, "Next escape" and navigation. Each stage is a scene set in `src/scripts/story/` (`library.ts` for Hugging Face, `film-set.ts` for Opus 4.7, `practice-room.ts` for WorkOS, `exam.ts` for the German wiki, `test-host.ts` for o1-preview). `story.stage` picks it.
 - "Next escape" on a story's last frame returns to the chart page (`/`) so the reader picks the next escape: no dot selected, the prompt showing, filters kept, keyboard focus on the chart. The story cross-fades away, also with reduce motion on (it uses the Web Animations API, which the reduce-motion CSS rule does not switch off). The engine does this for every story through `onChart` in `home.ts`. Stories never link to each other.
-- Next, Back, arrow keys, scrolling and swiping move between frames. Frame 7 of the Hugging Face story has its own play, pause and step controls.
+- Frame 7 of the Hugging Face story has its own step buttons and step chips. They pause the story and jump to a step.
 - Tall (phone) stages use a vertical layout for wide scenes (`geometry(portrait)` in each scene set).
-- `&frame=<n>` and `&step=<n>` open a later frame or step. They exist for review screenshots.
+- `&frame=<n>` and `&step=<n>` open a later frame or step, skipping any intro. They exist for review screenshots.
 - Every number and statement comes from the incident's story data, where each sentence cites its sources. Never show footnote numbers: not in frames, the panel or the incident page.
 - A new line in a frame's `text` starts a new paragraph.
 - Hugging Face frame 4: each note adds purple writing lines to the book; a faint pulse travels back to the cells that read it; note lines leave cells on the right and run along the gaps between cells, never across one.
@@ -139,7 +179,8 @@ Brand rules:
 - Inter everywhere, as the brand requires. Frame 8's headline uses Inter Display (Inter's optical size, self-hosted from `@fontsource-variable/inter`).
 - The chart colors and the sign's green band (#1E5A3C) are the only off-brand colors.
 - Lines are 1 px or finer. No shadows or gradients. Pill buttons.
-- Caption text uses #5F6F78, not Blue Grey, so small text meets 4.5:1.
+- Small caption text (footers, prompts, notes) uses #5F6F78, not Blue Grey, so it meets 4.5:1.
+- A story frame's `caption` sits directly under the drawing, centered on it, in large dark body text (Inter Medium, #222222). The engine measures what is visible on the stage once the camera arrives and puts the caption just below it, then fades it in. On a quiet frame, with no drawing, the caption sits under the copy in the same style.
 - Host fonts with the site. Never load fonts from outside services.
 - Never use color alone. Text always names the company, method and status.
 - Company logos: do not add any logo without written permission from the company. `src/assets/logos/SOURCES.md` records the terms. Never recolor a logo.

@@ -12,6 +12,7 @@ import {
   dotAria,
   esc,
   axisSvg,
+  LABEL_PX,
   layoutChart,
   REACH_LABELS,
   statusText,
@@ -23,6 +24,14 @@ import { renderPanel } from '../lib/panel';
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
+// Layouts: phone upright (narrow), phone sideways (short and wide), and wide.
+// The CSS uses the same media queries.
+const narrowMq = window.matchMedia('(max-width: 720px)');
+const sidewaysMq = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
+const sideways = () => sidewaysMq.matches;
+const upright = () => narrowMq.matches && !sidewaysMq.matches;
+/** The walkthrough's dot: the swarm that hit Hugging Face. */
+const TOUR_DOT = '2026-07-openai-exploitgym-breakout-hugging-face';
 
 flipCounter();
 const dataEl = document.getElementById('tracker-data');
@@ -126,24 +135,22 @@ function initTracker(data: Data) {
   const byId = new Map(data.points.map((p) => [p.id, p]));
   controls.hidden = false;
 
-  const state = { company: '', method: '', status: '', exact: false, selected: null as string | null };
+  const state = { company: '', method: '', status: '', selected: null as string | null };
   const filtered = () =>
     data.points.filter(
       (p) =>
         (!state.company || p.company === state.company) &&
         (!state.method || p.method === state.method) &&
-        (!state.status || p.status.includes(state.status as Point['status'][number])) &&
-        (!state.exact || p.exact),
+        (!state.status || p.status.includes(state.status as Point['status'][number])),
     );
 
   area.innerHTML = '';
-  const svg = select(area).append('svg').attr('class', 'chart-svg').attr('role', 'group').attr('tabindex', '-1')
+  const svg = select(area).append('svg').attr('class', 'chart-svg live').attr('role', 'group').attr('tabindex', '-1')
     .attr('aria-label', "Escapes over time. Each dot is one incident. Dots climb as each company's total grows.");
   const bg = svg.append('rect').attr('class', 'chart-bg').attr('fill', 'transparent');
   const gGrid = svg.append('g').attr('class', 'grid');
   const gDots = svg.append('g').attr('class', 'dots');
   const gCallouts = svg.append('g').attr('class', 'callouts');
-  const gLabels = svg.append('g').attr('class', 'labels');
   let layout: Layout;
 
   function render(animate: boolean) {
@@ -151,7 +158,11 @@ function initTracker(data: Data) {
     const list = filtered();
     const width = Math.max(300, area.clientWidth);
     const height = Math.max(220, area.clientHeight);
-    layout = layoutChart(list, { width, height, start: data.start, end: today.slice(0, 7) });
+    // Phones show a color key under the chart; wide screens use the company buttons.
+    // Upright phones show the y-axis title as text above the chart.
+    const compact = narrowMq.matches || sideways();
+    layout = layoutChart(list, { width, height, start: data.start, end: today.slice(0, 7), compact, yTitle: !upright() });
+    paintKey(list);
     const t = animate && !reduce ? 650 : 0;
     const tr = (x: any): any => (t ? x.transition().duration(t).ease(easeCubicOut) : x);
     svg.attr('viewBox', `0 0 ${layout.width} ${layout.height}`).attr('width', layout.width).attr('height', layout.height);
@@ -178,42 +189,72 @@ function initTracker(data: Data) {
     all.select<SVGCircleElement>('circle.ring').attr('stroke', (d) => d.color);
     tr(all.select<SVGCircleElement>('circle.ring')).attr('cx', (d: ChartNode) => d.x).attr('cy', (d: ChartNode) => d.y).attr('r', (d: ChartNode) => d.r + 3.5);
 
-    // Callouts beside ringed dots. Clicking a callout selects its dot.
+    // Callouts beside ringed dots. One shows at a time (see the label cycle).
+    // Clicking a callout selects its dot. The dot itself carries the name for
+    // keyboards and screen readers, so callouts stay out of the tab order.
     gCallouts.selectAll('*').remove();
     for (const c of layout.callouts) {
-      const a = gCallouts.append('a').attr('class', 'callout').attr('href', chartPath(data.base, c.id)).attr('data-id', c.id);
+      const a = gCallouts.append('a').attr('class', 'callout').attr('href', chartPath(data.base, c.id)).attr('data-id', c.id)
+        .attr('tabindex', -1).attr('aria-hidden', 'true');
       a.append('path').attr('fill', 'none').attr('stroke', '#8A8A85').attr('stroke-width', 0.75)
-        .attr('d', `M${c.ax},${c.ay} Q${(c.ax + c.x) / 2},${c.ay} ${c.x + (c.anchor === 'end' ? 4 : -4)},${c.y - 4}`);
-      a.append('text').attr('class', 'callout-text').attr('x', c.x).attr('y', c.y).attr('text-anchor', c.anchor).text(c.text);
-      if (t) a.style('opacity', 0).transition().delay(t).duration(250).style('opacity', 1);
+        .attr('d', `M${c.ax},${c.ay} Q${(c.ax + c.x) / 2},${c.ay} ${c.lx},${c.ly}`);
+      const txt = a.append('text').attr('class', 'callout-text').attr('x', c.x).attr('y', c.y).attr('text-anchor', c.anchor);
+      c.lines.forEach((line, k) => txt.append('tspan').attr('x', c.x).attr('dy', k ? LABEL_PX + 2 : 0).text(line));
     }
+    const ids = layout.callouts.map((c) => c.id);
+    showCallout(calloutAt && ids.includes(calloutAt) ? calloutAt : ids[0] ?? null);
 
-    const lab = gLabels.selectAll<SVGTextElement, Layout['labels'][number]>('text').data(layout.labels, (d) => d.company);
-    lab.exit().remove();
-    const le = lab.enter().append('text').attr('class', 'end-label').attr('x', (d) => d.x).attr('y', (d) => d.y + 4);
-    le.append('tspan').attr('font-weight', 600);
-    le.append('tspan').attr('class', 'muted');
-    const lm = le.merge(lab);
-    lm.select('tspan').text((d) => d.company);
-    lm.select('tspan.muted').text((d) => ` ${d.total}`);
-    tr(lm).attr('x', (d: Layout['labels'][number]) => d.x).attr('y', (d: Layout['labels'][number]) => d.y + 4);
     paintSelection();
     placeSalesLine();
+    tourHook?.();
   }
+
+  // ---------- story labels: one at a time ----------
+  //
+  // The chart shows one story label at a time and moves to the next story dot
+  // every 2.8 s. Selecting a story dot shows its label and restarts the cycle
+  // from there. The tour can pin one label.
+  const CYCLE_MS = 2800;
+  let calloutAt: string | null = null;
+  let cycleTimer = 0;
+  let pinned: string | null = null;
+  function showCallout(id: string | null) {
+    calloutAt = pinned ?? id;
+    gCallouts.selectAll<SVGAElement, unknown>('a.callout').classed('cyc-on', function () { return this.dataset.id === calloutAt; });
+  }
+  function startCycle(from?: string) {
+    window.clearInterval(cycleTimer);
+    if (from) showCallout(from);
+    cycleTimer = window.setInterval(() => {
+      if (pinned || document.documentElement.classList.contains('story-open')) return;
+      const ids = layout.callouts.map((c) => c.id);
+      if (!ids.length) return;
+      const i = calloutAt ? ids.indexOf(calloutAt) : -1;
+      showCallout(ids[(i + 1) % ids.length]);
+    }, CYCLE_MS);
+  }
+
+  // ---------- phones: the color key under the chart ----------
+  const keyEl = document.getElementById('chart-key');
+  function paintKey(list: Point[]) {
+    if (!keyEl) return;
+    const shown = new Set(list.map((p) => p.company));
+    keyEl.querySelectorAll<HTMLElement>('li').forEach((li) => { li.hidden = !shown.has(li.dataset.company ?? ''); });
+  }
+  let tourHook: (() => void) | null = null;
 
   // The Cognome message: one fixed-size card in the top left of the chart.
   // On the all-companies view it sits between the 10 and 15 gridlines. It
-  // must never cover a dot, a selection ring, a callout or a company label:
+  // must never cover a dot, a selection ring or a callout:
   // if a view leaves no room, it hides for that view. On phones it sits under
   // the chart. It is hidden while a story plays (CSS).
   //
   // The next message shows on every redraw: page load, a company filter, the
-  // method or events dropdown, "Exact dates only" and the end of a story.
+  // method or events dropdown, and the end of a story.
   // Selecting a dot, hovering and resizing only re-place the card.
   const lineEl = document.getElementById('sales-line');
   const lineSlot = document.getElementById('sales-line-slot');
   const chartFig = document.getElementById('chart');
-  const phone = window.matchMedia('(max-width: 720px)');
   const rotation = data.salesLines.length ? salesRotation(data.salesLines) : null;
   let line: Data['salesLines'][number] | null = null;
   // The close button hides the card until the end of the next story. Not saved.
@@ -278,20 +319,16 @@ function initTracker(data: Data) {
       if ((n.x - cx) ** 2 + (n.y - cy) ** 2 < r * r) return true;
     }
     for (const c of layout.callouts) {
-      const w = textWidth(c.text, '600 12px Inter');
+      const w = textWidth(c.text, `600 ${LABEL_PX}px Inter`);
       const x0 = c.anchor === 'end' ? c.x - w : c.x;
-      if (overlaps(box, { x0: x0 - 3, y0: c.y - 13, x1: x0 + w + 3, y1: c.y + 5 })) return true;
+      if (overlaps(box, { x0: x0 - 3, y0: c.y - LABEL_PX - 1, x1: x0 + w + 3, y1: c.y + 5 })) return true;
       // The leader line from the dot to the label.
-      const ex = c.x + (c.anchor === 'end' ? 4 : -4), ey = c.y - 4, qx = (c.ax + c.x) / 2;
+      const ex = c.lx, ey = c.ly, qx = (c.ax + c.x) / 2;
       for (let t = 0; t <= 1; t += 0.05) {
         const x = (1 - t) ** 2 * c.ax + 2 * (1 - t) * t * qx + t * t * ex;
         const y = (1 - t) ** 2 * c.ay + 2 * (1 - t) * t * c.ay + t * t * ey;
         if (x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1) return true;
       }
-    }
-    for (const l of layout.labels) {
-      const w = textWidth(l.company, '600 12px Inter') + textWidth(` ${l.total}`, '400 12px Inter');
-      if (overlaps(box, { x0: l.x - 3, y0: l.y + 4 - 13, x1: l.x + w + 3, y1: l.y + 4 + 5 })) return true;
     }
     const ctm = (svg.node() as SVGSVGElement).getScreenCTM();
     if (ctm && !prompt.hidden && getComputedStyle(prompt).display !== 'none') {
@@ -319,7 +356,8 @@ function initTracker(data: Data) {
   function placeSalesLine() {
     if (!lineEl || !line || !chartFig || !lineSlot) return;
     if (lineClosed) { showLine(false); return; }
-    if (phone.matches) {
+    if (narrowMq.matches || sideways()) {
+      // Phones: under the tap row (upright). Sideways phones hide it (CSS).
       if (lineEl.parentElement !== lineSlot) lineSlot.appendChild(lineEl);
       lineEl.classList.remove('on-chart');
       lineEl.style.left = lineEl.style.top = '';
@@ -395,6 +433,7 @@ function initTracker(data: Data) {
     if (!p) return;
     const wasOpen = !!state.selected;
     state.selected = id;
+    if (p.hasStory) startCycle(id);
     panel.innerHTML = renderPanel(p, linksFor(p));
     panel.hidden = false;
     prompt.hidden = true;
@@ -413,7 +452,7 @@ function initTracker(data: Data) {
     else render(true);
   }
 
-  function clearSelection(opts: { push?: boolean; replace?: boolean; instant?: boolean } = {}) {
+  function clearSelection(opts: { push?: boolean; replace?: boolean; instant?: boolean; focus?: boolean } = {}) {
     if (!state.selected) return;
     const id = state.selected;
     state.selected = null;
@@ -436,7 +475,7 @@ function initTracker(data: Data) {
     row.classList.remove('has-panel');
     window.setTimeout(() => {
       render(true);
-      (gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`).node() as SVGAElement | null)?.focus({ preventScroll: true });
+      if (opts.focus !== false) (gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(id)}"]`).node() as SVGAElement | null)?.focus({ preventScroll: true });
     }, reduce ? 0 : 280);
   }
 
@@ -460,23 +499,27 @@ function initTracker(data: Data) {
 
   // ---------- controls ----------
 
+  // Wide screens: company buttons. Phones: a company dropdown. They stay in step.
+  const companySelect = document.getElementById('f-company') as HTMLSelectElement | null;
+  const setCompany = (c: string) => {
+    state.company = c;
+    controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', (x.dataset.company ?? '') === c ? 'true' : 'false'));
+    if (companySelect) companySelect.value = c;
+  };
   controls.querySelectorAll<HTMLButtonElement>('.cbtn').forEach((b) =>
-    b.addEventListener('click', () => {
-      state.company = b.dataset.company ?? '';
-      controls.querySelectorAll('.cbtn').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      nextLine();
-      applyFilters();
-    }),
+    b.addEventListener('click', () => { setCompany(b.dataset.company ?? ''); nextLine(); applyFilters(); }),
   );
+  companySelect?.addEventListener('change', () => { setCompany(companySelect.value); nextLine(); applyFilters(); });
+  // Phones read "All methods"; wide screens "All escape methods".
+  const methodAll = document.querySelector<HTMLOptionElement>('#f-method option[data-short]');
+  const methodLong = methodAll?.textContent ?? '';
+  const paintMethodAll = () => { if (methodAll) methodAll.textContent = narrowMq.matches || sideways() ? methodAll.dataset.short! : methodLong; };
+  paintMethodAll();
   (document.getElementById('f-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
   (document.getElementById('f-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; nextLine(); applyFilters(); });
-  (document.getElementById('f-exact') as HTMLInputElement).addEventListener('change', (e) => { state.exact = (e.target as HTMLInputElement).checked; nextLine(); applyFilters(); });
   // "?company=<name>" opens the chart filtered to one company.
   const preset = params.get('company');
-  if (preset && data.points.some((p) => p.company === preset)) {
-    state.company = preset;
-    controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', x.dataset.company === preset ? 'true' : 'false'));
-  }
+  if (preset && data.points.some((p) => p.company === preset)) setCompany(preset);
 
   // ---------- hover card: small, no links ----------
 
@@ -521,31 +564,44 @@ function initTracker(data: Data) {
 
   // ---------- story ----------
 
-  async function openStory(fromId: string) {
+  /**
+   * Open a dot's story. `tour` is set when the walkthrough plays it: the story
+   * starts at frame 1, and `done` runs when it reaches its last frame or closes.
+   */
+  async function openStory(fromId: string, tour?: { done: () => void }): Promise<boolean> {
     const p = byId.get(fromId);
-    if (!p?.storyId || !data.stories[p.storyId]) return;
-    hideCard();
+    if (!p?.storyId || !data.stories[p.storyId]) return false;
     const node = gDots.select<SVGAElement>(`a.dot[data-id="${CSS.escape(fromId)}"] circle.mark`).node() as SVGCircleElement | null;
     const box = node?.getBoundingClientRect();
-    const { startStory } = await import('./story');
+    // The story's code loads on demand. It can fail, for example when a newer
+    // deploy has replaced the file since the page loaded.
+    let startStory: typeof import('./story').startStory;
+    try { ({ startStory } = await import('./story')); } catch { return false; }
+    hideCard();
     const info = data.stories[p.storyId];
-    startStory(document.getElementById('story')!, {
+    const company = byId.get(p.storyId)?.company ?? p.company;
+    const frame = tour ? 1 : params.get('frame') ? Number(params.get('frame')) : undefined;
+    const handle = startStory(document.getElementById('story')!, {
       id: p.storyId,
       title: info.title,
       sources: info.sources,
       story: info.story,
       intro: p.intro,
-      color: companyColor(byId.get(p.storyId)?.company ?? p.company),
+      color: companyColor(company),
+      company,
       origin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2, color: companyColor(p.company) } : null,
     }, {
       reduce,
-      frame: Number(params.get('frame') || 1),
-      step: Number(params.get('step') || 1),
+      frame,
+      step: tour ? 1 : Number(params.get('step') || 1),
+      // The walkthrough moves on when its story ends.
+      onEnd: tour ? () => handle.toChart() : undefined,
       onClose: () => {
         // The visitor lands on the chart with the dot selected.
         history.replaceState({ id: fromId }, '', chartPath(data.base, fromId));
         selectDot(fromId, { push: false });
         storyEnded();
+        tour?.done();
       },
       // "Next escape", the same for every story: back to the chart page with no
       // dot selected and the prompt showing, so the reader picks the next one.
@@ -558,10 +614,13 @@ function initTracker(data: Data) {
           return;
         }
         // Keyboard and screen reader users land on the chart.
-        (svg.node() as SVGSVGElement).focus({ preventScroll: true });
+        if (tour) tour.done(); else (svg.node() as SVGSVGElement).focus({ preventScroll: true });
       },
     });
+    storyHandle = handle;
+    return true;
   }
+  let storyHandle: { close: () => void; toChart: () => void } | null = null;
 
   // The end of a story is a redraw: a closed message comes back, with the next one.
   function storyEnded() {
@@ -570,15 +629,63 @@ function initTracker(data: Data) {
     placeSalesLine();
   }
 
+  // Turning a phone switches layouts: redraw for the new shape.
   let resizeTimer = 0;
-  window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => render(false), 150); });
+  const relayout = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => { paintMethodAll(); render(false); }, 150); };
+  window.addEventListener('resize', relayout);
+  narrowMq.addEventListener?.('change', relayout);
+  sidewaysMq.addEventListener?.('change', relayout);
+  // Anything that changes the chart's room (the Cognome message moving under
+  // the chart on phones, the walkthrough's dock) redraws it to fit.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      if (!layout) return;
+      const w = Math.max(300, area.clientWidth), h = Math.max(220, area.clientHeight);
+      if (Math.abs(w - layout.width) > 1 || Math.abs(h - layout.height) > 1) relayout();
+    }).observe(area);
+  }
 
   nextLine();
   render(false);
+  startCycle();
   // Size and place again once the self-hosted fonts have loaded.
   document.fonts?.ready.then(() => { sizedFor = -1; placeSalesLine(); });
   if (data.selected) {
     selectDot(data.selected, { push: false });
     if (params.get('play') === '1') openStory(data.selected);
   }
+
+  // ---------- first-visit walkthrough ----------
+  //
+  // First visit to the home page only. "Don't show this again" is stored in
+  // localStorage; if storage fails, the tour does not show. `?tour=1` (with
+  // `&tourstep=<n>`) opens it for review screenshots; `?tour=0` keeps it shut.
+  const TOUR_KEY = 'ai-escape-tracker.tour';
+  let wantTour = params.get('tour') === '1';
+  if (!wantTour && params.get('tour') !== '0' && !data.selected && !preset) {
+    try { wantTour = window.localStorage.getItem(TOUR_KEY) !== 'off'; } catch { wantTour = false; }
+  }
+  const hf = data.points.find((p) => p.id === TOUR_DOT) ?? data.points.find((p) => p.hasStory && p.storyId === p.id);
+  if (wantTour && hf) {
+    // Load the story's code now, so the tour's story step never waits for it.
+    import('./story').catch(() => { /* openStory reports the failure. */ });
+    import('./tour').then(({ startTour }) => startTour({
+      tracker: document.querySelector('.tracker') as HTMLElement,
+      dotId: hf.id,
+      storeKey: TOUR_KEY,
+      reduce,
+      start: Number(params.get('tourstep') || 1),
+      setHook: (fn) => { tourHook = fn; },
+      render: () => render(false),
+      layout: () => layout,
+      svg: () => svg.node() as SVGSVGElement,
+      pin: (id) => { pinned = id; showCallout(id ?? calloutAt); if (!id) startCycle(); },
+      select: (id) => selectDot(id, { push: false }),
+      clear: () => { if (state.selected) clearSelection({ replace: true, focus: false }); },
+      play: (id, done) => openStory(id, { done }),
+      stopStory: () => { storyHandle?.toChart(); },
+      storyOpen: () => document.documentElement.classList.contains('story-open'),
+    }));
+  }
 }
+

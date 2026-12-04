@@ -1,6 +1,6 @@
 ---
 // Incident page: the incident only. Summary, facts, sources, and, when a story
-// exists, a large "Play the story" button and the story as text, folded shut.
+// exists, a large "Watch the story" button and the story as text, folded shut.
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { formatDate } from '../../lib/dates';
@@ -58,7 +58,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
       <p class="eyebrow">{companyLabel(d.ai_company)} · {occurred}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
-      {story && <a class="btn-primary btn-large" href={playUrl}>Play the story</a>}
+      {story && <a class="btn-primary btn-large" href={playUrl}>Watch the story</a>}
     </div>
   </section>
 
