@@ -11,7 +11,7 @@ Follow it for every new story.
 - Every story runs on the shared engine in `src/scripts/story.ts`. Each stage is a scene set in `src/scripts/story/`. A new metaphor gets a new scene set. A literal story gets its own scene set too. Never copy the engine.
 - Put the research layer in the eight beats: `mission`, `wall`, `exploit`, `got_what_it_wanted`, `side_quest`, `who_got_hit`, `who_noticed`, `company_response`.
 - Every frame, step and fact cites one or more URLs from the incident's `sources`. The build fails otherwise.
-- Another incident can play the same story. Give it `story_link` with the target incident, a callout and an intro line.
+- Another incident can play the same story. Give it `story_link` with the target incident, a callout and an intro line. The intro line plays as its own frame before frame 1, with "Skip intro".
 
 ## Writing rules
 
@@ -38,7 +38,8 @@ Follow it for every new story.
 - With "reduce motion" on, frames cross-fade and show their end state.
 - All routes and connecting lines are smooth curves. No zigzags.
 - Use Inter everywhere. Only frame 8 of the Hugging Face story uses Inter Display, Inter's large optical size.
-- While a story plays, show only the story title line, "Close story", the frame and the navigation.
+- While a story plays, show only the top line (story name · company · n of N), "Close story", the progress bar, the frame and the player controls. The engine adds these to every story; a story's own frames never change for them.
+- Stories play by themselves. Each frame shows for 2 seconds plus its words at 2.5 words a second, so a frame's word count sets how long it stays. Keep frames short.
 - The full source list sits on the last frame, behind a "Sources" link.
 - The last frame ends with one button, "Next escape". It closes the story and returns the reader to the chart page to pick the next escape: no dot selected, the "Click any dot to see what happened." prompt showing, filters as the reader left them and keyboard focus on the chart. The story cross-fades away, with reduce motion on too. The shared engine does this for every story. Never link one story to another.
 - On tall screens, lay wide scenes out vertically so nothing shrinks to a speck.

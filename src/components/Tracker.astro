@@ -62,14 +62,13 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
   <section class="sign-strip" aria-label="Industry safety record">
     <p class="sign-band">Industry safety record</p>
     <div class="sign-main">
-      <span class="sign-line">This industry has gone</span>
       <p class="flip" id="flip" data-days={days ?? ''} aria-label={days === null ? 'No incidents with an exact date yet' : `${days} days`}>
         {digits.split('').map((d) => <span class="flip-card" aria-hidden="true"><span class="flip-face">{d}</span></span>)}
       </p>
       <span class="sign-line">days without an AI escape*</span>
     </div>
   </section>
-  <p class="sign-foot">*That we know of. Escapes are often disclosed weeks or months after they happen.</p>
+  <p class="sign-foot">*That we know of. Escapes are often disclosed weeks or months later.</p>
 
   {points.length > 0 && (
     <div class="controls" id="controls" hidden>
@@ -81,9 +80,16 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
           </button>
         ))}
       </div>
+      {/* Phones show the companies as a dropdown. */}
+      <label class="select select-company"><span class="visually-hidden">Company</span>
+        <select id="f-company">
+          <option value="">All companies</option>
+          {companies.map((c) => <option value={c}>{c === 'Company not named' ? 'Not named' : c}</option>)}
+        </select>
+      </label>
       <label class="select"><span class="visually-hidden">Escape method</span>
         <select id="f-method">
-          <option value="">All escape methods</option>
+          <option value="" data-short="All methods">All escape methods</option>
           {METHOD_KEYS.map((k) => <option value={k}>{METHODS[k].label}</option>)}
         </select>
       </label>
@@ -98,6 +104,9 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
       <label class="toggle"><input type="checkbox" id="f-exact" role="switch" /><span>Exact dates only</span></label>
     </div>
   )}
+
+  {/* Upright phones: the y-axis title as a line of text above the chart. */}
+  {points.length > 0 && <p class="y-title" aria-hidden="true">Escapes so far, per company</p>}
 
   <div class={`stage-row${sel ? ' has-panel' : ''}`} id="stage-row">
     {points.length > 0 ? (
@@ -117,16 +126,26 @@ const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, p
     </aside>
   </div>
 
-  {/* On phones the Cognome message sits here, under the chart. */}
-  <div class="sales-line-slot" id="sales-line-slot"></div>
-
-  <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
+  {/* Phones: a one-line color key under the chart, in place of the company labels. */}
+  {points.length > 0 && (
+    <ul class="chart-key" id="chart-key" aria-label="Company colors">
+      {companies.map((c) => (
+        <li data-company={c}><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c === 'Company not named' ? 'Not named' : c}</li>
+      ))}
+    </ul>
+  )}
 
   <div class="chart-foot">
-    <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Click any dot to see what happened.</span>
-    <span class="size-key"><Fragment set:html={renderSizeKey(0.85)} /> Dot size: how far it got</span>
+    <div class="tap-row">
+      <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Tap any dot to see what happened.</span>
+      <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <span>Dot size: how far it got</span></span>
+    </div>
+    {/* On phones the Cognome message sits here, under the tap row. */}
+    <div class="sales-line-slot" id="sales-line-slot"></div>
     <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
   </div>
+
+  <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
 </div>
 
 {points.length > 0 && <script type="application/json" id="tracker-data" set:html={data} />}

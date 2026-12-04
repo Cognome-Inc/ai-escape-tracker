@@ -194,11 +194,16 @@ export interface Layout {
   yTicks: number[];
   nodes: Node[];
   labels: { company: string; total: number; x: number; y: number; color: string }[];
-  callouts: { id: string; text: string; x: number; y: number; ax: number; ay: number; anchor: 'start' | 'end' }[];
+  /** Label at (x, y); its leader runs from (ax, ay) by the dot to (lx, ly) by the label. */
+  callouts: { id: string; text: string; lines: string[]; x: number; y: number; ax: number; ay: number; lx: number; ly: number; anchor: 'start' | 'end' }[];
   /** Incidents before the main axis starts. They sit in a narrow slice on the left. */
   early: Point[];
   /** The narrow early slice and the break mark, if any. */
   slice: { x0: number; x1: number; months: string[]; breakX: number } | null;
+  /** Draw the rotated y-axis title. */
+  yTitle: boolean;
+  /** Draw the top-left note. */
+  note: boolean;
 }
 
 export interface LayoutOptions {
@@ -206,17 +211,48 @@ export interface LayoutOptions {
   height: number;
   start: string;
   end: string;
+  /**
+   * Phones: no company labels on the chart (a color key sits under it), so the
+   * plot runs to the right edge.
+   */
+  compact?: boolean;
+  /** Draw the rotated y-axis title and the top-left note. Default true. Upright phones show the title as text above the chart. */
+  yTitle?: boolean;
 }
+
+/** Callout and end label text size, in px. About 0.6 of the size per character, semibold. */
+export const LABEL_PX = 14;
+const CHAR_W = LABEL_PX * 0.6;
 
 /** The main time axis starts here. Earlier incidents sit in a narrow slice on the left, after a break mark. */
 export const CHART_START = '2025-11';
 
 export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   const narrow = o.width < 600;
+  const compact = !!o.compact;
+  const yTitle = o.yTitle ?? true;
   const width = o.width;
   const height = Math.max(220, o.height);
   const scale = Math.max(0.7, Math.min(1, width / 900, height / 420));
-  const plot = { left: narrow ? 44 : 56, right: width - (narrow ? 96 : 140), top: 26, bottom: height - 54 };
+  // Phones keep a lane along the top for the story label, so it never has to
+  // sit on the dots. They drop the top-left note to make the room.
+  const note = yTitle && !compact;
+  const left = (yTitle ? 30 : 6) + (narrow ? 22 : 30);
+  // A label too wide for the chart wraps to two lines in the lane.
+  const avail = width - left - 8;
+  const split = (t: string): string[] => {
+    if (t.length * CHAR_W <= avail) return [t];
+    let best = -1;
+    for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i;
+    return best < 0 ? [t] : [t.slice(0, best), t.slice(best + 1)];
+  };
+  const laneLines = compact ? Math.max(1, ...points.map((p) => (p.callout ? split(p.callout).length : 1))) : 0;
+  const plot = {
+    left,
+    right: width - (compact ? 40 : narrow ? 110 : 160),
+    top: compact ? 24 + laneLines * (LABEL_PX + 2) : note ? 30 : 16,
+    bottom: height - 58,
+  };
   const months = monthsBetween(o.start, o.end);
   const span = Math.max(1, months.length - 1);
   // A narrow slice for incidents before the main axis, then a break.
@@ -283,7 +319,8 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
   nodes.sort((a, b) => b.r - a.r || a.p.id.localeCompare(b.p.id));
 
   // End labels: company name and total, next to each staircase's last dot.
-  const labels = [...byCompany.entries()]
+  // Phones show a color key under the chart instead.
+  const labels = (compact ? [] : [...byCompany.entries()])
     .map(([company, list]) => {
       const mine = nodes.filter((n) => n.p.company === company);
       if (!mine.length) return null;
@@ -293,35 +330,85 @@ export function layoutChart(points: Point[], o: LayoutOptions): Layout {
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
   labels.sort((a, b) => a.y - b.y);
-  const gap = narrow ? 14 : 16;
+  const gap = LABEL_PX + 4;
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < gap) labels[i].y = labels[i - 1].y + gap;
   const over = labels.length ? labels.at(-1)!.y - plot.bottom : 0;
   if (over > 0) for (const l of labels) l.y -= over;
 
-  // Callouts beside ringed dots, placed up and to the left when the label fits
-  // there, else up and to the right. When it fits on neither side (narrow
-  // phones), it slides inward so the whole label stays inside the chart.
-  // Width is estimated from the text: 12 px semibold Inter is about 7 px a character.
+  // Callouts beside ringed dots. Each label takes the nearest spot where its
+  // text clears every dot, every label placed before it and the chart edges.
+  // Spots run the plot's height, beside the dot on either side or against
+  // either edge; spots above the dot win ties. A thin leader joins label and
+  // dot. If no spot is clear, the label sits up and to the side, inside the chart.
+  // Width is estimated from the text (CHAR_W a character).
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  type Spot = { x: number; y: number; anchor: 'start' | 'end'; lane?: boolean; lines: string[] };
+  const LINE = LABEL_PX + 2;
+  const placed: Box[] = [];
+  const clearOf = (b: Box) =>
+    b.x0 >= 2 && b.x1 <= width - 2 && b.y0 >= 2 && b.y1 <= plot.bottom - 2 &&
+    !nodes.some((m) => {
+      const r = m.r + 4.5 + 2; // ring plus air
+      const cx = Math.max(b.x0, Math.min(m.x, b.x1)), cy = Math.max(b.y0, Math.min(m.y, b.y1));
+      return (m.x - cx) ** 2 + (m.y - cy) ** 2 < r * r;
+    }) &&
+    // The live phone chart shows one label at a time, so labels may share spots there.
+    (compact || !placed.some((p) => b.x0 < p.x1 && p.x0 < b.x1 && b.y0 < p.y1 && p.y0 < b.y1));
   const callouts = nodes
     .filter((n) => n.p.callout)
     .sort((a, b) => a.y - b.y)
-    .map((n, i) => {
-      const dx = n.r + 10;
-      const w = n.p.callout!.length * 7;
-      const leftX = n.x - dx - 14;
-      const rightX = n.x + dx + 14;
-      const leftRoom = leftX - plot.left;
-      const rightRoom = width - 4 - rightX;
-      const anchor: 'start' | 'end' = leftRoom >= w ? 'end' : rightRoom >= w ? 'start' : leftRoom >= rightRoom ? 'end' : 'start';
-      const x = anchor === 'end'
-        ? Math.min(width - 4, Math.max(leftX, 4 + w))
-        : Math.max(4, Math.min(rightX, width - 4 - w));
-      const y = Math.max(plot.top + 10, n.y - 18 - i * 4);
-      return { id: n.p.id, text: n.p.callout!, x, y, ax: n.x + (anchor === 'end' ? -n.r - 3 : n.r + 3), ay: n.y, anchor };
+    .map((n) => {
+      const one = [n.p.callout!];
+      const dx = n.r + 24;
+      const widthOf = (lines: string[]) => Math.max(...lines.map((l) => l.length * CHAR_W));
+      const w = widthOf(one);
+      const boxOf = (s: Spot): Box => {
+        const sw = widthOf(s.lines);
+        const x0 = s.anchor === 'end' ? s.x - sw : s.x;
+        return { x0: x0 - 3, y0: s.y - LABEL_PX, x1: x0 + sw + 3, y1: s.y + (s.lines.length - 1) * LINE + 5 };
+      };
+      // How far the label's near end sits from the dot. Above beats below.
+      const near = (s: Spot) => {
+        const b = boxOf(s);
+        if (s.lane) return Math.max(b.x0 + 6, Math.min(n.x, b.x1 - 6));
+        return b.x0 + 3 > n.x ? b.x0 - 1 : b.x1 + 1;
+      };
+      const cost = (s: Spot) => {
+        const nearX = near(s);
+        const dy = s.y - 4 - n.y;
+        return Math.hypot(nearX - n.x, dy) + (dy > 0 ? 12 : 0) + (s.lane ? 60 : 0);
+      };
+      const spots: Spot[] = [];
+      if (compact) {
+        // The lane: centered over the dot, kept inside the chart.
+        const lines = split(n.p.callout!);
+        const lw = widthOf(lines);
+        spots.push({ x: Math.max(4, Math.min(n.x - lw / 2, width - 6 - lw)), y: plot.top - 20 - (lines.length - 1) * LINE, anchor: 'start', lane: true, lines });
+      }
+      for (let y = plot.top - 4; y <= plot.bottom - 6; y += 5) {
+        if (Math.abs(y - 4 - n.y) < n.r + 8) continue; // not level with the dot: the leader needs a bend
+        spots.push({ x: n.x - dx, y, anchor: 'end', lines: one }, { x: n.x + dx, y, anchor: 'start', lines: one });
+        spots.push({ x: plot.left + 4, y, anchor: 'start', lines: one }, { x: width - 4, y, anchor: 'end', lines: one });
+      }
+      let spot = spots.filter((s) => clearOf(boxOf(s))).sort((p, q) => cost(p) - cost(q))[0];
+      if (!spot) {
+        // Narrow charts: slide inward so the whole label stays inside the chart.
+        const leftRoom = n.x - dx - plot.left, rightRoom = width - 4 - (n.x + dx);
+        const anchor: 'start' | 'end' = leftRoom >= rightRoom ? 'end' : 'start';
+        spot = { anchor, lines: one, y: Math.max(plot.top + 10, n.y - 18), x: anchor === 'end' ? Math.min(width - 4, Math.max(n.x - dx, 4 + w)) : Math.max(4, Math.min(n.x + dx, width - 4 - w)) };
+      }
+      placed.push(boxOf(spot));
+      // The leader runs from the dot's side to the label's near end, or from
+      // the top of the dot up to a label in the lane.
+      const lx = near(spot);
+      if (spot.lane) {
+        return { id: n.p.id, text: n.p.callout!, lines: spot.lines, x: spot.x, y: spot.y, ax: n.x, ay: n.y - n.r - 4, lx, ly: spot.y + (spot.lines.length - 1) * LINE + 5, anchor: spot.anchor };
+      }
+      const right = lx > n.x;
+      return { id: n.p.id, text: n.p.callout!, lines: spot.lines, x: spot.x, y: spot.y, ax: n.x + (right ? n.r + 3 : -n.r - 3), ay: n.y, lx, ly: spot.y - 4, anchor: spot.anchor };
     });
-  for (let i = 1; i < callouts.length; i++) if (Math.abs(callouts[i].y - callouts[i - 1].y) < 16) callouts[i].y = callouts[i - 1].y + 16;
 
-  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels, callouts, early, slice };
+  return { width, height, plot, months, xOf, yOf, yTicks, nodes, labels, callouts, early, slice, yTitle, note };
 }
 
 // ---------- static SVG ----------
@@ -353,9 +440,11 @@ export function axisSvg(l: Layout): string {
     out.push(`<line x1="${l.plot.left}" x2="${right}" y1="${l.yOf(v)}" y2="${l.yOf(v)}" stroke="${GRID}" stroke-width="0.5"/>`);
     out.push(`<text x="${l.plot.left - 8}" y="${l.yOf(v) + 4}" text-anchor="end" class="axis">${v}</text>`);
   }
-  const midY = (l.plot.top + l.plot.bottom) / 2;
-  out.push(`<text class="axis-title" transform="translate(14,${midY}) rotate(-90)" text-anchor="middle">Escapes so far, per company</text>`);
-  out.push(`<text class="axis-note" x="${l.plot.left + 6}" y="${l.plot.top - 10}">Each company's dots climb as its escapes add up</text>`);
+  if (l.yTitle) {
+    const midY = (l.plot.top + l.plot.bottom) / 2;
+    out.push(`<text class="axis-title" transform="translate(16,${midY}) rotate(-90)" text-anchor="middle">Escapes so far, per company</text>`);
+    if (l.note) out.push(`<text class="axis-note" x="${l.plot.left + 6}" y="${l.plot.top - 12}">Each company's dots climb as its escapes add up</text>`);
+  }
 
   // Baseline, broken between the early slice and the main axis.
   const mainStart = l.slice ? l.slice.breakX + 8 : l.plot.left;
@@ -373,7 +462,7 @@ export function axisSvg(l: Layout): string {
     const x = l.xOf(m);
     const q = quarter(m) || l.slice?.months.includes(m);
     out.push(`<line x1="${x}" x2="${x}" y1="${base}" y2="${base + (q ? 5 : 3)}" stroke="#8A8A85" stroke-width="0.75"/>`);
-    if (q) out.push(`<text x="${x}" y="${base + 17}" text-anchor="middle" class="axis">${SHORT[Number(m.slice(5, 7)) - 1]}</text>`);
+    if (q) out.push(`<text x="${x}" y="${base + 19}" text-anchor="middle" class="axis">${SHORT[Number(m.slice(5, 7)) - 1]}</text>`);
   }
   // Years on a second line, centered under their labelled months.
   const groups = new Map<string, number[]>();
@@ -383,7 +472,7 @@ export function axisSvg(l: Layout): string {
     groups.set(key, [...(groups.get(key) ?? []), l.xOf(m)]);
   }
   for (const [key, xs] of groups) {
-    out.push(`<text x="${(Math.min(...xs) + Math.max(...xs)) / 2}" y="${base + 31}" text-anchor="middle" class="axis axis-year">${key.replace('e', '')}</text>`);
+    out.push(`<text x="${(Math.min(...xs) + Math.max(...xs)) / 2}" y="${base + 35}" text-anchor="middle" class="axis axis-year">${key.replace('e', '')}</text>`);
   }
   out.push(`<text x="${(mainStart + right) / 2}" y="${l.height - 4}" text-anchor="middle" class="axis-title">When the escape happened</text>`);
   return out.join('');
@@ -413,8 +502,8 @@ export function renderChartSvg(l: Layout, hrefOf: (p: Point) => string = (p) => 
     const n = byId.get(c.id)!;
     out.push(
       `<a class="callout" href="${esc(hrefOf(n.p))}" data-id="${esc(c.id)}">` +
-        `<path d="M${c.ax.toFixed(1)},${c.ay.toFixed(1)} Q${((c.ax + c.x) / 2).toFixed(1)},${c.ay.toFixed(1)} ${(c.x + (c.anchor === 'end' ? 4 : -4)).toFixed(1)},${(c.y - 4).toFixed(1)}" fill="none" stroke="#8A8A85" stroke-width="0.75"/>` +
-        `<text x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" text-anchor="${c.anchor}" class="callout-text">${esc(c.text)}</text></a>`,
+        `<path d="M${c.ax.toFixed(1)},${c.ay.toFixed(1)} Q${((c.ax + c.x) / 2).toFixed(1)},${c.ay.toFixed(1)} ${c.lx.toFixed(1)},${c.ly.toFixed(1)}" fill="none" stroke="#8A8A85" stroke-width="0.75"/>` +
+        `<text x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" text-anchor="${c.anchor}" class="callout-text">${c.lines.map((t, k) => `<tspan x="${c.x.toFixed(1)}" dy="${k ? LABEL_PX + 2 : 0}">${esc(t)}</tspan>`).join('')}</text></a>`,
     );
   }
   out.push('</g><g class="labels">');

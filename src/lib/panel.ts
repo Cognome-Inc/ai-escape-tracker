@@ -10,7 +10,7 @@ export interface PanelLinks {
   shareUrl: string;
   /** The incident's own page. */
   pageUrl: string;
-  /** Where "Play the story" goes without JavaScript. */
+  /** Where "Watch the story" goes without JavaScript. */
   playUrl: string;
 }
 
@@ -27,7 +27,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
   </div>
   <h2 class="panel-title" id="panel-title">${esc(p.title)}</h2>
   <p class="panel-summary">${esc(p.summary)}</p>
-  ${p.hasStory ? `<a class="btn-primary panel-play" href="${esc(links.playUrl)}" data-play="${esc(p.id)}">Play the story</a>` : ''}
+  ${p.hasStory ? `<a class="btn-primary panel-play" href="${esc(links.playUrl)}" data-play="${esc(p.id)}">Watch the story</a>` : ''}
   <dl class="panel-facts">
     <dt>How far it got</dt><dd>${p.reach} of 5. ${esc(REACH_LABELS[p.reach])}</dd>
     <dt>Escape method</dt><dd>${esc(METHODS[p.method].label)}</dd>
