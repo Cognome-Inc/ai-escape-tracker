@@ -16,6 +16,14 @@ export const STATUS_MEANING: Record<Status, string> = {
 export const REPO_URL = 'https://github.com/Cognome-Inc/ai-escape-tracker';
 export const SITE_URL = 'https://www.cognome.com/ai-escape-tracker/';
 
+/**
+ * The address the site is served at today. Share links and preview tags
+ * (og:url, og:image, canonical) use it, so LinkedIn can read the page. SITE_URL
+ * returns 404 until the www.cognome.com proxy is live. The deploy and preview
+ * workflows set PUBLIC_SITE_URL. Without it (a local build), it is SITE_URL.
+ */
+export const LIVE_URL = (import.meta.env.PUBLIC_SITE_URL || SITE_URL).replace(/\/?$/, '/');
+
 /** All published incidents, newest occurrence first. */
 export async function getIncidents(): Promise<Incident[]> {
   const all = await getCollection('incidents');

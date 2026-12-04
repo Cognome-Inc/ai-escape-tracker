@@ -6,7 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for the suggestion. Read [METHODOLOGY.md](https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/METHODOLOGY.md) first.
+        Thank you for the suggestion. No time for the form? Just email tracker@cognome.com with a link to a public source.
+
+        Read [METHODOLOGY.md](https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/METHODOLOGY.md) first.
 
         - An escape counts only when the AI got out of its containment and acted outside it.
         - An attempt that did not get out does not count.

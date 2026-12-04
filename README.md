@@ -35,7 +35,7 @@ Each incident has one or more statuses. Every incident has exactly one of Escape
 
 Anyone can suggest a change. Only James Green can publish changes.
 
-- To suggest an incident, [open a "Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml).
+- To suggest an incident, email tracker@cognome.com with a link to a public source. You can also [open a "Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml) on GitHub.
 - To fix an error, [open a "Correction" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=correction.yml).
 - To add or change an incident file yourself, open a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 

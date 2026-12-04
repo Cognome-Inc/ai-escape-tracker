@@ -278,7 +278,7 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .story-open, .story-open body { overflow: hidden; }
 /* Wide screens: "Close story" on top, then the progress line, then the top
    line (story name · company · n of N), centered and large. */
-.story-bar { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 0 12px; padding: 14px 0 4px; }
+.story-bar { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 0 12px; padding: 14px 0 8px; }
 .story-top { grid-column: 2; grid-row: 3; margin: 10px 0 0; text-align: center; font-weight: 700; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; color: var(--deep-purple); letter-spacing: -0.01em; }
 .story-top .st-count { font-variant-numeric: tabular-nums; }
 .story-close { grid-column: 3; grid-row: 1; justify-self: end; background: var(--white); border: 1px solid #d9d8d2; padding: 8px 14px; color: var(--text); }

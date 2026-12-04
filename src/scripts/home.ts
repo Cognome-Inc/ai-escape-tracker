@@ -87,7 +87,7 @@ function flipCounter() {
 // ---------- the tracker ----------
 
 interface Data {
-  today: string; start: string; base: string; site: string;
+  today: string; start: string; base: string;
   points: Point[]; stories: Record<string, any>; selected: string | null;
   salesLines: { number: number; question: string; linkText: string; href: string }[];
 }
@@ -423,7 +423,8 @@ function initTracker(data: Data) {
   // ---------- selection, panel and address ----------
 
   const linksFor = (p: Point) => ({
-    shareUrl: `${data.site}chart/${p.id}/`,
+    // The address the visitor is on, so the link works on previews and before the www.cognome.com proxy.
+    shareUrl: new URL(chartPath(data.base, p.id), location.href).href,
     pageUrl: p.url,
     playUrl: `${chartPath(data.base, p.id)}?play=1`,
   });

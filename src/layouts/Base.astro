@@ -5,7 +5,7 @@
 import '@fontsource-variable/inter/opsz.css';
 import '../styles/global.css';
 import logo from '../assets/brand/cognome-name-horizontal-purple.svg';
-import { REPO_URL, SITE_URL } from '../lib/incidents';
+import { LIVE_URL, REPO_URL, SITE_URL } from '../lib/incidents';
 
 interface Props {
   title: string;
@@ -23,7 +23,7 @@ interface Props {
 
 const { title, description, image, jsonLd, ogType = 'website', fit = false, canonicalUrl } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const selfUrl = new URL(Astro.url.pathname, Astro.site).href;
+const selfUrl = new URL(Astro.url.pathname, LIVE_URL).href;
 const canonical = canonicalUrl ?? selfUrl;
 const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' : `${title} | AI Escape Tracker`;
 ---
@@ -61,7 +61,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
         <nav class="nav-wide" aria-label="Main">
           <a href={`${base}/`}>Tracker</a>
           <a href={`${base}/about/`}>About</a>
-          <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>Suggest an incident</a>
+          <a href={`${base}/about/#suggest`}>Suggest an incident</a>
         </nav>
         {/* Phones: the same links behind a menu icon. A details element, so it works without JavaScript. */}
         <details class="nav-menu">
@@ -71,7 +71,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
           <nav aria-label="Main">
             <a href={`${base}/`}>Tracker</a>
             <a href={`${base}/about/`}>About</a>
-            <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>Suggest an incident</a>
+            <a href={`${base}/about/#suggest`}>Suggest an incident</a>
           </nav>
         </details>
       </div>

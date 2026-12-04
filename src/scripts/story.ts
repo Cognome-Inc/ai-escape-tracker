@@ -162,19 +162,14 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
     .attr('r', 0).attr('fill', '#111111').attr('stroke', '#fff').attr('stroke-width', 1)
     .attr('cx', S.center.x).attr('cy', S.center.y) as unknown as Agents;
 
-  // The caption sits directly under the drawing, centered on it. Once the
-  // camera arrives, the engine measures what is visible on the stage and puts
-  // the caption just below it, then fades it in. A hidden copy of the caption
-  // in the stage's flow keeps room for it at the bottom.
-  function drawingBox() {
+  /** Screen boxes of the shapes a reader can see: painted, not hidden, not faded out. */
+  function visibleShapes(): DOMRect[] {
     const el = svg.node() as SVGSVGElement;
-    const sb = el.getBoundingClientRect();
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const out: DOMRect[] = [];
     const painted = (v: string) => v !== 'none' && v !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(v) && v !== 'rgb(255, 255, 255)';
     el.querySelectorAll('circle, ellipse, rect, path, line, polyline, polygon, text, image').forEach((n) => {
       const r = n.getBoundingClientRect();
       if (r.width < 0.5 && r.height < 0.5) return;
-      if (r.right < sb.left || r.left > sb.right || r.bottom < sb.top || r.top > sb.bottom) return;
       let o = 1;
       for (let a: Element | null = n; a && a !== el; a = a.parentElement) {
         const cs = getComputedStyle(a);
@@ -184,9 +179,23 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
       }
       const cs = getComputedStyle(n);
       if (!painted(cs.fill) && !(painted(cs.stroke) && parseFloat(cs.strokeWidth) > 0)) return;
+      out.push(r);
+    });
+    return out;
+  }
+
+  // The caption sits directly under the drawing, centered on it. Once the
+  // camera arrives, the engine measures what is visible on the stage and puts
+  // the caption just below it, then fades it in. A hidden copy of the caption
+  // in the stage's flow keeps room for it at the bottom.
+  function drawingBox() {
+    const sb = (svg.node() as SVGSVGElement).getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const r of visibleShapes()) {
+      if (r.right < sb.left || r.left > sb.right || r.bottom < sb.top || r.top > sb.bottom) continue;
       x0 = Math.min(x0, Math.max(r.left, sb.left)); x1 = Math.max(x1, Math.min(r.right, sb.right));
       y0 = Math.min(y0, Math.max(r.top, sb.top)); y1 = Math.max(y1, Math.min(r.bottom, sb.bottom));
-    });
+    }
     return x1 > x0 ? { x0, y0, x1, y1 } : null;
   }
   function placeCaption() {
@@ -200,19 +209,71 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
     caption.style.top = `${Math.round(Math.min(top, st.height - caption.offsetHeight - 4))}px`;
     caption.classList.add('on');
   }
+
+  // A scene's camera is drawn for a typical window. In a short window the
+  // stage's top edge can cut a heading or label that sits just above the
+  // camera, right under the top line. Once the camera arrives, the engine
+  // checks the top edge: a label or shape that the edge cuts, or that comes
+  // closer than EDGE px, pulls the camera back just enough to show it whole.
+  // Tall shapes that run past the edge on purpose (a street, a wall) and
+  // anything far past it stay as drawn. The other edges are left alone.
+  // The fitted camera is kept per frame until the window changes size.
+  const EDGE = 10;
+  const fits = new Map<State, number[]>();
+  let curState: State | null = null;
+  function fitCamera(animate: boolean, done: () => void) {
+    const el = svg.node() as SVGSVGElement;
+    const sb = el.getBoundingClientRect();
+    const ctm = el.getScreenCTM();
+    if (!curState || !ctm || root.classList.contains('quiet') || sb.width < 10 || sb.height < 10) { done(); return; }
+    const maxY = sb.height * 0.15;
+    let y0 = sb.top;
+    for (const r of visibleShapes()) {
+      if (r.right <= sb.left || r.left >= sb.right || r.bottom <= sb.top || r.top >= sb.bottom) continue;
+      if (r.height > sb.height * 0.25) continue;
+      if (r.top < sb.top + EDGE && sb.top + EDGE - r.top <= maxY) y0 = Math.min(y0, r.top - EDGE);
+    }
+    if (y0 === sb.top) { done(); return; }
+    const x0 = sb.left, x1 = sb.right, y1 = sb.bottom;
+    const inv = ctm.inverse();
+    const a = new DOMPoint(x0, y0).matrixTransform(inv);
+    const b = new DOMPoint(x1, y1).matrixTransform(inv);
+    const to = [a.x, a.y, b.x - a.x, b.y - a.y];
+    fits.set(curState, to);
+    const from = (svg.attr('viewBox') || '').split(' ').map(Number);
+    if (animate && !RM && from.length === 4) {
+      svg.transition().duration(300).ease(easeCubicInOut).attrTween('viewBox', () => {
+        const f = interpolate(from, to);
+        return (t: number) => f(t).join(' ');
+      }).on('end', done);
+    } else { svg.attr('viewBox', to.join(' ')); done(); }
+  }
+  /** After the camera arrives: fit it, then place the caption. */
+  function settle(animate = true) {
+    fitCamera(animate, placeCaption);
+  }
   let capTimer = 0;
-  const onResize = () => { window.clearTimeout(capTimer); capTimer = window.setTimeout(placeCaption, 120); };
+  const onResize = () => {
+    window.clearTimeout(capTimer);
+    capTimer = window.setTimeout(() => {
+      fits.clear();
+      if (curState) { svg.interrupt(); svg.attr('viewBox', curState.camera.join(' ')); }
+      settle(false);
+    }, 120);
+  };
   window.addEventListener('resize', onResize, { signal });
 
   function applyState(st: State, animate: boolean) {
     const tr: Tr = (sel: any, ms = MOVE) => (animate && !RM ? sel.transition().duration(ms).ease(easeCubicInOut) : sel);
     const from = (svg.attr('viewBox') || '').split(' ').map(Number);
+    curState = st;
+    const cam = fits.get(st) ?? st.camera;
     if (animate && !RM && from.length === 4) {
       svg.transition().duration(MOVE).ease(easeCubicInOut).attrTween('viewBox', () => {
-        const f = interpolate(from, st.camera);
+        const f = interpolate(from, cam);
         return (t: number) => f(t).join(' ');
       });
-    } else svg.attr('viewBox', st.camera.join(' '));
+    } else svg.attr('viewBox', cam.join(' '));
     for (const [k, g] of Object.entries(S.layers)) tr(g, 700).attr('opacity', st.show[k] ?? 0);
     S.apply?.(st, tr);
     tr(agents).attr('cx', (i: number) => st.agent(i).x).attr('cy', (i: number) => st.agent(i).y)
@@ -365,7 +426,7 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
     capRoom.textContent = f.caption ?? '';
     caption.classList.remove('on');
     window.clearTimeout(capTimer);
-    capTimer = window.setTimeout(placeCaption, animate && !RM ? MOVE + 30 : 30);
+    capTimer = window.setTimeout(() => settle(animate), animate && !RM ? MOVE + 30 : 30);
     renderCopy(f);
     if (RM && animate) {
       // Cross-fade instead of moving.
@@ -529,7 +590,8 @@ export function startStory(root: HTMLElement, input: StoryInput, opts: {
       renderCopy(frames[0]);
       caption.textContent = frames[0].caption ?? '';
       capRoom.textContent = frames[0].caption ?? '';
-      capTimer = window.setTimeout(placeCaption, 1050 + MOVE + S.cast * 20 + 30);
+      curState = firstState;
+      capTimer = window.setTimeout(() => settle(), 1050 + MOVE + S.cast * 20 + 30);
       S.reset(frames[0].scene);
       for (const [k, g] of Object.entries(S.layers)) g.attr('opacity', firstState.show[k] ?? 0);
       S.apply?.(firstState, (sel: any) => sel);

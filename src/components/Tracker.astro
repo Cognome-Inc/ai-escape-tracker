@@ -4,7 +4,7 @@
 // so a shared link opens the chart with the dot selected and shows the
 // incident's own preview image.
 import { todayUTC } from '../lib/dates';
-import { getIncidents, incidentPath, SITE_URL } from '../lib/incidents';
+import { getIncidents, incidentPath, LIVE_URL } from '../lib/incidents';
 import { METHODS, METHOD_KEYS } from '../lib/methods';
 import { companyColor } from '../lib/companies';
 import {
@@ -47,14 +47,14 @@ const hrefOf = (p: Point) => chartPath(base, p.id);
 const chartSvg = layout ? renderChartSvg(layout, hrefOf, selected) : '';
 const sel = points.find((p) => p.id === selected);
 const linksFor = (p: Point) => ({
-  shareUrl: `${SITE_URL}chart/${p.id}/`,
+  shareUrl: `${LIVE_URL}chart/${p.id}/`,
   pageUrl: incidentPath(base, p.id),
   playUrl: `${chartPath(base, p.id)}?play=1`,
 });
 const stories = Object.fromEntries(
   incidents.filter((i) => i.data.story).map((i) => [i.id, { title: i.data.title, sources: i.data.sources, story: i.data.story }]),
 );
-const data = JSON.stringify({ today, start: CHART_START, base, site: SITE_URL, points, stories, selected: selected ?? null, salesLines: salesLines() }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ today, start: CHART_START, base, points, stories, selected: selected ?? null, salesLines: salesLines() }).replace(/</g, '\\u003c');
 ---
 
 <div class="tracker">

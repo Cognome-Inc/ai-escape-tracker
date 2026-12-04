@@ -56,15 +56,19 @@ const BORDERLINE = 'The event is documented, but whether it meets the definition
         the researchers who saw the incident, or an official record.
       </p>
 
-      <h2>Suggest an incident or a correction</h2>
+      <h2 id="suggest">Suggest an incident or a correction</h2>
       <p>
-        Use GitHub to suggest a change. Open an issue to{' '}
-        <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>suggest an incident</a> or to{' '}
-        <a href={`${REPO_URL}/issues/new?template=correction.yml`}>request a correction</a>. You can also open a pull
-        request. Cognome reviews every suggestion before it goes live. We do not allow comments on the site. If you'd
-        like to contact us privately, email <a href="mailto:tracker@cognome.com">tracker@cognome.com</a>. Companies and
-        anyone else can use this address.
+        Have an incident for us? Just email{' '}
+        <a href="mailto:tracker@cognome.com?subject=Incident%20suggestion">tracker@cognome.com</a> with a link to a
+        public source. Or if you want to{' '}
+        <a href={`${REPO_URL}/issues/new?template=suggest-incident.yml`}>put it into GitHub</a> for us, that'd be
+        awesome.
       </p>
+      <p>
+        Spotted an error? <a href="mailto:tracker@cognome.com">Email us</a>, or{' '}
+        <a href={`${REPO_URL}/issues/new?template=correction.yml`}>request a correction on GitHub</a>.
+      </p>
+      <p>Cognome reviews every suggestion before it goes live. We do not allow comments on the site.</p>
 
       <h2>Reuse the data</h2>
       <p>

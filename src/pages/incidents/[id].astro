@@ -4,7 +4,7 @@
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { formatDate } from '../../lib/dates';
-import { getIncidents, REPO_URL, SITE_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
+import { getIncidents, LIVE_URL, REPO_URL, SITE_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
 import { METHODS } from '../../lib/methods';
 import { chartPath, companyLabel, REACH_LABELS } from '../../lib/chart';
 
@@ -22,7 +22,7 @@ const { incident, all } = Astro.props;
 const d = incident.data;
 const base = import.meta.env.BASE_URL;
 const pageUrl = `${SITE_URL}incidents/${incident.id}/`;
-const image = `${pageUrl}og.png`;
+const image = `${LIVE_URL}incidents/${incident.id}/og.png`;
 const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact month not known)' }[d.date_occurred_precision];
 // When the sources give only a bound, the label replaces the date.
 const occurred = d.date_occurred_label ?? formatDate(d.date_occurred);
