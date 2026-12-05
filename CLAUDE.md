@@ -141,7 +141,7 @@ First-visit walkthrough (`src/scripts/tour.ts`):
 - "Skip tour", "Skip to the tracker" and Escape end the tour.
 - Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
 - A light gray wash dims the rest of the page. The part being explained stays bright. The last step has no wash.
-- A bar at the bottom holds Back, a Pause button (Play when paused, in the same place), the step count ("Step 3 of 8") and Next. The page above it shrinks, so the bar covers nothing. The welcome card has no bar. The last step shows Back only.
+- A bar at the bottom holds Back, a round Pause button (Play when paused, in the same place), the step count ("Step 3 of 8") and Next. Pause and Play show an icon only, as in the story player, with an accessible label. Phones shorten the count to "6 of 8" in small type. Back, Pause, the count and Next never overlap, down to a 320 px wide screen. The page above the bar shrinks, so the bar covers nothing. The welcome card has no bar. The last step shows Back only.
 - The controls work as in the story player. Back and Next move one step and pause. Play resumes. Space pauses and plays. The arrow keys move one step and pause. There is no speed control.
 - The tour pauses while the browser tab is hidden and resumes when it shows again.
 - Timing: a step shows for at least 3 seconds. A longer callout gets 1 second plus 0.25 seconds a word. A step with its own animation keeps its callout up at least 1.5 seconds after the animation ends. The last step has no timer. From "Start the tour" to the last step takes about 31 seconds (about 24 seconds with reduce motion).
@@ -153,9 +153,12 @@ First-visit walkthrough (`src/scripts/tour.ts`):
   5. The size key builds out above the bottom axis, one row about every second. The callout reads "The bigger the dot, the further it got."
   6. The key collapses and the dot pulses: "Click a dot to learn more about that escape." The step does not wait for a click. Clicking the dot moves on.
   7. The story ring and label.
-  8. The dot selected with its panel open. The tour waits until the panel has settled, then shows two callouts over the chart, clear of the panel summary: "1. Click here to watch the story", with a line to the panel's "Watch the story", and "2. Close this panel to explore the tracker", with a line to the panel's ×. The step waits for the visitor. "Watch the story", the ×, another dot or a filter ends the tour and does its own job. The story plays as it does outside the tour, and the tour does not come back.
-- On phones the last step's two callouts sit above the pull-up panel. They cover the counter and the filters.
+  8. The dot selected with its panel open. The tour waits until the panel has settled. Then it rings the panel's "Watch the story" and its × with the same outline (`.tour-ring`). The step waits for the visitor. "Watch the story", the ×, another dot or a filter ends the tour and does its own job. The story plays as it does outside the tour, and the tour does not come back.
+- The last step on wide screens shows two callouts over the chart, clear of the panel summary: "Click here to watch a story", pointing at "Watch the story", and "Or close this panel to explore the tracker", with a line to the ×.
+- The last step on phones (upright and sideways) shows no callouts and no lines. The bar holds Back and one line beside it: "Tap the button to watch a story. Or tap × to explore the tracker." Nothing covers the ×, "Watch the story", Skip tour or Back.
+- A short panel scrolls inside itself, never the page, until "Watch the story" shows. The panel's top row with the × stays pinned at the top of the panel during the last step, so both rings stay in view.
 - The copy lives in `tour.ts`. "Click" reads "Tap" on phones.
+- Test every way out with real touch events, not mouse clicks, at upright and sideways phone sizes: Skip tour, Back, Pause and Next on every step, and "Watch the story", the ×, another dot and a filter on the last step.
 - With reduce motion on, the tour still plays on its own. Animated steps show their end state, and callouts cross-fade.
 - The tour never leaves the page blocked. If a step cannot find the part it points at, or the panel never settles (3 seconds), the wash goes, nothing is blocked and the bar shows Back and Next.
 - `?tour=1&tourstep=<n>` opens the tour paused at a step, for review screenshots (0 is the welcome card). `?tour=0` keeps it shut.
