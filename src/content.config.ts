@@ -6,6 +6,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import {
+  countingDate,
   isValidFullDate,
   isValidPartialDate,
   periodStart,
@@ -169,6 +170,15 @@ export const incidentSchema = z
   })
   .superRefine((data, ctx) => {
     const today = todayUTC();
+
+    // Every incident needs a counting date for the counter (METHODOLOGY.md section 5).
+    if (data.date_occurred_label && !countingDate({ ...data, company: data.ai_company })) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['date_occurred_label'],
+        message: 'No counting date: write date_occurred_label as a bound ("April 2026 or later") or a range ("July 25 to 28, 2026").',
+      });
+    }
 
     if (periodStart(data.date_occurred) > periodStart(data.date_reported)) {
       ctx.addIssue({

@@ -41,6 +41,11 @@ const cases = [
       'Borderline needs borderline_reason',
     ],
   },
+  {
+    // Valid except date_occurred_label, which gives no counting date.
+    fixture: 'tests/fixtures/invalid-date-label.md',
+    expected: ['data does not match collection schema', 'date_occurred_label: No counting date'],
+  },
 ];
 const target = path.join(root, 'src/content/incidents/zz-validation-test-fixture.md');
 

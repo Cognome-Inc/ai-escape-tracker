@@ -73,7 +73,7 @@ Do not guess a day or a month. Put every date in quotes.
 
 If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
 
-Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". The label replaces the date text on the chart, the list, the panel and the incident page.
+Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". When the sources give a range of days, `date_occurred_label` gives the range, for example "July 25 to 28, 2026". The label replaces the date text on the chart, the list, the panel and the incident page.
 
 How the timeline places each incident:
 
@@ -82,12 +82,13 @@ How the timeline places each incident:
 
 The chart draws every dot solid.
 
-**Counting date.** Every incident has a counting date. The site works it out from `date_occurred` and `date_reported`. The counting date is never written into `date_occurred`, which keeps only the precision the sources give.
+**Counting date.** Every incident has a counting date. The site works it out from `date_occurred`, `date_occurred_label` and `date_reported`. The counting date is never written into `date_occurred`, which keeps only the precision the sources give.
 
 - When the sources give the day of the escape, the counting date is that day.
 - When the sources give only the month, the counting date is the 15th of that month. If `date_reported` is earlier than the 15th, the counting date is `date_reported`.
 - When the sources give only the year, or no date for the escape, the counting date is `date_reported`.
-- When `date_occurred_label` gives a bound or a range, the incident has no counting date. It does not set the counter.
+- When `date_occurred_label` gives a bound, such as "April 2026 or later", the counting date is `date_reported`.
+- When `date_occurred_label` gives a range, such as "July 25 to 28, 2026", the counting date is the last day of the range.
 
 When the counting date is not a known escape day, the panel and the incident page say so in plain words. For example: "April 2026. The day isn't published. Counted as April 15."
 

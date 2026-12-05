@@ -238,12 +238,13 @@ Motion:
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
 - `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
 - `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
-- Every incident has a counting date, worked out in code (`countingDate` in `src/lib/dates.ts`, METHODOLOGY.md section 5). Escape day known: that day. Only the month known: the 15th, or `date_reported` if that is earlier. Only the year known, or no escape date: `date_reported`. An incident with `date_occurred_label` (a bound or a range) has no counting date; ask James Green before you give it one.
+- Every incident has a counting date, worked out in code (`countingDate` in `src/lib/dates.ts`, METHODOLOGY.md section 5). Escape day known: that day. Only the month known: the 15th, or `date_reported` if that is earlier. Only the year known, or no escape date: `date_reported`. A bound label ("April 2026 or later"): `date_reported`. A range label ("July 25 to 28, 2026"): the last day of the range.
+- The schema fails an incident with no counting date: a `date_occurred_label` must be a bound ending "or later" or a range written "July 25 to 28, 2026" or "July 30 to August 2, 2026".
 - Never write a counting date into `date_occurred`. It keeps only the precision the sources give.
 - The counter counts days from the most recent counting date across all incidents, Borderline included.
-- When the counting date is not a known escape day, the panel ("Date" row) and the incident page ("Date occurred") say so in plain words (`countingNote` in `src/lib/dates.ts`). Examples: "November 9, 2026. Date Anthropic disclosed it. The escape happened on or before this date." and "January 2026. The day isn't published. Counted as January 15." The chart does not change.
+- When the counting date is not a known escape day, the panel ("Date" row) and the incident page ("Date occurred") say so in plain words (`countingNote` in `src/lib/dates.ts`). Examples: "November 9, 2026. Date Anthropic disclosed it. The escape happened on or before this date.", "January 2026. The day isn't published. Counted as January 15.", "April 2026 or later. Counted from July 30, 2026, the date Anthropic disclosed it." and "July 25 to 28, 2026. Counted as July 28." "Disclosed" names the company only when its own primary source came out on `date_reported`; otherwise the text says "first reported". The chart does not change.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
-- `date_occurred_label` replaces the date text when the sources give only a bound, for example "April 2026 or later".
+- `date_occurred_label` replaces the date text when the sources give only a bound, for example "April 2026 or later", or a range, for example "July 25 to 28, 2026".
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.
 - Each source has `title`, `url`, `publisher`, `date` and `primary`.
 - The body holds the full account.
@@ -251,8 +252,8 @@ Motion:
 
 ## The validation test
 
-- `tests/fixtures/invalid-incident.md` and `tests/fixtures/invalid-status.md` are deliberately invalid. Do not fix them.
-- `invalid-incident.md` breaks the basic field rules. `invalid-status.md` is valid except for its statuses (Escaped and Reported together, Borderline without a reason). Basic field errors stop the cross-field checks from running, so the status rules need their own fixture.
+- `tests/fixtures/invalid-incident.md`, `tests/fixtures/invalid-status.md` and `tests/fixtures/invalid-date-label.md` are deliberately invalid. Do not fix them.
+- `invalid-incident.md` breaks the basic field rules. `invalid-status.md` is valid except for its statuses (Escaped and Reported together, Borderline without a reason). Basic field errors stop the cross-field checks from running, so the status rules need their own fixture. `invalid-date-label.md` is valid except for a `date_occurred_label` that gives no counting date.
 - `scripts/test-validation.mjs` copies each fixture into the incidents folder in turn, runs `astro sync`, expects named errors and deletes the copy.
 - The fixtures never reach the published site.
 
