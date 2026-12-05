@@ -5,6 +5,7 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3';
 import { COMPANY_NOT_NAMED, companyColor } from './companies';
 import { DOT_OUTLINE, METHODS, type MethodKey } from './methods';
+import { countingDate, countingNote } from './dates';
 
 export { COMPANY_NOT_NAMED };
 
@@ -47,8 +48,10 @@ export interface Point {
   dateLabel: string;
   /** Sort key inside a company's staircase. */
   sortDate: string;
-  /** Day-precision date_occurred, if known. Used for "days since". */
-  day: string | null;
+  /** The date the counter counts from (countingDate in dates.ts). Null for a bound or range label. */
+  counted: string | null;
+  /** Plain words when the counting date is not a known escape day (countingNote in dates.ts). */
+  dateNote: string | null;
   /** Id of the incident whose story this dot plays, if any. */
   storyId: string | null;
   hasStory: boolean;
@@ -76,7 +79,7 @@ export interface PointInput {
   summary: string;
   environment: 'testing' | 'real-world';
   model: string;
-  sources: { title: string; url: string; publisher: string }[];
+  sources: { title: string; url: string; publisher: string; date: string; primary: boolean }[];
   story?: { callout: string } | undefined;
   story_link?: { incident: string; callout: string; intro: string } | undefined;
 }
@@ -113,6 +116,7 @@ export function companyLabel(company: string): string {
 }
 
 export function toPoint(i: PointInput): Point {
+  const counting = { ...i, company: companyLabel(i.ai_company) };
   const parts = i.date_occurred.split('-').length;
   const exact = parts > 1;
   const month = exact ? i.date_occurred.slice(0, 7) : i.date_reported.slice(0, 7);
@@ -130,7 +134,8 @@ export function toPoint(i: PointInput): Point {
     exact,
     dateLabel,
     sortDate: parts === 3 ? i.date_occurred : exact ? `${month}-15` : i.date_reported,
-    day: parts === 3 ? i.date_occurred : null,
+    counted: countingDate(counting),
+    dateNote: countingNote(counting),
     storyId: i.story ? i.id : i.story_link?.incident ?? null,
     hasStory: Boolean(i.story || i.story_link),
     callout: i.story?.callout ?? i.story_link?.callout ?? null,
@@ -142,12 +147,17 @@ export function toPoint(i: PointInput): Point {
   };
 }
 
+/** The incident with the most recent counting date: it sets the counter. */
+export function lastCounted(points: Point[]): Point | null {
+  return points.filter((p) => p.counted).sort((a, b) => a.counted!.localeCompare(b.counted!)).at(-1) ?? null;
+}
+
 /**
- * Days since the last escape. Counts from the most recent incident whose
- * date_occurred has day precision. Month-only and year-only dates never count.
+ * Days since the last known escape. Counts from the most recent counting date
+ * across all incidents, Borderline included (METHODOLOGY.md section 5).
  */
 export function daysSinceLastEscape(points: Point[], today: string): number | null {
-  const last = points.map((p) => p.day).filter((d): d is string => !!d).sort().at(-1);
+  const last = lastCounted(points)?.counted;
   return last ? Math.max(0, daysBetween(last, today)) : null;
 }
 

@@ -3,7 +3,7 @@
 // exists, a large "Watch the story" button and the story as text, folded shut.
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
-import { formatDate } from '../../lib/dates';
+import { countingNote, formatDate } from '../../lib/dates';
 import { getIncidents, LIVE_URL, REPO_URL, SITE_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
 import { METHODS } from '../../lib/methods';
 import { chartPath, companyLabel, REACH_LABELS } from '../../lib/chart';
@@ -23,9 +23,10 @@ const d = incident.data;
 const base = import.meta.env.BASE_URL;
 const pageUrl = `${SITE_URL}incidents/${incident.id}/`;
 const image = `${LIVE_URL}incidents/${incident.id}/og.png`;
-const precisionNote = { day: '', month: ' (exact day not known)', year: ' (exact month not known)' }[d.date_occurred_precision];
 // When the sources give only a bound, the label replaces the date.
 const occurred = d.date_occurred_label ?? formatDate(d.date_occurred);
+// When the escape day is not known, say which date the counter uses (METHODOLOGY.md section 5).
+const dateNote = countingNote({ ...d, company: companyLabel(d.ai_company) });
 
 // The story this incident plays: its own, or the one it links to.
 const storyOwner = d.story ? incident : d.story_link ? all.find((i) => i.id === d.story_link!.incident) : undefined;
@@ -73,7 +74,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
           ))}
         </dd>
         <dt>Date occurred</dt>
-        <dd>{occurred}{d.date_occurred_label ? '' : precisionNote}</dd>
+        <dd>{dateNote ?? occurred}</dd>
         <dt>Date reported</dt>
         <dd>{formatDate(d.date_reported)}</dd>
         <dt>AI company</dt>

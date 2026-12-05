@@ -65,7 +65,8 @@ if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the
 // The safety sign must hold the real number in plain HTML.
 const flip = /<p class="flip" id="flip" data-days(?:="(\d*)")?[^>]*>([\s\S]*?)<\/p>/.exec(index);
 if (!flip) problems.push('index.html: the safety sign is missing.');
-else if (incidents.some((i) => i.date_occurred.split('-').length === 3)) {
+// Every incident without a date_occurred_label has a counting date (src/lib/dates.ts).
+else if (incidents.some((i) => !i.date_occurred_label)) {
   const shown = flip[2].replace(/<[^>]+>/g, '').replace(/\s/g, '');
   if (!flip[1] || Number(shown) !== Number(flip[1])) problems.push(`index.html: the sign shows "${shown}", not the number of days (${flip[1]}).`);
 }

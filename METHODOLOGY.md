@@ -63,11 +63,6 @@ Each incident has two dates.
 - `date_occurred` is the date the incident happened. The timeline uses this date.
 - `date_reported` is the date of the first public report.
 
-How the timeline places each incident:
-
-- When the sources give the month or the day, the incident sits at the month of `date_occurred`. The chart draws a solid dot.
-- When the sources give only the year, the incident sits at the month of `date_reported`. The chart draws a hollow dot. The label says "On or before" that month.
-
 Use only the precision that the sources support.
 
 - Use `"YYYY-MM-DD"` when the sources give the day.
@@ -76,11 +71,27 @@ Use only the precision that the sources support.
 
 Do not guess a day or a month. Put every date in quotes.
 
+If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
+
 Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". The label replaces the date text on the chart, the list, the panel and the incident page.
 
-**Days since the last escape.** The home page counts days from the most recent incident whose `date_occurred` has day precision. Incidents with only a month or a year never count toward this number, because their exact day is unknown.
+How the timeline places each incident:
 
-If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
+- When the sources give the month or the day, the incident sits at the month of `date_occurred`.
+- When the sources give only the year, the incident sits at the month of `date_reported`. The label says "On or before" that month.
+
+The chart draws every dot solid.
+
+**Counting date.** Every incident has a counting date. The site works it out from `date_occurred` and `date_reported`. The counting date is never written into `date_occurred`, which keeps only the precision the sources give.
+
+- When the sources give the day of the escape, the counting date is that day.
+- When the sources give only the month, the counting date is the 15th of that month. If `date_reported` is earlier than the 15th, the counting date is `date_reported`.
+- When the sources give only the year, or no date for the escape, the counting date is `date_reported`.
+- When `date_occurred_label` gives a bound or a range, the incident has no counting date. It does not set the counter.
+
+When the counting date is not a known escape day, the panel and the incident page say so in plain words. For example: "April 2026. The day isn't published. Counted as April 15."
+
+**Days since the last known escape.** The home page counts days from the most recent counting date across all incidents. Borderline incidents count too.
 
 ## 6. Escape methods
 
@@ -130,7 +141,7 @@ Each incident has one or more statuses. Every incident has exactly one of Escape
 
 A Borderline incident says why in `borderline_reason`, in one or two plain sentences. The incident page shows the reason.
 
-A Borderline incident counts like any other. If its date has day precision, it resets the "days without an AI escape" counter.
+A Borderline incident counts like any other. Its counting date (section 5) can reset the "days since the last known escape" counter.
 
 Status changes:
 

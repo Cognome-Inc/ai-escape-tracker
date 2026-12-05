@@ -81,7 +81,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - `status` is a list. Every incident has exactly one of Escaped or Reported, never both. Disputed and Borderline are optional and can go with either.
 - A Borderline incident needs `borderline_reason`: why it is open to debate, in one or two plain sentences. The incident page shows it.
 - Every status shows on the panel, the incident page, the list page and the hover card.
-- A Borderline incident with a day-precise date resets the "days without an AI escape" counter, like any other incident.
+- A Borderline incident resets the "days since the last known escape" counter through its counting date, like any other incident.
 - There is no Borderline filter. Do not add one.
 
 ## Look
@@ -92,7 +92,7 @@ Read STORY_STYLE.md before you touch a story. It holds the writing and screen ru
 
 The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Text runs one step above the browser default: the root font size is 17 px. Top to bottom:
 
-1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days without an AI escape*". Directly under it, a subheading at body size in dark text: "*That we know of. Escapes are often disclosed weeks or months later."
+1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days since the last known escape*". Directly under it, a subheading at body size in dark text: "*Some escapes have no published date. Those count from the day they were disclosed."
 2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Confirmed, Not yet confirmed, Disputed). The company buttons are the color key on wide screens.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
 4. One line under the chart: the size key ("Dot size: how far it got") and "See every incident as a list".
@@ -238,7 +238,10 @@ Motion:
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
 - `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
 - `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
-- Days since the last escape count only from incidents whose `date_occurred` has day precision.
+- Every incident has a counting date, worked out in code (`countingDate` in `src/lib/dates.ts`, METHODOLOGY.md section 5). Escape day known: that day. Only the month known: the 15th, or `date_reported` if that is earlier. Only the year known, or no escape date: `date_reported`. An incident with `date_occurred_label` (a bound or a range) has no counting date; ask James Green before you give it one.
+- Never write a counting date into `date_occurred`. It keeps only the precision the sources give.
+- The counter counts days from the most recent counting date across all incidents, Borderline included.
+- When the counting date is not a known escape day, the panel ("Date" row) and the incident page ("Date occurred") say so in plain words (`countingNote` in `src/lib/dates.ts`). Examples: "November 9, 2026. Date Anthropic disclosed it. The escape happened on or before this date." and "January 2026. The day isn't published. Counted as January 15." The chart does not change.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
 - `date_occurred_label` replaces the date text when the sources give only a bound, for example "April 2026 or later".
 - `date_occurred` allows `"YYYY-MM-DD"`, `"YYYY-MM"` or `"YYYY"`. The other dates need `"YYYY-MM-DD"`. Source dates allow all three.

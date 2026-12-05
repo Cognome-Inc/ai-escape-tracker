@@ -63,3 +63,71 @@ export function formatDate(value: string): string {
   if (m) return `${MONTHS[Number(m) - 1]} ${y}`;
   return y;
 }
+
+/** "March 27, 2026" from "2026-03-27". */
+function dayText(date: string): string {
+  const [y, m, d] = date.split('-');
+  return `${MONTHS[Number(m) - 1]} ${Number(d)}, ${y}`;
+}
+
+export interface DateSource {
+  publisher: string;
+  date: string;
+  primary: boolean;
+}
+
+export interface CountingInput {
+  date_occurred: string;
+  date_reported: string;
+  date_occurred_label?: string | undefined;
+  /** Company name as shown on the site, for example "Anthropic". */
+  company: string;
+  sources: DateSource[];
+}
+
+/**
+ * The date the "days since the last known escape" counter counts from
+ * (METHODOLOGY.md section 5). date_occurred keeps only the precision the
+ * sources give; this works out the counting date from it.
+ * - Escape day known: that day.
+ * - Only the month known: the 15th, or date_reported if that is earlier.
+ * - Only the year known: date_reported.
+ * - A date_occurred_label (a bound or a range): null. James Green decides
+ *   these one by one. They do not set the counter.
+ */
+export function countingDate(i: CountingInput): string | null {
+  if (i.date_occurred_label) return null;
+  const p = precisionOf(i.date_occurred);
+  if (p === 'day') return i.date_occurred;
+  if (p === 'month') {
+    const mid = `${i.date_occurred}-15`;
+    return i.date_reported < mid ? i.date_reported : mid;
+  }
+  return i.date_reported;
+}
+
+/**
+ * Plain words for a counting date that is not a known escape day, for the
+ * panel and the incident page. Null when the escape day is known, or when a
+ * date_occurred_label already says what the sources give.
+ */
+export function countingNote(i: CountingInput): string | null {
+  const counted = countingDate(i);
+  if (!counted) return null;
+  const p = precisionOf(i.date_occurred);
+  if (p === 'day') return null;
+  if (p === 'month') {
+    const [y, m] = i.date_occurred.split('-');
+    const month = MONTHS[Number(m) - 1];
+    const asWhat = counted === i.date_reported && counted < `${i.date_occurred}-15`
+      ? `${dayText(counted).replace(/, \d{4}$/, '')}, the day it was reported`
+      : `${month} 15`;
+    return `${month} ${y}. The day isn't published. Counted as ${asWhat}.`;
+  }
+  // Year only. Name the company when its own primary source came out that day.
+  const own = i.sources.some(
+    (s) => s.primary && s.publisher.startsWith(i.company) && i.date_reported.startsWith(s.date),
+  );
+  const who = own ? `Date ${i.company} disclosed it.` : 'Date it was first reported.';
+  return `${dayText(counted)}. ${who} The escape happened on or before this date.`;
+}
