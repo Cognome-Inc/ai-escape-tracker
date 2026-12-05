@@ -34,6 +34,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
   <p class="panel-summary">${esc(p.summary)}</p>
   ${p.hasStory ? `<a class="btn-primary panel-play" href="${esc(links.playUrl)}" data-play="${esc(p.id)}">Watch the story</a>` : ''}
   <dl class="panel-facts">
+    ${p.dateNote ? `<dt>Date</dt><dd>${esc(p.dateNote)}</dd>` : ''}
     <dt>How far it got</dt><dd>${p.reach} of 5. ${esc(REACH_LABELS[p.reach])}</dd>
     <dt>Escape method</dt><dd>${esc(METHODS[p.method].label)}</dd>
     <dt>Status</dt><dd>${esc(statusText(p.status))}</dd>

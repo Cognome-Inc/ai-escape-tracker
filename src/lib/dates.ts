@@ -63,3 +63,94 @@ export function formatDate(value: string): string {
   if (m) return `${MONTHS[Number(m) - 1]} ${y}`;
   return y;
 }
+
+/** "March 27, 2026" from "2026-03-27". */
+function dayText(date: string): string {
+  const [y, m, d] = date.split('-');
+  return `${MONTHS[Number(m) - 1]} ${Number(d)}, ${y}`;
+}
+
+export interface DateSource {
+  publisher: string;
+  date: string;
+  primary: boolean;
+}
+
+export interface CountingInput {
+  date_occurred: string;
+  date_reported: string;
+  date_occurred_label?: string | undefined;
+  /** Company name as shown on the site, for example "Anthropic". */
+  company: string;
+  sources: DateSource[];
+}
+
+/** The last day of a range label such as "July 25 to 28, 2026" or "July 30 to August 2, 2026". */
+function rangeEnd(label: string): string | null {
+  const names = MONTHS.join('|');
+  const m = new RegExp(`^(${names}) (\\d{1,2}) to (?:(${names}) )?(\\d{1,2}), (\\d{4})$`).exec(label);
+  if (!m) return null;
+  const [, , , toMonth, toDay, year] = m;
+  const month = MONTHS.indexOf(toMonth ?? m[1]) + 1;
+  const date = `${year}-${String(month).padStart(2, '0')}-${toDay.padStart(2, '0')}`;
+  return isValidFullDate(date) ? date : null;
+}
+
+/** A bound label such as "April 2026 or later". */
+const isBound = (label: string) => / or later$/.test(label);
+
+/**
+ * The date the "days since the last known escape" counter counts from
+ * (METHODOLOGY.md section 5). date_occurred keeps only the precision the
+ * sources give; this works out the counting date from it.
+ * - Escape day known: that day.
+ * - Only the month known: the 15th, or date_reported if that is earlier.
+ * - Only the year known: date_reported.
+ * - A bound label ("April 2026 or later"): date_reported.
+ * - A range label ("July 25 to 28, 2026"): the last day of the range.
+ * Null only for a label that is neither. The schema rejects that.
+ */
+export function countingDate(i: CountingInput): string | null {
+  const label = i.date_occurred_label;
+  if (label) return isBound(label) ? i.date_reported : rangeEnd(label);
+  const p = precisionOf(i.date_occurred);
+  if (p === 'day') return i.date_occurred;
+  if (p === 'month') {
+    const mid = `${i.date_occurred}-15`;
+    return i.date_reported < mid ? i.date_reported : mid;
+  }
+  return i.date_reported;
+}
+
+/** True when the company's own primary source came out on date_reported. */
+function companyDisclosed(i: CountingInput): boolean {
+  return i.sources.some((s) => s.primary && s.publisher.startsWith(i.company) && i.date_reported.startsWith(s.date));
+}
+
+/** "July 28" from "2026-07-28". */
+const monthDay = (date: string) => dayText(date).replace(/, \d{4}$/, '');
+
+/**
+ * Plain words for a counting date that is not a known escape day, for the
+ * panel and the incident page. Null when the escape day is known.
+ */
+export function countingNote(i: CountingInput): string | null {
+  const counted = countingDate(i);
+  if (!counted) return null;
+  const label = i.date_occurred_label;
+  if (label && isBound(label)) {
+    const who = companyDisclosed(i) ? `the date ${i.company} disclosed it` : 'the date it was first reported';
+    return `${label}. Counted from ${dayText(counted)}, ${who}.`;
+  }
+  if (label) return `${label}. Counted as ${monthDay(counted)}.`;
+  const p = precisionOf(i.date_occurred);
+  if (p === 'day') return null;
+  if (p === 'month') {
+    const [y, m] = i.date_occurred.split('-');
+    const month = MONTHS[Number(m) - 1];
+    const asWhat = counted < `${i.date_occurred}-15` ? `${monthDay(counted)}, the day it was reported` : `${month} 15`;
+    return `${month} ${y}. The day isn't published. Counted as ${asWhat}.`;
+  }
+  const who = companyDisclosed(i) ? `Date ${i.company} disclosed it.` : 'Date it was first reported.';
+  return `${dayText(counted)}. ${who} The escape happened on or before this date.`;
+}
