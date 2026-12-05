@@ -404,7 +404,8 @@ td.date { white-space: nowrap; }
   @keyframes pull-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
   .chart-prompt { display: none; }
   /* Under the chart: the color key; the tap prompt and size key on one row; the Cognome message; the list link. */
-  .chart-key { display: flex; justify-content: center; flex-wrap: nowrap; gap: 0 8px; font-size: min(0.8125rem, 3.05vw); }
+  /* One line when the companies fit; a second line when they do not, so nothing runs off the screen. */
+  .chart-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 8px; font-size: min(0.8125rem, 3.05vw); }
   .chart-key li { gap: 4px; }
   .chart-key .cdot { width: 8px; height: 8px; }
   .chart-foot { flex-direction: column; align-items: stretch; gap: 6px; font-size: 0.8125rem; }
@@ -466,8 +467,10 @@ td.date { white-space: nowrap; }
   .controls .select select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 5px 20px 5px 10px; -webkit-appearance: none; appearance: none; }
   .controls .select::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border-right: 1px solid var(--text); border-bottom: 1px solid var(--text); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
   .stage-row { grid-column: 1 / -1; grid-row: 2; }
-  .chart-key { display: flex; grid-column: 1; grid-row: 3; align-self: center; flex-wrap: nowrap; }
-  .chart-foot { grid-column: 2; grid-row: 3; justify-content: flex-end; font-size: 0.8125rem; }
+  /* The color key spans the row, so it never widens the counter's column. It wraps to a second line
+     when it would run into the size key, which sits at the right end of the same row. */
+  .chart-key { display: flex; grid-column: 1 / -1; grid-row: 3; align-self: center; justify-self: start; flex-wrap: wrap; gap: 2px 10px; max-width: calc(100% - 210px); }
+  .chart-foot { grid-column: 1 / -1; grid-row: 3; justify-self: end; justify-content: flex-end; font-size: 0.8125rem; max-width: 190px; }
   .tap-row { justify-content: flex-end; }
   /* Story: keep the side controls; tighten the top line. */
   .story-bar { padding: 6px 0 0; gap: 6px 12px; }
