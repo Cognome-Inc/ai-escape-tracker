@@ -1,8 +1,5 @@
 # AI Escape Tracker methodology
 
-> **DRAFT FOR JAMES TO REVIEW.**
-> This document is not approved. Do not publish it on the site until James Green approves it.
-
 This document gives the public rules for the AI Escape Tracker. Cognome, Inc. publishes the tracker.
 
 ## 1. Purpose

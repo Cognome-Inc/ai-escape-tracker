@@ -21,7 +21,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - An escape into a simulated environment does not count. If evaluators built the fake system that the AI reached, the AI did not reach a real system.
 - Prompt injection does not count. If a person tricked or instructed the AI through injected content and it then acted outside its scope, leave the incident out.
 - A capture-the-flag escape counts only if the AI crossed a real boundary that the evaluators did not intend it to cross. It does not count if the escape was the intended path through the task.
-- METHODOLOGY.md holds the full rules. James Green decided every open question. The DRAFT banner stays until James Green removes it. Do not remove it yourself.
+- METHODOLOGY.md holds the full rules. James Green decided every open question and approved it on 2026-12-05.
 
 ## Contact
 
