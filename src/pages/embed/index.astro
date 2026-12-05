@@ -5,9 +5,8 @@
 // the main site in a new tab.
 //
 // Other sites may frame this page and only this page
-// (azure/staticwebapp.config.json). It carries noindex of its own, and its
-// canonical points at the main tracker. Keep both when the site-wide noindex
-// is removed.
+// (azure/staticwebapp.config.json). It is the only page with a noindex tag,
+// and its canonical points at the main tracker. Keep both.
 import '@fontsource-variable/inter/opsz.css';
 import '../../styles/global.css';
 import '../../styles/embed.css';
@@ -47,7 +46,7 @@ const shortName = (c: string) => (c === 'Company not named' ? 'Not named' : c);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI Escape Tracker | Cognome</title>
     <meta name="description" content="Chart of AI escapes over time, from the AI Escape Tracker by Cognome." />
-    {/* This page is for framing only. Keep noindex here even after the site-wide noindex goes. */}
+    {/* This page is for framing only. Keep it out of search. */}
     <meta name="robots" content="noindex" />
     <link rel="canonical" href={LIVE_URL} />
   </head>

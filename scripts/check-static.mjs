@@ -5,6 +5,8 @@
 //    the list page's table, and the safety sign shows the real number of days.
 // 3. The embed page (embed/) has every incident, opens incident pages in a new
 //    tab, carries noindex and a canonical link, and only it may be framed.
+// 4. No other page in dist/ai-escape-tracker/ carries a noindex tag. Search
+//    engines index the site on www.cognome.com.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +39,11 @@ for (const file of files) {
   }
   if (!file.endsWith('.html')) continue;
   const html = readFileSync(file, 'utf8');
+  // The site folder only. azure/index.html (the Azure fallback at the top of dist/) keeps its noindex.
+  const inSite = rel.startsWith(path.join('ai-escape-tracker') + path.sep);
+  if (inSite && rel !== path.join('ai-escape-tracker', 'embed', 'index.html') && /<meta name="robots"[^>]*noindex/i.test(html)) {
+    problems.push(`${rel}: noindex tag. Only the embed page may keep search engines out.`);
+  }
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const attrs = m[1];
     const body = m[2].trim();
@@ -105,4 +112,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page and the embed show all ${incidents.length} incidents without JavaScript. Only embed/ may be framed.`);
+console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page and the embed show all ${incidents.length} incidents without JavaScript. Only embed/ may be framed or carry noindex.`);
