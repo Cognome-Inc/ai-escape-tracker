@@ -43,6 +43,20 @@ Include at least one public source link with every suggestion.
 
 To contact the tracker privately, email tracker@cognome.com. Companies and anyone else can use this address.
 
+## Embed the chart
+
+To show the chart on another site, click "Embed this chart" under the chart and copy the code. If a company filter is on, the code shows that company only.
+
+The code is a frame 520 pixels high and the full width of the page, followed by a credit line. Clicking a dot opens the incident page on the tracker in a new tab.
+
+To check framing on a pull request preview, serve the test page from a different address and point it at the preview:
+
+```bash
+python3 -m http.server 8080 -d tests/embed
+```
+
+Then open `http://localhost:8080/frame-test.html?base=<preview address>`. The embed must show in every frame, and the main page must be blocked.
+
 ## Licenses
 
 This repository uses two licenses.
@@ -80,7 +94,7 @@ The check does four things:
 
 1. It type-checks the project.
 2. It builds the site. The build fails if an incident file breaks the schema.
-3. It confirms that scripts load only from the site itself, and that the home page shows every incident and the real day count without JavaScript.
+3. It confirms that scripts load only from the site itself, that the home page and the embed show every incident without JavaScript, that the home page shows the real day count, and that only the embed can be framed by other sites.
 4. It confirms that the schema rejects a known bad incident file.
 
 ## Project layout
@@ -95,6 +109,10 @@ The check does four things:
 | `src/scripts/home.ts` | The split-flap counter, the interactive chart and the incident panel. |
 | `src/components/Tracker.astro` | The tracker, rendered at `/` and at `/chart/<id>/` with one incident selected. |
 | `src/lib/panel.ts` | The incident panel, shared by the build and the browser. |
+| `src/pages/embed/index.astro` | The embeddable chart at `/embed/`. Other sites can frame this page. |
+| `src/scripts/embed.ts` | The filters, chart and hover card for the embeddable chart. |
+| `src/lib/embed.ts` | The frame height and the embed code shown by "Embed this chart". |
+| `tests/embed/frame-test.html` | A test page that frames the embed from a different address. The site never publishes it. |
 | `STORY_STYLE.md` | Rules for writing and staging incident stories. |
 | `STORY_PLAYBOOK.md` | The process for turning an incident into a story, from research to the review sheet. |
 | `src/scripts/story.ts` | The story player. |
@@ -111,6 +129,7 @@ The check does four things:
 - On the home page, a script from the site itself adds the flip counter, the interactive chart and the incident stories. It uses D3, bundled with the site. It loads nothing from outside.
 - Every incident has a share image. Selecting a dot moves the address to `/chart/<id>/`, which shows the chart with that dot selected and the incident's preview on LinkedIn.
 - `/list/` shows every incident as a table.
+- `/embed/` shows the chart only, for other sites to put in a frame. Other sites can frame this page only. Every other page blocks framing.
 - Azure Static Web Apps hosts the site.
 - Search engines are kept out for now. Every page has a `robots` `noindex` meta tag (`src/layouts/Base.astro`), and every response has an `X-Robots-Tag: noindex` header (`azure/staticwebapp.config.json`). Remove both when path routing from cognome.com goes live.
 

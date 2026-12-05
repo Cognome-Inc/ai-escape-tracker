@@ -1,0 +1,113 @@
+---
+// The embeddable chart: company filters, the two dropdowns, the chart, its
+// axis titles, the size key and one credit line. No site header, counter,
+// tour, Cognome message, stories or panel. A dot opens the incident's page on
+// the main site in a new tab.
+//
+// Other sites may frame this page and only this page
+// (azure/staticwebapp.config.json). It carries noindex of its own, and its
+// canonical points at the main tracker. Keep both when the site-wide noindex
+// is removed.
+import '@fontsource-variable/inter/opsz.css';
+import '../../styles/global.css';
+import '../../styles/embed.css';
+import { todayUTC } from '../../lib/dates';
+import { getIncidents, LIVE_URL } from '../../lib/incidents';
+import { METHODS, METHOD_KEYS } from '../../lib/methods';
+import { companyColor } from '../../lib/companies';
+import { CHART_START, layoutChart, orderCompanies, renderChartSvg, renderSizeKey, toPoint, type Point } from '../../lib/chart';
+
+const today = todayUTC();
+const incidents = await getIncidents();
+const pageOf = (id: string) => `${LIVE_URL}incidents/${id}/`;
+// No stories in the embed: no story rings and no story labels.
+const points: Point[] = incidents.map((i) => ({
+  ...toPoint({ id: i.id, url: pageOf(i.id), ...i.data }),
+  storyId: null,
+  hasStory: false,
+  callout: null,
+  intro: null,
+}));
+const companies = orderCompanies(points.map((p) => p.company));
+const layout = layoutChart(points, { width: 1000, height: 400, start: CHART_START, end: today.slice(0, 7) });
+// Without JavaScript the static chart still opens each incident in a new tab.
+const chartSvg = renderChartSvg(layout).replaceAll('<a class="dot', '<a target="_blank" rel="noopener" class="dot');
+// Only what the chart and the hover card need.
+const slim = points.map(({ id, url, title, company, method, status, reach, month, exact, dateLabel, sortDate, counted, dateNote, storyId, hasStory, callout, intro, environment, model }) => ({
+  id, url, title, company, method, status, reach, month, exact, dateLabel, sortDate, counted, dateNote, storyId, hasStory, callout, intro, environment, model, summary: '', sources: [],
+}));
+const data = JSON.stringify({ today, start: CHART_START, points: slim }).replace(/</g, '\\u003c');
+const shortName = (c: string) => (c === 'Company not named' ? 'Not named' : c);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Escape Tracker | Cognome</title>
+    <meta name="description" content="Chart of AI escapes over time, from the AI Escape Tracker by Cognome." />
+    {/* This page is for framing only. Keep noindex here even after the site-wide noindex goes. */}
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={LIVE_URL} />
+  </head>
+  <body class="embed">
+    <div class="em" id="em">
+      <div class="em-controls" id="em-controls" hidden>
+        <div class="em-companies" role="group" aria-label="Company">
+          <button type="button" class="cbtn" data-company="" aria-pressed="true">All companies</button>
+          {companies.map((c) => (
+            <button type="button" class="cbtn" data-company={c} aria-pressed="false">
+              <span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c}
+            </button>
+          ))}
+        </div>
+        <div class="em-selects">
+          {/* Narrow frames show the companies as a dropdown, with the color key under the chart. */}
+          <label class="select em-select-company"><span class="visually-hidden">Company</span>
+            <select id="e-company">
+              <option value="">All companies</option>
+              {companies.map((c) => <option value={c}>{shortName(c)}</option>)}
+            </select>
+          </label>
+          <label class="select"><span class="visually-hidden">Escape method</span>
+            <select id="e-method">
+              <option value="" data-short="All methods">All escape methods</option>
+              {METHOD_KEYS.map((k) => <option value={k}>{METHODS[k].label}</option>)}
+            </select>
+          </label>
+          <label class="select"><span class="visually-hidden">Events</span>
+            <select id="e-status">
+              <option value="">All events</option>
+              <option value="Escaped">Confirmed</option>
+              <option value="Reported">Not yet confirmed</option>
+              <option value="Disputed">Disputed</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <figure class="em-chart" id="em-chart">
+        <div class="chart-area" id="em-area"><Fragment set:html={chartSvg} /></div>
+        <div class="hovercard" id="em-card" role="tooltip" hidden></div>
+        <p class="empty" id="em-empty" hidden>No escapes match these filters.</p>
+      </figure>
+
+      <ul class="em-key" id="em-key" aria-label="Company colors">
+        {companies.map((c) => (
+          <li data-company={c}><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{shortName(c)}</li>
+        ))}
+      </ul>
+
+      <div class="em-foot">
+        <a class="em-credit" href={LIVE_URL} target="_blank" rel="noopener">AI Escape Tracker by Cognome</a>
+        <span class="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <span>Dot size: how far it got</span></span>
+      </div>
+    </div>
+
+    <script type="application/json" id="embed-data" set:html={data} />
+    <script>
+      import '../../scripts/embed';
+    </script>
+  </body>
+</html>
