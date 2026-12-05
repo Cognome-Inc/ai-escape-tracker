@@ -530,6 +530,16 @@ html.touring .ipanel { bottom: var(--tour-h, 0px); }
 /* Pause and Play, as in the story player, in the middle of the bar so it never moves. */
 .tour-bar .tour-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; padding: 0; }
 .tour-bar .tour-play svg { width: 24px; height: 24px; }
+/* Phones, last step: one line beside Back instead of callouts. */
+.tour-note { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 0.9375rem; line-height: 1.35; font-weight: 600; color: var(--deep-purple); }
+.tour-note[hidden] { display: none; }
+/* The last step rings the panel's "Watch the story" and its ×, like a focus
+   ring. The × stays pinned at the panel's top, so both stay in view when a
+   short panel scrolls. */
+.tour-ring { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
+.panel-close.tour-ring { border-radius: 999px; }
+@media (min-width: 721px) { html.tour-last .ipanel { padding-top: 8px; padding-right: 10px; } }
+html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; background: #fff; padding: 6px 0; }
 .tour-ui button:focus-visible, .tour-dont input:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
 /* The welcome card, centered under the counter. */
 .tour-welcome { position: fixed; z-index: 65; width: min(560px, calc(100vw - 32px)); background: var(--white); border: 1px solid #cfcec8; border-radius: 20px; padding: 28px 32px; text-align: center; }
@@ -564,12 +574,22 @@ html.touring .ipanel { bottom: var(--tour-h, 0px); }
   .tour-dont { font-size: 0.875rem; padding: 6px 0; }
   .tour-bar { gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .tour-bar button, .tour-welcome button { height: 48px; padding: 0 20px; }
-  .tour-next { min-width: 112px; }
-  .tour-count { font-size: 0.9375rem; }
+  /* Back, Pause, the count and Next all fit side by side down to 320 px. */
+  .tour-bar button { padding: 0 16px; font-size: 1rem; }
+  .tour-bar .tour-play { width: 48px; height: 48px; padding: 0; }
+  .tour-next { min-width: 0; }
+  .tour-count { font-size: 0.8125rem; }
+  .tc-step { display: none; }
+  .tour-bar-note { gap: 12px; }
   .tour-welcome { padding: 22px 20px; }
   .tour-callout { padding: 12px 16px; }
   .tour-callout .tc-text { font-size: 1.125rem; }
   .tour-key li { font-size: 0.875rem; }
+}
+@media (max-width: 360px) {
+  .tour-bar { padding-left: 12px; padding-right: 12px; }
+  .tour-bar button { padding: 0 12px; }
+  .tour-bar .tour-play { width: 44px; height: 44px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .tour-top { top: 6px; }
@@ -577,6 +597,9 @@ html.touring .ipanel { bottom: var(--tour-h, 0px); }
   .tour-skip { padding: 7px 14px; }
   .tour-bar { padding: 6px 16px; }
   .tour-bar button { padding: 10px 20px; }
+  .tour-bar .tour-play { width: 44px; height: 44px; padding: 0; }
+  .tour-count { font-size: 0.8125rem; }
+  .tc-step { display: none; }
   .tour-callout .tc-text { font-size: 1.0625rem; }
   .tour-welcome { padding: 16px 20px; }
 }

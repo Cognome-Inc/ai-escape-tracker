@@ -24,9 +24,11 @@
 //  5  the size key builds out above the bottom axis, about one row a second
 //  6  the key collapses; the dot pulses. Clicking the dot moves on.
 //  7  + the story ring and label
-//  8  the dot is selected and its panel opens. Two callouts point at the
-//     panel's "Watch the story" and its ×. No timer: the tour waits. Watch the
-//     story, the ×, another dot or a filter ends the tour and does its own job.
+//  8  the dot is selected and its panel opens. "Watch the story" and the ×
+//     get a ring. Wide screens: two callouts point at them. Phones: no
+//     callouts; one line in the bar beside Back. No timer: the tour waits.
+//     Watch the story, the ×, another dot or a filter ends the tour and does
+//     its own job.
 //
 // The Cognome message stays hidden for the whole tour. It shows once the tour ends.
 //
@@ -58,6 +60,8 @@ export interface TourApi {
 
 const LAST = 8;
 const phoneMq = window.matchMedia('(max-width: 720px), (max-height: 500px) and (orientation: landscape)');
+/** The last step on a phone, upright or sideways: no callouts, one line in the bar. */
+const compact = () => phoneMq.matches;
 const NS = 'http://www.w3.org/2000/svg';
 
 // Timing. A step shows for at least STEP_MS, longer for a longer callout
@@ -97,11 +101,13 @@ function textFor(step: number): string {
     case 5: return 'The bigger the dot, the further it got.';
     case 6: return `${tap} a dot to learn more about that escape.`;
     case 7: return 'Dots with an extra circle have a story you can watch.';
-    case LAST: return `1. ${tap} here to watch the story`;
+    case LAST: return `${tap} here to watch a story`;
     default: return '';
   }
 }
-const closeText = () => '2. Close this panel to explore the tracker';
+const closeText = () => 'Or close this panel to explore the tracker';
+/** Phones, where the panel covers the chart: one line in the bar instead of callouts. */
+const noteText = () => 'Tap the button to watch a story. Or tap × to explore the tracker.';
 
 const rectOf = (el: Element | null, pad = 0): Box | null => {
   if (!el) return null;
@@ -158,6 +164,7 @@ export function startTour(api: TourApi) {
     <div class="tour-bar" role="region" aria-label="Tour">
       <button type="button" class="tour-back">Back</button>
       <button type="button" class="tour-play sc-btn sc-play"></button>
+      <p class="tour-note" hidden></p>
       <span class="tour-count"></span>
       <button type="button" class="tour-next">Next</button>
     </div>`;
@@ -176,6 +183,8 @@ export function startTour(api: TourApi) {
   const playBtn = $<HTMLButtonElement>('.tour-play');
   const next = $<HTMLButtonElement>('.tour-next');
   const count = $<HTMLElement>('.tour-count');
+  const note = $<HTMLElement>('.tour-note');
+  note.textContent = noteText();
   const dont = $<HTMLInputElement>('.tour-dont input');
   $<HTMLElement>('.tw-text').textContent = textFor(0);
   (callout2.querySelector('.tc-text') as HTMLElement).textContent = closeText();
@@ -440,10 +449,11 @@ export function startTour(api: TourApi) {
       if (d) holes.push(d);
       if (lab) holes.push(lab);
       if (d) placeCallout(callout, d, ['below', 'left', 'right', 'above'], [...holes, ...stairBoxes()]); else safe = true;
-    } else if (step === LAST && readyLast) {
+    } else if (step === LAST && readyLast && !compact()) {
       // Only once the panel is fully open and its buttons have stopped moving
       // (waitPanel). Two callouts over the chart, clear of the panel's summary:
-      // 1 beside "Watch the story", 2 with a line over the panel's top to its ×.
+      // one beside "Watch the story", one with a line over the panel's top to its ×.
+      // Phones show no callouts: the bar holds one line instead (applyBar).
       const panel = rectOf(document.getElementById('panel'));
       const btn = rectOf(document.querySelector('#panel .panel-play'), 6);
       const x = rectOf(document.querySelector('#panel .panel-close'), 2);
@@ -453,93 +463,70 @@ export function startTour(api: TourApi) {
       if (panel && btn && x) placeLast(panel, btn, x, keep, svgBox);
     }
     if (safe) { callout.hidden = true; paintWash(null); } else paintWash(step === LAST ? null : holes);
+    ring(step === LAST && readyLast);
     applyBar();
   }
 
-  /** The last step's two callouts. */
+  /** The last step rings the panel's "Watch the story" and its ×. */
+  function ring(on: boolean) {
+    html.classList.toggle('tour-last', on);
+    document.querySelectorAll('#panel .panel-play, #panel .panel-close').forEach((el) => el.classList.toggle('tour-ring', on));
+  }
+
+  /**
+   * The last step's two callouts, on wide screens: the panel sits beside the
+   * chart. The first points at "Watch the story"; the second sits higher, and
+   * its line arcs over the panel's top to the ×.
+   */
   function placeLast(panel: Box, btn: Box, x: Box, keep: Box[], svgBox: DOMRect) {
     const m = 10, gap = 16;
-    const phone = phoneMq.matches && panel.x0 < 40;
-    if (!phone) {
-      // Wide screens: the panel sits beside the chart. Callout 1 points left-to-right at
-      // the button; callout 2 sits higher, and its line arcs over the panel's top to the ×.
-      const b1 = placeCallout(callout, btn, ['left', 'above', 'below'], keep);
-      callout2.hidden = false;
-      callout2.classList.remove('s-below', 's-above', 's-right', 's-left');
-      callout2.classList.add('s-none');
-      const w = callout2.offsetWidth, h = callout2.offsetHeight;
-      // The nearest spot to the panel's top left that covers no dot, no story
-      // label and not callout 1.
-      const p = toPage();
-      const busy: Box[] = [{ x0: b1.x0 - 8, y0: b1.y0 - 8, x1: b1.x1 + 8, y1: b1.y1 + 8 }];
-      if (p) for (const n of api.layout().nodes) busy.push(circleHole(p.x(n.x), p.y(n.y), n.r * p.k + 6));
-      api.svg().querySelectorAll('a.callout text').forEach((el) => { const b = rectOf(el, 4); if (b) busy.push(b); });
-      const right = panel.x0 - gap;
-      // Covering something costs far more than distance, so a crowded chart
-      // gets the spot that covers the least.
-      let best = { x: right - w, y: Math.max(svgBox.top + m, panel.y0) }, bestD = Infinity;
-      for (let y = svgBox.top + m; y + h <= b1.y0 - gap; y += 8) {
-        for (let x = right - w; x >= svgBox.left + 40; x -= 10) {
-          const b = { x0: x, y0: y, x1: x + w, y1: y + h };
-          const d = (right - w - x) + Math.abs(y - panel.y0) * 0.6 + busy.filter((a) => overlaps(a, b)).length * 5000;
-          if (d < bestD) { bestD = d; best = { x, y }; }
-        }
-      }
-      callout2.style.left = `${Math.round(best.x)}px`;
-      callout2.style.top = `${Math.round(best.y)}px`;
-      // The line leaves the callout's right edge, rises to just above the
-      // panel, runs along over its top edge and drops onto the ×.
-      const sx = best.x + w, sy = best.y + Math.min(26, h / 2);
-      const tx = (x.x0 + x.x1) / 2, ty = x.y0;
-      const top = Math.min(sy, panel.y0 - 9);
-      const r = Math.min(12, Math.max(0, ty - top));
-      addLead(`M${f(sx)},${f(sy)} C${f(sx + 18)},${f(sy)} ${f(panel.x0 - 18)},${f(top)} ${f(panel.x0)},${f(top)} L${f(tx - r)},${f(top)} Q${f(tx)},${f(top)} ${f(tx)},${f(top + r)} L${f(tx)},${f(ty)}`, tx, ty);
-    } else {
-      // Phones: the panel pulls up from the bottom. Both callouts sit over the
-      // chart above it: 2 at the right, its line dropping onto the ×; 1 below
-      // it, its line dropping onto "Watch the story".
-      callout.hidden = false;
-      callout.classList.remove('s-below', 's-above', 's-right', 's-left');
-      callout.classList.add('s-none');
-      callout2.hidden = false;
-      callout2.classList.remove('s-below', 's-above', 's-right', 's-left');
-      callout2.classList.add('s-none');
-      const vw = window.innerWidth;
-      const w2 = callout2.offsetWidth, h2 = callout2.offsetHeight;
-      const w1 = callout.offsetWidth, h1 = callout.offsetHeight;
-      const room = panel.y0 - 24;
-      const y1 = Math.max(m + 44, room - h1);
-      const y2 = Math.max(m + 44, y1 - 10 - h2);
-      callout2.style.left = `${Math.round(vw - m - w2)}px`;
-      callout2.style.top = `${Math.round(y2)}px`;
-      callout.style.left = `${Math.round(m)}px`;
-      callout.style.top = `${Math.round(y1)}px`;
-      const xx = (x.x0 + x.x1) / 2;
-      addLead(`M${f(vw - m - 24)},${f(y2 + h2)} L${f(xx)},${f(x.y0)}`, xx, x.y0);
-      // Callout 1's line runs down the panel's left margin, clear of its text,
-      // and turns right into "Watch the story".
-      const real = rectOf(document.querySelector('#panel .panel-play'));
-      if (real) {
-        const lx = Math.max(3, (panel.x0 + real.x0) / 2);
-        const sx = m + 24, sy = y1 + h1, by = (real.y0 + real.y1) / 2;
-        const turn = Math.min(sy + 28, panel.y0 + 12);
-        addLead(`M${f(sx)},${f(sy)} C${f(sx)},${f(turn)} ${f(lx)},${f(sy)} ${f(lx)},${f(turn)} L${f(lx)},${f(by - 8)} Q${f(lx)},${f(by)} ${f(lx + 8)},${f(by)} L${f(real.x0 - 2)},${f(by)}`, real.x0 - 2, by, 'right');
+    const b1 = placeCallout(callout, btn, ['left', 'above', 'below'], keep);
+    callout2.hidden = false;
+    callout2.classList.remove('s-below', 's-above', 's-right', 's-left');
+    callout2.classList.add('s-none');
+    const w = callout2.offsetWidth, h = callout2.offsetHeight;
+    // The nearest spot to the panel's top left that covers no dot, no story
+    // label and not the first callout.
+    const p = toPage();
+    const busy: Box[] = [{ x0: b1.x0 - 8, y0: b1.y0 - 8, x1: b1.x1 + 8, y1: b1.y1 + 8 }];
+    if (p) for (const n of api.layout().nodes) busy.push(circleHole(p.x(n.x), p.y(n.y), n.r * p.k + 6));
+    api.svg().querySelectorAll('a.callout text').forEach((el) => { const b = rectOf(el, 4); if (b) busy.push(b); });
+    const right = panel.x0 - gap;
+    // Covering something costs far more than distance, so a crowded chart
+    // gets the spot that covers the least.
+    let best = { x: right - w, y: Math.max(svgBox.top + m, panel.y0) }, bestD = Infinity;
+    for (let y = svgBox.top + m; y + h <= b1.y0 - gap; y += 8) {
+      for (let x = right - w; x >= svgBox.left + 40; x -= 10) {
+        const b = { x0: x, y0: y, x1: x + w, y1: y + h };
+        const d = (right - w - x) + Math.abs(y - panel.y0) * 0.6 + busy.filter((a) => overlaps(a, b)).length * 5000;
+        if (d < bestD) { bestD = d; best = { x, y }; }
       }
     }
+    callout2.style.left = `${Math.round(best.x)}px`;
+    callout2.style.top = `${Math.round(best.y)}px`;
+    // The line leaves the callout's right edge, rises to just above the
+    // panel, runs along over its top edge and drops onto the ×.
+    const sx = best.x + w, sy = best.y + Math.min(26, h / 2);
+    const tx = (x.x0 + x.x1) / 2, ty = x.y0;
+    const top = Math.min(sy, panel.y0 - 9);
+    const r = Math.min(12, Math.max(0, ty - top));
+    addLead(`M${f(sx)},${f(sy)} C${f(sx + 18)},${f(sy)} ${f(panel.x0 - 18)},${f(top)} ${f(panel.x0)},${f(top)} L${f(tx - r)},${f(top)} Q${f(tx)},${f(top)} ${f(tx)},${f(top + r)} L${f(tx)},${f(ty)}`, tx, ty);
   }
 
   /**
    * The bar: Back, Pause or Play, the step count and Next. Not on the welcome
-   * card. On the last step, Back only. The safety net always shows Back and Next.
+   * card. On the last step, Back only, and on phones the one-line instruction
+   * beside it. The safety net always shows Back and Next.
    */
   function applyBar() {
-    const wasHidden = bar.hidden;
     bar.hidden = step === 0;
     const last = step === LAST && !safe;
     next.hidden = last;
     count.hidden = last;
     playBtn.hidden = step === LAST;
-    if (wasHidden !== bar.hidden) sizeBar();
+    note.hidden = !(last && compact());
+    bar.classList.toggle('tour-bar-note', !note.hidden);
+    sizeBar();
   }
 
   /** The last step: wait until the panel is fully open and its button is still for 3 frames. */
@@ -562,13 +549,25 @@ export function startTour(api: TourApi) {
       last = k;
       // After 3 seconds, place the callouts wherever the panel is.
       if (same >= 3 || performance.now() - t0 > 3000) {
-        // A short panel (a sideways phone) scrolls so its button shows.
-        document.querySelector('#panel .panel-play')?.scrollIntoView({ block: 'nearest' });
-        readyLast = true; paint(); fadeIn(); return;
+        readyLast = true; paint(); showButtons(); fadeIn(); return;
       }
       waitRaf = requestAnimationFrame(loop);
     };
     waitRaf = requestAnimationFrame(loop);
+  }
+
+  /**
+   * A short panel scrolls inside itself, never the page, until "Watch the
+   * story" shows above the bar. The × stays pinned at the panel's top while
+   * the tour rings it (CSS), so both stay in view.
+   */
+  function showButtons() {
+    const panel = document.getElementById('panel');
+    const btn = panel?.querySelector('.panel-play');
+    if (!panel || !btn) return;
+    const pr = panel.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    const bottom = Math.min(pr.bottom, barTop()) - 10;
+    if (br.bottom > bottom) panel.scrollTop += br.bottom - bottom;
   }
 
   /** The staircase dots as boxes, so a callout covers none of them. */
@@ -637,7 +636,8 @@ export function startTour(api: TourApi) {
     if (playing && step >= 1 && step < LAST) clockRaf = requestAnimationFrame(tick);
   }
   function paintPlay() {
-    playBtn.innerHTML = `${playing ? ICON.pause : ICON.play}<span>${playing ? 'Pause' : 'Play'}</span>`;
+    // An icon only, as in the story player; the label is for screen readers.
+    playBtn.innerHTML = playing ? ICON.pause : ICON.play;
     playBtn.setAttribute('aria-label', playing ? 'Pause tour' : 'Play tour');
     playBtn.classList.toggle('paused', !playing);
   }
@@ -672,7 +672,8 @@ export function startTour(api: TourApi) {
     else if (step === 6) setRows(5);
 
     applyBar();
-    count.textContent = `Step ${step} of ${LAST}`;
+    // Phones hide "Step " (CSS) and show "6 of 8".
+    count.innerHTML = `<span class="tc-step">Step </span>${step} of ${LAST}`;
 
     api.pin(step >= 7 ? api.dotId : null);
     if (step === LAST) { api.select(api.dotId); waitPanel(); } else api.clear();
@@ -711,6 +712,7 @@ export function startTour(api: TourApi) {
     const svg = api.svg();
     svg.querySelectorAll('.tour-pulse, .tour-marker').forEach((c) => c.remove());
     svg.querySelectorAll<SVGAElement>('a.dot').forEach((d) => { d.classList.remove('tour-focus', 'tour-show'); d.style.transitionDelay = ''; });
+    ring(false);
     window.removeEventListener('resize', onResize);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('click', onClick, true);
