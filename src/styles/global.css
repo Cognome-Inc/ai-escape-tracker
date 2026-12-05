@@ -502,11 +502,11 @@ html.touring .site-header nav, html.touring .nav-menu { visibility: hidden; }
 .tracker.tour-on.t-all .chart-key { visibility: visible; opacity: 1; }
 .tracker.tour-on:not(.t-all):not(.t-click) .stage-row { pointer-events: none; }
 html.touring .ipanel { bottom: var(--tour-h, 0px); }
-/* Step 11: two rings swell out from the dot, one after the other. */
+/* Step 6: two rings swell out from the dot, one after the other. */
 .tour-pulse { stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: tour-pulse 1.8s ease-out infinite; pointer-events: none; }
 .tour-pulse.late { animation-delay: 0.9s; opacity: 0; }
 @keyframes tour-pulse { from { transform: scale(1); opacity: 0.95; } to { transform: scale(3.4); opacity: 0; } }
-/* Step 3: the marker on the bottom axis. */
+/* Step 2: the marker on the bottom axis. */
 .tour-marker { pointer-events: none; }
 .tour-marker .tm-halo { fill: var(--lilac); stroke: var(--bright-purple); stroke-width: 1; }
 .tour-marker .tm-dot { fill: var(--bright-purple); }
@@ -518,16 +518,18 @@ html.touring .ipanel { bottom: var(--tour-h, 0px); }
 .tour-dont { display: inline-flex; align-items: center; gap: 7px; font-size: 0.9375rem; color: var(--text); cursor: pointer; background: var(--white); border-radius: 999px; padding: 6px 10px; }
 .tour-dont input { width: 17px; height: 17px; margin: 0; accent-color: var(--deep-purple); }
 .tour-skip { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); border-radius: 999px; padding: 9px 18px; font: 600 0.9375rem/1 var(--font-body); cursor: pointer; }
-/* The bar: Back on the left; the step count and Next on the right. */
+/* The bar: Back on the left; Pause or Play in the middle; the step count and Next on the right. */
 .tour-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; gap: 18px; padding: 12px clamp(16px, 3vw, 40px) calc(12px + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--hair); }
 .tour-bar[hidden] { display: flex; visibility: hidden; }
-html.tour-last .tour-bar { display: none; }
 .tour-count { margin-left: auto; font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-bar button, .tour-welcome button { border-radius: 999px; cursor: pointer; font: 600 1.0625rem/1 var(--font-body); padding: 15px 28px; }
 .tour-back, .tour-leave { background: var(--white); border: 1px solid var(--deep-purple); color: var(--deep-purple); }
 .tour-next, .tour-start { background: var(--deep-purple); border: 1px solid var(--deep-purple); color: #fff; min-width: 140px; }
 .tour-next:hover, .tour-start:hover { background: var(--bright-purple); border-color: var(--bright-purple); }
-.tour-next[hidden], .tour-count[hidden] { display: none; }
+.tour-next[hidden], .tour-count[hidden], .tour-play[hidden] { display: none; }
+/* Pause and Play, as in the story player, in the middle of the bar so it never moves. */
+.tour-bar .tour-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; padding: 0; }
+.tour-bar .tour-play svg { width: 24px; height: 24px; }
 .tour-ui button:focus-visible, .tour-dont input:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
 /* The welcome card, centered under the counter. */
 .tour-welcome { position: fixed; z-index: 65; width: min(560px, calc(100vw - 32px)); background: var(--white); border: 1px solid #cfcec8; border-radius: 20px; padding: 28px 32px; text-align: center; }
@@ -542,18 +544,16 @@ html.tour-last .tour-bar { display: none; }
 .tour-callout.s-right .tc-arrow { left: -9px; top: calc(var(--a) - 8px); border-right: 0; border-top: 0; }
 .tour-callout.s-left .tc-arrow { right: -9px; top: calc(var(--a) - 8px); border-left: 0; border-bottom: 0; }
 .tour-callout.s-none .tc-arrow { display: none; }
-.tour-callout.s-none { padding-right: 48px; }
-.tc-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: #5F6F78; font: 400 1.5rem/1 var(--font-body); cursor: pointer; }
-.tc-x:hover { background: var(--lilac); }
-/* While the tour plays its story, "Skip tour" takes the place of "Close story": both continue the tour. */
-html.touring.story-open .tour-bar, html.touring.story-open .tour-callout, html.touring.story-open .tour-welcome { display: none; }
-html.touring.story-open .story-close { visibility: hidden; }
-html.touring.story-open .tour-top { top: 12px; right: clamp(16px, 3vw, 40px); }
-/* The size key builds out above the bottom axis, one row a step. */
+/* The last step's lines from a callout to a button in the panel. */
+.tour-lead { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 66; pointer-events: none; }
+.tour-lead path { fill: none; stroke: var(--deep-purple); stroke-width: 1; }
+/* The size key builds out above the bottom axis, about one row a second. It
+   keeps its full size from the start, so the callout beside it never moves. */
 .tour-key { position: fixed; z-index: 55; background: var(--white); border: 1px solid #cfcec8; border-radius: 14px; padding: 6px 10px; transform-origin: bottom left; transition: transform 300ms ease, opacity 300ms ease; }
 .tour-key.collapsed { transform: scale(0.2); opacity: 0; pointer-events: none; }
 .tour-key ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 2px; }
-.tour-key li { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 2px; border-radius: 10px; font-size: 0.9375rem; color: var(--text); animation: key-row 300ms ease; }
+.tour-key li { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 2px; border-radius: 10px; font-size: 0.9375rem; color: var(--text); visibility: hidden; }
+.tour-key li.shown { visibility: visible; animation: key-row 300ms ease; }
 .tour-key li.on { background: var(--lilac); font-weight: 600; color: var(--deep-purple); }
 .tour-key li.on circle { fill: var(--deep-purple); }
 @keyframes key-row { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
