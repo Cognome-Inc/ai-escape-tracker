@@ -94,7 +94,7 @@ The check does four things:
 
 1. It type-checks the project.
 2. It builds the site. The build fails if an incident file breaks the schema.
-3. It confirms that scripts load only from the site itself, that the home page and the embed show every incident without JavaScript, that the home page shows the real day count, and that only the embed can be framed by other sites.
+3. It confirms that scripts load only from the site itself, that the home page and the embed show every incident without JavaScript, that the home page shows the real day count, that only the embed can be framed by other sites, and that only the embed has a `noindex` tag.
 4. It confirms that the schema rejects a known bad incident file.
 
 ## Project layout
@@ -131,7 +131,9 @@ The check does four things:
 - `/list/` shows every incident as a table.
 - `/embed/` shows the chart only, for other sites to put in a frame. Other sites can frame this page only. Every other page blocks framing.
 - Azure Static Web Apps hosts the site.
-- Search engines are kept out for now. Every page has a `robots` `noindex` meta tag (`src/layouts/Base.astro`), and every response has an `X-Robots-Tag: noindex` header (`azure/staticwebapp.config.json`). Remove both when path routing from cognome.com goes live.
+- Search engines can index the site at www.cognome.com/ai-escape-tracker/. The pages have no `noindex` tag, except the embed page (`/embed/`), which stays out of search.
+- The Azure copy stays out of search: every response from Azure has an `X-Robots-Tag: noindex` header (`azure/staticwebapp.config.json`). Keep that header.
+- Still to do: when www.cognome.com/ai-escape-tracker/ is confirmed live, set `PUBLIC_SITE_URL` in `.github/workflows/deploy.yml` to `https://www.cognome.com/ai-escape-tracker/`. Until then, share links and canonical tags in the Azure deploy use the Azure address.
 
 ## Hosting and deployment
 

@@ -138,7 +138,7 @@ Embeddable chart (`/embed/`: `src/pages/embed/index.astro`, `src/scripts/embed.t
 - Frames 720 px wide or more show the company buttons. The buttons are also the color key. Narrower frames show a company dropdown and a color key under the chart.
 - The embed uses its own class names (`em-…`). Do not reuse the tracker's layout classes: a short, wide frame matches the sideways-phone media rules.
 - It must fit with no scrolling at `EMBED_HEIGHT` (520 px, `src/lib/embed.ts`) at frame widths of 400, 600, 800 and 1000. Check all four with `tests/embed/frame-test.html` before you change the embed or the height.
-- It has its own `noindex` and a canonical link to the tracker. Keep both when the site-wide noindex is removed.
+- It is the only page with a `noindex` tag, and its canonical link points at the tracker. Keep both.
 
 Incident pages show only the incident: summary, facts, sources, a large "Watch the story" button when a story exists, and the story as text in a section folded shut ("Read the story as text").
 
@@ -221,7 +221,7 @@ Motion:
 - Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
 - `src/lib/chart.ts` lays out and draws the chart, and `src/lib/panel.ts` builds the incident panel, for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
-- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the sign does not show the real number, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, or if any page except `/embed/` can be framed.
+- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the sign does not show the real number, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, if any page except `/embed/` can be framed, or if any page except `/embed/` has a `noindex` tag.
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
@@ -236,8 +236,10 @@ Motion:
 - The deployment token is in the GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never print it or write it to a file.
 - The Static Web App is not linked to GitHub through Azure. Do not link it.
 - `.github/workflows/preview.yml` deploys each pull request from a branch of this repository to its own preview URL, after `npm run validate` passes, and removes it when the pull request closes. Pull requests from forks get no preview: they have no access to the token. The Free plan allows 3 previews at a time.
-- Share links and preview tags (`og:url`, `og:image`, `canonical`) use `LIVE_URL` (`src/lib/incidents.ts`), the address the site is served at today. `deploy.yml` and `preview.yml` set it with `PUBLIC_SITE_URL`: the Azure address for production, each pull request's own preview address for previews. `SITE_URL` (www.cognome.com) stays for credit lines, the JSON feed and structured data. When the www.cognome.com proxy goes live, set `PUBLIC_SITE_URL` in `deploy.yml` to `https://www.cognome.com/ai-escape-tracker/`.
-- Search engines must not index the site until it moves to www.cognome.com: every page carries `<meta name="robots" content="noindex">` (`src/layouts/Base.astro`) and every response carries `X-Robots-Tag: noindex` (`azure/staticwebapp.config.json`). Remove both when path routing from cognome.com goes live. Keep the embed page's own `noindex`.
+- Share links and preview tags (`og:url`, `og:image`, `canonical`) use `LIVE_URL` (`src/lib/incidents.ts`), the address the site is served at today. `deploy.yml` and `preview.yml` set it with `PUBLIC_SITE_URL`: the Azure address for production, each pull request's own preview address for previews. `SITE_URL` (www.cognome.com) stays for credit lines, the JSON feed and structured data. A build with `PUBLIC_SITE_URL` unset uses `SITE_URL` for these too. Build the files for www.cognome.com that way.
+- Search engines index the site at www.cognome.com/ai-escape-tracker/. Do not add a `noindex` tag to any page except the embed page (`/embed/`), which keeps its own.
+- The Azure copy stays out of search: every response from Azure carries `X-Robots-Tag: noindex` (`azure/staticwebapp.config.json`). Keep that header. The Azure fallback page (`azure/index.html`) also keeps its `noindex` tag. It sits outside `dist/ai-escape-tracker/`. It does not reach www.cognome.com, which serves the built files.
+- Still to do: `PUBLIC_SITE_URL` in `deploy.yml` still points at the Azure address. Change it to `https://www.cognome.com/ai-escape-tracker/` only after www.cognome.com/ai-escape-tracker/ is confirmed live.
 
 ## Incident files
 
