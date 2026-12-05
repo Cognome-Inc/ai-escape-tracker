@@ -210,18 +210,18 @@ Brand rules:
 Motion:
 
 - Respect "reduce motion" everywhere. CSS animations and transitions are off; scripts show end states; story frames cross-fade.
-- The split-flap counter counts up from 00 one number at a time, about 10 numbers per second. Each number visibly flips (a 90 ms fold). The plain HTML always holds the final number.
+- The split-flap counter counts up from 00 one number at a time, about 10 numbers per second. Each number visibly flips (a 90 ms fold). The plain HTML holds the number on the build day. In the browser the script counts again from the newest counting date (`data-from` on `#flip`) to today, in UTC, and flips to that number. The number in the HTML is the lowest it shows, so a visitor clock set in the past cannot lower it. The counter stays current between builds. A new incident still needs a new build.
 
 ## Tech rules
 
 - Use Astro with static output only. Do not add an adapter or server code.
 - Every page must be complete as plain HTML without JavaScript. Search engines and AI tools must read everything.
-- JavaScript is a layer on top, only on the tracker pages (`/` and `/chart/<id>/`) and the embed (`/embed/`). Without it, they show the sign with the real number, a static chart drawn at build time, and (on `/chart/<id>/`) the incident panel. The full table is on `/list/`.
+- JavaScript is a layer on top, only on the tracker pages (`/` and `/chart/<id>/`) and the embed (`/embed/`). Without it, they show the sign with the number on the build day, a static chart drawn at build time, and (on `/chart/<id>/`) the incident panel. The full table is on `/list/`.
 - Use D3 for the chart and transitions. It is bundled from `node_modules` and served from the site. Import `d3-transition` explicitly in any script that uses `.transition()`: the bundler drops it otherwise.
 - Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
 - `src/lib/chart.ts` lays out and draws the chart, and `src/lib/panel.ts` builds the incident panel, for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
-- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the sign does not show the real number, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, if any page except `/embed/` can be framed, or if any page except `/embed/` has a `noindex` tag.
+- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the sign does not show the real number or has no `data-from` date, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, if any page except `/embed/` can be framed, or if any page except `/embed/` has a `noindex` tag.
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
@@ -255,7 +255,7 @@ Motion:
 - Every incident has a counting date, worked out in code (`countingDate` in `src/lib/dates.ts`, METHODOLOGY.md section 5). Escape day known: that day. Only the month known: the 15th, or `date_reported` if that is earlier. Only the year known, or no escape date: `date_reported`. A bound label ("April 2026 or later"): `date_reported`. A range label ("July 25 to 28, 2026"): the last day of the range.
 - The schema fails an incident with no counting date: a `date_occurred_label` must be a bound ending "or later" or a range written "July 25 to 28, 2026" or "July 30 to August 2, 2026".
 - Never write a counting date into `date_occurred`. It keeps only the precision the sources give.
-- The counter counts days from the most recent counting date across all incidents, Borderline included.
+- The counter counts days from the most recent counting date across all incidents, Borderline included. The browser counts to today (see Motion), so the number moves each day without a new build.
 - When the counting date is not a known escape day, the panel ("Date" row) and the incident page ("Date occurred") say so in plain words (`countingNote` in `src/lib/dates.ts`). Examples: "November 9, 2026. Date Anthropic disclosed it. The escape happened on or before this date.", "January 2026. The day isn't published. Counted as January 15.", "April 2026 or later. Counted from July 30, 2026, the date Anthropic disclosed it." and "July 25 to 28, 2026. Counted as July 28." "Disclosed" names the company only when its own primary source came out on `date_reported`; otherwise the text says "first reported". The chart does not change.
 - `escape_method` is one of `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials`, `other`. METHODOLOGY.md section 6 defines them.
 - `date_occurred_label` replaces the date text when the sources give only a bound, for example "April 2026 or later", or a range, for example "July 25 to 28, 2026".
