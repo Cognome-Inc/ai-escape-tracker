@@ -2,7 +2,10 @@
 //
 // Chart colors are exempt from the Cognome palette. They were given in the
 // project brief and tested with the dataviz validator (all pairs):
-//   colorblind separation worst pair 8.6, normal-vision worst pair 15.2.
+//   colorblind separation worst pair 8.4, normal-vision worst pair 15.2.
+// MiniMax (#C7417B) was added on 2026-12-05 by the same rule: it keeps every
+// pair at colorblind separation 8 or more (its worst, with Google, is 8.4)
+// and leaves the normal-vision worst pair at 15.2.
 // Two shades were adjusted to pass:
 //   Alibaba            #6250D6 -> #6339C0 (was too close to Meta's blue)
 //   Company not named  #A8A7A1 -> #B8B7B1 (was too close to Google's green)
@@ -17,6 +20,7 @@ export const COMPANY_COLORS: Record<string, string> = {
   Google: '#1BAF7A',
   Meta: '#2A78D6',
   Alibaba: '#6339C0',
+  MiniMax: '#C7417B',
   [COMPANY_NOT_NAMED]: '#B8B7B1',
 };
 
