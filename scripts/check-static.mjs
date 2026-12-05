@@ -3,6 +3,8 @@
 // 2. Without JavaScript, the home page still has every incident: one dot per
 //    incident in the static chart, one row per incident in
 //    the list page's table, and the safety sign shows the real number of days.
+// 3. The embed page (embed/) has every incident, opens incident pages in a new
+//    tab, carries noindex and a canonical link, and only it may be framed.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -71,10 +73,36 @@ else if (incidents.length > 0) {
   if (!flip[1] || Number(shown) !== Number(flip[1])) problems.push(`index.html: the sign shows "${shown}", not the number of days (${flip[1]}).`);
 }
 
+// The embed page: one dot per incident, each opening in a new tab; noindex; canonical to the tracker.
+const embedFile = path.join(site, 'embed', 'index.html');
+if (!existsSync(embedFile)) problems.push('embed/index.html: missing.');
+else {
+  const embed = readFileSync(embedFile, 'utf8');
+  const embedDots = embed.match(/<a [^>]*class="dot[" ][^>]*>/g) || [];
+  if (embedDots.length !== incidents.length) problems.push(`embed/index.html: static chart has ${embedDots.length} dots for ${incidents.length} incidents.`);
+  if (embedDots.some((a) => !/target="_blank"/.test(a))) problems.push('embed/index.html: a dot does not open in a new tab.');
+  if (!/<meta name="robots" content="noindex"/.test(embed)) problems.push('embed/index.html: noindex is missing.');
+  if (!/<link rel="canonical" href="https?:\/\/[^"]*\/ai-escape-tracker\/"/.test(embed)) problems.push('embed/index.html: the canonical link must point at the main tracker.');
+  if (!/class="em-credit"[^>]*target="_blank"[^>]*>AI Escape Tracker by Cognome</.test(embed)) problems.push('embed/index.html: the credit line is missing.');
+}
+// Framing: every page sends frame-ancestors 'none', except embed/.
+const swa = JSON.parse(readFileSync(path.join(dist, 'staticwebapp.config.json'), 'utf8'));
+if (!/frame-ancestors 'none'/.test(swa.globalHeaders?.['Content-Security-Policy'] ?? '')) problems.push("staticwebapp.config.json: the global policy must keep frame-ancestors 'none'.");
+for (const r of swa.routes ?? []) {
+  const csp = r.headers?.['Content-Security-Policy'];
+  if (!csp) continue;
+  const embedRoute = r.route === `${BASE}embed/` || r.route === `${BASE}embed/*`;
+  if (!embedRoute && !/frame-ancestors 'none'/.test(csp)) problems.push(`staticwebapp.config.json: route ${r.route} allows framing. Only ${BASE}embed/ may.`);
+}
+const embedRoutes = (swa.routes ?? []).filter((r) => r.route?.startsWith(`${BASE}embed/`));
+if (embedRoutes.length === 0 || embedRoutes.some((r) => !/frame-ancestors \*/.test(r.headers?.['Content-Security-Policy'] ?? ''))) {
+  problems.push(`staticwebapp.config.json: ${BASE}embed/ must allow framing (frame-ancestors *).`);
+}
+
 const pages = files.filter((f) => f.endsWith('.html')).length;
 if (problems.length > 0) {
   console.error('FAIL: the built site breaks the script or no-JavaScript rules.');
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page shows all ${incidents.length} incidents without JavaScript.`);
+console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page and the embed show all ${incidents.length} incidents without JavaScript. Only embed/ may be framed.`);

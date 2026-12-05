@@ -21,6 +21,7 @@ import {
   type Point,
 } from '../lib/chart';
 import { renderPanel } from '../lib/panel';
+import { embedCode } from '../lib/embed';
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
@@ -502,10 +503,30 @@ function initTracker(data: Data) {
 
   // Wide screens: company buttons. Phones: a company dropdown. They stay in step.
   const companySelect = document.getElementById('f-company') as HTMLSelectElement | null;
+  // "Embed this chart": the code carries the company filter, as ?company= does.
+  const embedBox = document.getElementById('embed-box') as HTMLDetailsElement | null;
+  const embedText = document.getElementById('embed-code') as HTMLTextAreaElement | null;
+  const embedCopy = document.getElementById('embed-copy') as HTMLButtonElement | null;
+  const paintEmbed = () => { if (embedText) embedText.value = embedCode(embedText.dataset.live ?? '', state.company); };
+  if (embedBox && embedText && embedCopy) {
+    embedCopy.hidden = false;
+    embedCopy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(embedText.value); embedCopy.textContent = 'Copied'; }
+      catch { embedText.select(); embedCopy.textContent = 'Press Ctrl+C or Cmd+C to copy'; }
+      setTimeout(() => { embedCopy.textContent = 'Copy'; }, 2500);
+    });
+    embedBox.addEventListener('toggle', () => { if (embedBox.open) embedText.select(); });
+    // Escape or a click outside closes the box.
+    embedBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && embedBox.open) { e.stopPropagation(); embedBox.open = false; embedBox.querySelector('summary')?.focus(); }
+    });
+    document.addEventListener('click', (e) => { if (embedBox.open && !embedBox.contains(e.target as Node)) embedBox.open = false; });
+  }
   const setCompany = (c: string) => {
     state.company = c;
     controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', (x.dataset.company ?? '') === c ? 'true' : 'false'));
     if (companySelect) companySelect.value = c;
+    paintEmbed();
   };
   controls.querySelectorAll<HTMLButtonElement>('.cbtn').forEach((b) =>
     b.addEventListener('click', () => { setCompany(b.dataset.company ?? ''); nextLine(); applyFilters(); }),

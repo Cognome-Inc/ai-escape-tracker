@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Embed framing test</title>
+    <link rel="stylesheet" href="frame-test.css" />
+  </head>
+  <body>
+    <h1>Embed framing test</h1>
+    <p>
+      This page is not part of the built site. Serve it from a different address
+      than the tracker, then point it at a tracker build. Example:
+    </p>
+    <pre>python3 -m http.server 8080 -d tests/embed
+http://localhost:8080/frame-test.html?base=https://red-cliff-058bdac0f-&lt;PR number&gt;.eastus2.8.azurestaticapps.net/ai-escape-tracker/</pre>
+    <form id="form">
+      <label>Tracker address (ends in /ai-escape-tracker/) <input id="base" type="url" size="70" required /></label>
+      <label>Frame height <input id="height" type="number" min="200" max="2000" /></label>
+      <button type="submit">Load</button>
+    </form>
+
+    <h2>1. The embed must show</h2>
+    <p>
+      Each frame below loads <code>embed/</code>. The chart must show in every frame,
+      with no scroll bar. The frame widths are 400, 600, 800 and 1000 pixels.
+      The last frame uses <code>?company=OpenAI</code>.
+    </p>
+    <div id="frames"></div>
+
+    <h2>2. Every other page must be blocked</h2>
+    <p>
+      This frame loads the main tracker page. The browser must refuse to show it
+      (an empty frame or an error), because every page except <code>embed/</code>
+      sends <code>frame-ancestors 'none'</code>.
+    </p>
+    <div id="control"></div>
+
+    <script src="frame-test.js"></script>
+  </body>
+</html>

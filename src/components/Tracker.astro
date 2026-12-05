@@ -20,6 +20,7 @@ import {
 } from '../lib/chart';
 import { renderPanel } from '../lib/panel';
 import { salesLines } from '../lib/sales-lines';
+import { embedCode } from '../lib/embed';
 
 interface Props {
   selected?: string;
@@ -141,7 +142,19 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
     </div>
     {/* On phones the Cognome message sits here, under the tap row. */}
     <div class="sales-line-slot" id="sales-line-slot"></div>
-    <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
+    <div class="foot-links">
+      <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
+      {/* The code another site pastes to show the chart (src/pages/embed/). The box works without
+          JavaScript. The script keeps the code in step with the company filter and shows Copy. */}
+      <details class="embed-box" id="embed-box">
+        <summary>Embed this chart</summary>
+        <div class="embed-panel">
+          <label for="embed-code">Paste this code into your page.</label>
+          <textarea id="embed-code" readonly rows="7" spellcheck="false" data-live={LIVE_URL}>{embedCode(LIVE_URL)}</textarea>
+          <button type="button" class="btn-primary embed-copy" id="embed-copy" hidden>Copy</button>
+        </div>
+      </details>
+    </div>
   </div>
 
   <section class="story" id="story" hidden aria-label="Story" aria-modal="true" role="dialog"></section>
