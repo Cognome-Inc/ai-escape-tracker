@@ -14,8 +14,13 @@ export interface PanelLinks {
   playUrl: string;
 }
 
-export function linkedInShare(url: string): string {
-  return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+/**
+ * Opens LinkedIn's post box with the incident title and the link already in the
+ * text. The older share-offsite address takes only a URL and leaves the post
+ * text empty; it shows nothing at all when LinkedIn cannot read the page.
+ */
+export function linkedInShare(title: string, url: string): string {
+  return `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${title}\n\n${url}`)}`;
 }
 
 export function renderPanel(p: Point, links: PanelLinks): string {
@@ -44,7 +49,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
       <summary>Share</summary>
       <div class="share-menu">
         <button type="button" class="share-copy" data-url="${esc(links.shareUrl)}">Copy link</button>
-        <a class="share-li" href="${esc(linkedInShare(links.shareUrl))}" target="_blank" rel="noopener">Share on LinkedIn</a>
+        <a class="share-li" href="${esc(linkedInShare(p.title, links.shareUrl))}" target="_blank" rel="noopener">Share on LinkedIn</a>
       </div>
     </details>
     <a class="panel-page" href="${esc(links.pageUrl)}">Incident page</a>

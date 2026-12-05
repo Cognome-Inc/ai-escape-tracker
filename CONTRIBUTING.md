@@ -10,7 +10,7 @@ Read [METHODOLOGY.md](METHODOLOGY.md) before you start. It defines an escape and
 
 | You want to | Do this |
 |---|---|
-| Suggest a new incident | Open a ["Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml). |
+| Suggest a new incident | Email tracker@cognome.com with a link to a public source. You can also open a ["Suggest an incident" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=suggest-incident.yml) on GitHub. |
 | Fix an error | Open a ["Correction" issue](https://github.com/Cognome-Inc/ai-escape-tracker/issues/new?template=correction.yml). |
 | Write the incident file yourself | Open a pull request. Follow the steps below. |
 | Contact the tracker privately | Email tracker@cognome.com. |

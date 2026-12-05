@@ -35,6 +35,10 @@ jobs:
 
       - name: Validate (type check, build, script and no-JavaScript check, validation test)
         run: npm run validate
+        env:
+          # Share links and preview tags point here until the www.cognome.com proxy is live. Then change it to
+          # https://www.cognome.com/ai-escape-tracker/ (or remove it).
+          PUBLIC_SITE_URL: https://red-cliff-058bdac0f.8.azurestaticapps.net/ai-escape-tracker/
 
       - name: Deploy to Azure Static Web Apps
         uses: Azure/static-web-apps-deploy@v1
