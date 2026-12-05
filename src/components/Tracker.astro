@@ -11,6 +11,7 @@ import {
   CHART_START,
   chartPath,
   daysSinceLastEscape,
+  lastCounted,
   layoutChart,
   orderCompanies,
   renderChartSvg,
@@ -63,7 +64,9 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
   <section class="sign-strip" aria-label="Industry safety record">
     <p class="sign-band">Industry safety record</p>
     <div class="sign-main">
-      <p class="flip" id="flip" data-days={days ?? ''} aria-label={days === null ? 'No incidents with a counting date yet' : `${days} days`}>
+      {/* data-from is the newest counting date. The script counts from it to today, so the
+          number stays current between builds. The HTML holds the number on the build day. */}
+      <p class="flip" id="flip" data-days={days ?? ''} data-from={lastCounted(points)?.counted ?? ''} aria-label={days === null ? 'No incidents with a counting date yet' : `${days} days`}>
         {digits.split('').map((d) => <span class="flip-card" aria-hidden="true"><span class="flip-face">{d}</span></span>)}
       </p>
       <span class="sign-line">days since the last known escape*</span>

@@ -9,6 +9,7 @@ import { companyColor } from '../lib/companies';
 import { METHODS } from '../lib/methods';
 import {
   chartPath,
+  daysBetween,
   dotAria,
   esc,
   axisSvg,
@@ -22,6 +23,7 @@ import {
 } from '../lib/chart';
 import { renderPanel } from '../lib/panel';
 import { embedCode } from '../lib/embed';
+import { todayUTC } from '../lib/dates';
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
@@ -40,13 +42,32 @@ if (dataEl) initTracker(JSON.parse(dataEl.textContent || '{}'));
 
 // ---------- the safety strip: a split-flap counter ----------
 
+/**
+ * Days from the newest counting date (data-from) to today, in UTC like the
+ * build. The HTML holds the number on the build day; it is the floor, so a
+ * visitor clock set in the past never shows a smaller number.
+ */
+function currentDays(el: HTMLElement): number {
+  const built = Number(el.dataset.days);
+  const from = el.dataset.from;
+  if (!from) return built;
+  const now = daysBetween(from, todayUTC());
+  return Number.isFinite(now) ? Math.max(built, now) : built;
+}
+
 function flipCounter() {
   const el = document.getElementById('flip');
   if (!el || !el.dataset.days) return;
-  const target = Number(el.dataset.days);
-  if (reduce || target === 0) return; // The HTML already shows the final number.
+  const target = currentDays(el);
   const width = Math.max(2, String(target).length);
   const pad = (v: number) => String(v).padStart(width, '0');
+  if (target !== Number(el.dataset.days)) {
+    el.dataset.days = String(target);
+    el.setAttribute('aria-label', `${target} days`);
+    // Show the current number at once, in the same cards as the build.
+    el.innerHTML = pad(target).split('').map((d) => `<span class="flip-card" aria-hidden="true"><span class="flip-face">${d}</span></span>`).join('');
+  }
+  if (reduce || target === 0) return; // The HTML now shows the final number.
 
   // One split-flap card per digit: static top and bottom halves, plus two
   // flaps that fold over when the digit changes.

@@ -78,6 +78,8 @@ if (!flip) problems.push('index.html: the safety sign is missing.');
 else if (incidents.length > 0) {
   const shown = flip[2].replace(/<[^>]+>/g, '').replace(/\s/g, '');
   if (!flip[1] || Number(shown) !== Number(flip[1])) problems.push(`index.html: the sign shows "${shown}", not the number of days (${flip[1]}).`);
+  // The browser counts on from this date, so the number stays current between builds.
+  if (!/data-from="\d{4}-\d{2}-\d{2}"/.test(flip[0])) problems.push('index.html: the sign has no data-from date, so the counter cannot stay current.');
 }
 
 // The embed page: one dot per incident, each opening in a new tab; noindex; canonical to the tracker.
