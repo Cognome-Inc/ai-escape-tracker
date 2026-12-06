@@ -148,7 +148,7 @@ First-visit walkthrough (`src/scripts/tour.ts`):
 - It opens on a welcome card, centered in the empty space under the counter: "Welcome to the AI Escape Tracker. Here's a 30-second tour of how it works.", with "Start the tour" and "Skip to the tracker".
 - After "Start the tour" the tour plays on its own. No click is needed until the last step.
 - The Cognome message stays hidden for the whole tour. It shows once the tour ends. (A selected dot with its panel open hides it, as always.)
-- "Don't show this again" (checked by default) and "Skip tour" sit together at the top right on every step. The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
+- "Don't show this again" (unchecked by default; the visitor must tick it) and "Skip tour" sit together at the top right on every step. The choice is stored (localStorage `ai-escape-tracker.tour`) only when the visitor finishes the tour or skips it, never when it opens. Unchecked, nothing is stored and the tour shows again next time.
 - "Skip tour", "Skip to the tracker" and Escape end the tour.
 - Each step's text sits in a callout next to the part of the screen it describes, with an arrow pointing at it. The text is large. A callout never covers the part it describes.
 - A light gray wash dims the rest of the page. The part being explained stays bright. The last step has no wash.
