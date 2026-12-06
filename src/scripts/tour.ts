@@ -123,7 +123,7 @@ export function startTour(api: TourApi) {
   const t = api.tracker;
   let step = -1;
 
-  // "Don't show this again" is checked from the start, but stored only when the
+  // "Don't show this again" starts unchecked. The choice is stored only when the
   // visitor finishes the tour or skips it. Every write is guarded: storage can fail.
   const remember = (on: boolean) => {
     try {
@@ -158,7 +158,7 @@ export function startTour(api: TourApi) {
     </div>
     <svg class="tour-lead" aria-hidden="true"></svg>
     <div class="tour-top">
-      <label class="tour-dont"><input type="checkbox" checked /> Don't show this again</label>
+      <label class="tour-dont"><input type="checkbox" /> Don't show this again</label>
       <button type="button" class="tour-skip">Skip tour</button>
     </div>
     <div class="tour-bar" role="region" aria-label="Tour">
