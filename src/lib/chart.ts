@@ -5,7 +5,7 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3';
 import { COMPANY_NOT_NAMED, companyColor } from './companies';
 import { DOT_OUTLINE, METHODS, type MethodKey } from './methods';
-import { countingDate, countingNote } from './dates';
+import { chartDate, countingDate, countingNote } from './dates';
 
 export { COMPANY_NOT_NAMED };
 
@@ -46,7 +46,7 @@ export interface Point {
   exact: boolean;
   /** Date text, for example "May 22, 2025" or "On or before June 2026". */
   dateLabel: string;
-  /** Sort key inside a company's staircase. */
+  /** Sort key inside a company's staircase (chartDate in dates.ts). The list uses it too. */
   sortDate: string;
   /** The date the counter counts from (countingDate in dates.ts). Null for a bound or range label. */
   counted: string | null;
@@ -133,7 +133,7 @@ export function toPoint(i: PointInput): Point {
     month,
     exact,
     dateLabel,
-    sortDate: parts === 3 ? i.date_occurred : exact ? `${month}-15` : i.date_reported,
+    sortDate: chartDate(i.date_occurred, i.date_reported),
     counted: countingDate(counting),
     dateNote: countingNote(counting),
     storyId: i.story ? i.id : i.story_link?.incident ?? null,

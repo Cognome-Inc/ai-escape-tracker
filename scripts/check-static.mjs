@@ -3,6 +3,7 @@
 // 2. Without JavaScript, the home page still has every incident: one dot per
 //    incident in the static chart, one row per incident in
 //    the list page's table, and the safety sign shows the real number of days.
+//    The list and the JSON feed run newest first, in the chart's order.
 // 3. The embed page (embed/) has every incident, opens incident pages in a new
 //    tab, carries noindex and a canonical link, and only it may be framed.
 // 4. No other page in dist/ai-escape-tracker/ carries a noindex tag. Search
@@ -70,6 +71,17 @@ const listHtml = readFileSync(path.join(site, 'list', 'index.html'), 'utf8');
 const tbody = /<tbody>([\s\S]*?)<\/tbody>/.exec(listHtml)?.[1] ?? '';
 const rows = (tbody.match(/<tr\b/g) || []).length;
 if (rows !== incidents.length) problems.push(`list/index.html: table has ${rows} rows for ${incidents.length} incidents.`);
+// The list and the JSON feed run newest first, in the chart's order (chartDate in src/lib/dates.ts).
+const chartDate = (i) => {
+  const parts = i.date_occurred.split('-').length;
+  return parts === 3 ? i.date_occurred : parts === 2 ? `${i.date_occurred}-15` : i.date_reported;
+};
+for (let n = 1; n < incidents.length; n++) {
+  const [a, b] = [incidents[n - 1], incidents[n]];
+  if (chartDate(a) < chartDate(b)) problems.push(`incidents.json: ${b.id} (${chartDate(b)}) comes after the older ${a.id} (${chartDate(a)}).`);
+}
+const rowIds = [...tbody.matchAll(/<tr\b[\s\S]*?href="[^"]*\/incidents\/([^/"]+)\/"/g)].map((m) => m[1]);
+if (rowIds.join() !== incidents.map((i) => i.id).join()) problems.push('list/index.html: the rows are not in the chart order of incidents.json.');
 if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static chart is hidden.');
 // The safety sign must hold the real number in plain HTML.
 const flip = /<p class="flip" id="flip" data-days(?:="(\d*)")?[^>]*>([\s\S]*?)<\/p>/.exec(index);

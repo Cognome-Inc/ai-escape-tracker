@@ -47,6 +47,21 @@ export function periodEnd(value: string): Date {
   return new Date(Date.UTC(start.getUTCFullYear() + 1, 0, 1));
 }
 
+/**
+ * The date that places an incident on the chart, "YYYY-MM-DD". The dot sits in
+ * this date's month, and this date orders the dots inside a company's staircase.
+ * The list uses the same date, so it reads in the chart's order.
+ * - Day known: that day.
+ * - Only the month known: the 15th of that month.
+ * - Only the year known: date_reported.
+ */
+export function chartDate(dateOccurred: string, dateReported: string): string {
+  const p = precisionOf(dateOccurred);
+  if (p === 'day') return dateOccurred;
+  if (p === 'month') return `${dateOccurred}-15`;
+  return dateReported;
+}
+
 export function todayUTC(): string {
   return new Date().toISOString().slice(0, 10);
 }
