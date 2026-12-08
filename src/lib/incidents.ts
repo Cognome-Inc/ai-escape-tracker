@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { periodStart } from './dates';
+import { chartDate } from './dates';
 
 export type Incident = CollectionEntry<'incidents'>;
 
@@ -24,13 +24,15 @@ export const SITE_URL = 'https://www.cognome.com/ai-escape-tracker/';
  */
 export const LIVE_URL = (import.meta.env.PUBLIC_SITE_URL || SITE_URL).replace(/\/?$/, '/');
 
-/** All published incidents, newest occurrence first. */
+/**
+ * All published incidents, newest first, in the chart's order: by the date that
+ * places each dot (chartDate in dates.ts), the exact reverse of the staircase
+ * order in layoutChart. Year-only incidents sort by date_reported, as on the chart.
+ */
 export async function getIncidents(): Promise<Incident[]> {
   const all = await getCollection('incidents');
-  return all.sort((a, b) => {
-    const diff = periodStart(b.data.date_occurred).getTime() - periodStart(a.data.date_occurred).getTime();
-    return diff !== 0 ? diff : a.data.title.localeCompare(b.data.title);
-  });
+  const key = (i: Incident) => chartDate(i.data.date_occurred, i.data.date_reported);
+  return all.sort((a, b) => key(b).localeCompare(key(a)) || b.id.localeCompare(a.id));
 }
 
 export function incidentPath(base: string, id: string): string {
