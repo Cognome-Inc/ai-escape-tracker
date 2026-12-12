@@ -6,6 +6,9 @@
 // MiniMax (#C7417B) was added on 2026-12-05 by the same rule: it keeps every
 // pair at colorblind separation 8 or more (its worst, with Google, is 8.4)
 // and leaves the normal-vision worst pair at 15.2.
+// Microsoft (#8F5520) was added on 2026-12-12 by the same rule: every pair
+// stays at colorblind separation 8 or more, the worst pairs (8.4 and 15.2)
+// are unchanged, and it passes the chroma floor and 3:1 contrast on white.
 // Two shades were adjusted to pass:
 //   Alibaba            #6250D6 -> #6339C0 (was too close to Meta's blue)
 //   Company not named  #A8A7A1 -> #B8B7B1 (was too close to Google's green)
@@ -21,6 +24,7 @@ export const COMPANY_COLORS: Record<string, string> = {
   Meta: '#2A78D6',
   Alibaba: '#6339C0',
   MiniMax: '#C7417B',
+  Microsoft: '#8F5520',
   [COMPANY_NOT_NAMED]: '#B8B7B1',
 };
 
