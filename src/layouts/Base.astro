@@ -5,6 +5,7 @@
 import '@fontsource-variable/inter/opsz.css';
 import '../styles/global.css';
 import logo from '../assets/brand/cognome-name-horizontal-purple.svg';
+import UpdatedLine from '../components/UpdatedLine.astro';
 import { LIVE_URL, REPO_URL, SITE_URL } from '../lib/incidents';
 
 interface Props {
@@ -74,6 +75,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
           </nav>
         </details>
       </div>
+      <UpdatedLine />
     </header>
     <main id="main">
       <slot />
@@ -83,7 +85,8 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
         <div class="wrap">
           Published by Cognome, Inc. · Data <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
           Code <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a> · <a href={REPO_URL}>Source on GitHub</a> ·{' '}
-          Data <a href={`${base}/incidents.json`}>JSON</a> · <a href={`${base}/incidents.csv`}>CSV</a> · <a href={`${base}/feed.xml`}>RSS</a>
+          Data <a href={`${base}/incidents.json`}>JSON</a> · <a href={`${base}/incidents.csv`}>CSV</a> · <a href={`${base}/feed.xml`}>RSS</a> ·{' '}
+          <a href={`${base}/changelog/`}>Changelog</a>
         </div>
       </footer>
     ) : (
@@ -99,7 +102,8 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
           is <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT licensed</a>.{' '}
           <a href={REPO_URL}>Source and data on GitHub</a>.{' '}
           Download all incidents as <a href={`${base}/incidents.json`}>JSON</a> or{' '}
-          <a href={`${base}/incidents.csv`}>CSV</a>. <a href={`${base}/feed.xml`}>RSS feed of new and updated incidents</a>.
+          <a href={`${base}/incidents.csv`}>CSV</a>. <a href={`${base}/feed.xml`}>RSS feed of new and updated incidents</a>.{' '}
+          <a href={`${base}/changelog/`}>Changelog</a>.
         </p>
       </div>
     </footer>

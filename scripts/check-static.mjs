@@ -117,6 +117,25 @@ else {
   if (sitemap.includes('/embed/')) problems.push('sitemap.xml: lists the embed page, which carries noindex.');
 }
 if (!existsSync(path.join(site, 'llms.txt'))) problems.push('llms.txt: missing.');
+// Freshness: the changelog page lists every entry, and every page's "Updated" line
+// shows the newest changelog date and the real number of incidents.
+const changelog = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'changelog.json'), 'utf8'));
+const newest = changelog.map((c) => c.date).sort().at(-1);
+const changelogFile = path.join(site, 'changelog', 'index.html');
+if (!existsSync(changelogFile)) problems.push('changelog/index.html: missing.');
+else {
+  const page = readFileSync(changelogFile, 'utf8');
+  const shown = (page.match(/data-change-id="AET-\d{3,}"/g) || []).length;
+  if (shown !== changelog.length) problems.push(`changelog/index.html: shows ${shown} changes, not the ${changelog.length} in changelog.json.`);
+  for (const c of changelog) if (!page.includes(`data-change-id="${c.id}" data-change="${c.change}"`)) problems.push(`changelog/index.html: no ${c.change} line for ${c.id}.`);
+}
+for (const page of [['index.html'], ['list', 'index.html'], ['about', 'index.html'], ['changelog', 'index.html']]) {
+  const file = path.join(site, ...page);
+  if (!existsSync(file)) continue;
+  const m = /id="updated-line" data-updated="([^"]+)" data-count="(\d+)"/.exec(readFileSync(file, 'utf8'));
+  if (!m) problems.push(`${page.join('/')}: the "Updated" line is missing.`);
+  else if (m[1] !== newest || Number(m[2]) !== incidents.length) problems.push(`${page.join('/')}: the "Updated" line says ${m[1]} and ${m[2]} incidents, not ${newest} and ${incidents.length}.`);
+}
 for (const i of incidents) {
   for (const page of [['incidents', i.id, 'index.html'], ['chart', i.id, 'index.html']]) {
     const file = path.join(site, ...page);

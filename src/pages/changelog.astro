@@ -1,0 +1,53 @@
+---
+// Changelog: every incident added to or changed on the site, newest first.
+// Built from src/data/changelog.json. DRAFT copy: James to review.
+import Base from '../layouts/Base.astro';
+import { getIncidents, incidentPath } from '../lib/incidents';
+import { getChanges } from '../lib/changelog';
+import { formatDate } from '../lib/dates';
+
+const base = import.meta.env.BASE_URL;
+const incidents = await getIncidents();
+const changes = getChanges(incidents);
+const days = [...new Set(changes.map((c) => c.date))].map((date) => ({
+  date,
+  items: changes.filter((c) => c.date === date).sort((a, b) =>
+    a.change === b.change ? b.id.localeCompare(a.id) : a.change === 'added' ? -1 : 1),
+}));
+---
+
+<Base title="Changelog" description="Every incident added to or changed on the AI Escape Tracker, with the date of the change.">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">AI Escape Tracker</p>
+      <h1>Changelog</h1>
+      <p class="lede">
+        Every incident we add or change, with the date the change went on the site. The newest changes come first.
+        These dates are when the tracker changed, not when the escapes happened.
+      </p>
+      <p class="lede"><a href={`${base}feed.xml`}>Follow the same list by RSS</a> · <a href={base}>Back to the tracker</a></p>
+    </div>
+  </section>
+  <div class="wrap changelog">
+    {days.map((d) => (
+      <section class="panel" aria-labelledby={`d-${d.date}`}>
+        <h2 id={`d-${d.date}`}><time datetime={d.date}>{formatDate(d.date)}</time></h2>
+        <p class="changelog-count">
+          {[
+            d.items.filter((c) => c.change === 'added').length && `${d.items.filter((c) => c.change === 'added').length} added`,
+            d.items.filter((c) => c.change === 'updated').length && `${d.items.filter((c) => c.change === 'updated').length} updated`,
+          ].filter(Boolean).join(', ')}
+        </p>
+        <ul class="changelog-list">
+          {d.items.map((c) => (
+            <li data-change-id={c.id} data-change={c.change}>
+              <span class="change-meta"><span class={`change-kind change-${c.change}`}>{c.change === 'added' ? 'Added' : 'Updated'}</span> · <span class="incident-id">{c.id}</span></span>
+              <a href={incidentPath(base, c.incident.id)}>{c.incident.data.title}</a>
+              {c.note && <span class="change-note">{c.note}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

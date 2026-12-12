@@ -1,0 +1,21 @@
+---
+// "Updated <date>. <N> incidents." under the site header on every page.
+// Both numbers come from the data: the date of the newest changelog entry
+// and the number of published incidents.
+import { getIncidents } from '../lib/incidents';
+import { getChanges, lastUpdated } from '../lib/changelog';
+import { formatDate } from '../lib/dates';
+
+const incidents = await getIncidents();
+const updated = lastUpdated(getChanges(incidents));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const count = incidents.length;
+---
+
+{updated && (
+  <div class="updated-line">
+    <p class="wrap" id="updated-line" data-updated={updated} data-count={count}>
+      <a href={`${base}/changelog/`}>Updated <time datetime={updated}>{formatDate(updated)}</time></a>. {count} {count === 1 ? 'incident' : 'incidents'}.
+    </p>
+  </div>
+)}

@@ -20,6 +20,7 @@ Every incident links to public sources. The tracker reports facts. It does not j
 - [All incidents as JSON](${SITE_URL}incidents.json): every field for every incident, newest first.
 - [All incidents as CSV](${SITE_URL}incidents.csv): one row per incident, the same order.
 - [New and updated incidents (RSS)](${SITE_URL}feed.xml)
+- [Changelog](${SITE_URL}changelog/): every incident added or changed, with the date.
 - [Every incident as a list](${SITE_URL}list/)
 - Each incident has its own page at ${SITE_URL}incidents/<slug>/. The JSON and CSV give each page's URL.
 - [Source data and code on GitHub](https://github.com/Cognome-Inc/ai-escape-tracker). Incident files are in src/content/incidents/.

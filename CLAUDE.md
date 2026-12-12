@@ -92,6 +92,7 @@ Read STORY_STYLE.md before you touch a story. It holds the writing and screen ru
 
 The tracker (home page) fits the browser window with no page scrolling, from a 1280 x 720 laptop up. Text runs one step above the browser default: the root font size is 17 px. Top to bottom:
 
+0. Under the site header, on every page: "Updated <date>. <N> incidents." (`src/components/UpdatedLine.astro`). The date is the newest entry in `src/data/changelog.json` and links to the Changelog page. The count is the number of published incidents. Sideways phones hide it.
 1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days since the last known escape*". Directly under it, a subheading at body size in dark text: "*Some escapes have no published date. Those count from the day they were disclosed."
 2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Confirmed, Not yet confirmed, Disputed). The company buttons are the color key on wide screens.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
@@ -245,10 +246,10 @@ Motion:
 ## Data files and feeds
 
 - `/incidents.json` and `/incidents.csv` hold every incident, newest first, in the chart's order. The CSV has one row per incident; lists are joined with "; ". It starts with a byte order mark, so spreadsheet programs read it as UTF-8.
-- `/feed.xml` is an RSS feed of new and updated incidents. `/sitemap.xml` lists the home page, the list, About and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
-- `src/data/changelog.json` records every incident added to or changed on the site: `date`, `id` (the incident ID), `change` (`added` or `updated`) and `note` (required with `updated`). Add an entry in the same pull request as the change. Use the day the change is merged. `getChanges` (`src/lib/changelog.ts`) fails the build if an entry names an unknown ID, if an incident has no single `added` entry, or if a date is malformed or in the future. The RSS feed, the sitemap and the structured data read it.
+- `/feed.xml` is an RSS feed of new and updated incidents. `/sitemap.xml` lists the home page, the list, About, the Changelog and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
+- `src/data/changelog.json` records every incident added to or changed on the site: `date`, `id` (the incident ID), `change` (`added` or `updated`) and `note` (required with `updated`). Add an entry in the same pull request as the change. Use the day the change is merged. `getChanges` (`src/lib/changelog.ts`) fails the build if an entry names an unknown ID, if an incident has no single `added` entry, or if a date is malformed or in the future. The RSS feed, the sitemap, the structured data, the "Updated" line and the Changelog page (`/changelog/`, linked from both footers) read it.
 - The home page carries schema.org `Dataset` markup (`src/lib/structured-data.ts`). Incident pages carry `Article` markup.
-- `check:static` fails if the CSV, the feed, the sitemap or llms.txt is missing an incident, or if an incident page or `/chart/<id>/` page has no "Cite this" box.
+- `check:static` fails if the CSV, the feed, the sitemap or llms.txt is missing an incident, if the Changelog page does not show every changelog entry, if the "Updated" line is missing or shows the wrong date or count, or if an incident page or `/chart/<id>/` page has no "Cite this" box.
 
 ## Incident files
 
