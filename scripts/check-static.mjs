@@ -117,6 +117,29 @@ else {
   if (sitemap.includes('/embed/')) problems.push('sitemap.xml: lists the embed page, which carries noindex.');
 }
 if (!existsSync(path.join(site, 'llms.txt'))) problems.push('llms.txt: missing.');
+// Methodology and "Considered and not counted": the pages exist, cover the statuses
+// and the reach scale, and are linked from About, the footer and the dot-size key.
+const methodFile = path.join(site, 'methodology', 'index.html');
+if (!existsSync(methodFile)) problems.push('methodology/index.html: missing.');
+else {
+  const page = readFileSync(methodFile, 'utf8');
+  for (const id of ['7-reach', '8-statuses']) if (!page.includes(`id="${id}"`)) problems.push(`methodology/index.html: no section #${id}.`);
+  for (const s of ['Escaped', 'Reported', 'Disputed', 'Borderline']) if (!page.includes(`>${s}<`)) problems.push(`methodology/index.html: the status ${s} is missing.`);
+}
+if (!/class="size-key-link" href="[^"]*\/methodology\/#7-reach"/.test(index)) problems.push('index.html: the dot-size key does not link to the reach scale.');
+const aboutPage = readFileSync(path.join(site, 'about', 'index.html'), 'utf8');
+if (!aboutPage.includes(`href="${BASE}methodology/"`)) problems.push('about/index.html: no link to the Methodology page.');
+for (const [name, html] of [['index.html', index], ['about/index.html', aboutPage]]) {
+  const footer = /<footer[\s\S]*?<\/footer>/.exec(html)?.[0] ?? '';
+  if (!footer.includes(`href="${BASE}methodology/"`)) problems.push(`${name}: the footer does not link to the Methodology page.`);
+}
+const notCounted = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'not-counted.json'), 'utf8'));
+const ncFile = path.join(site, 'not-counted', 'index.html');
+if (!existsSync(ncFile)) problems.push('not-counted/index.html: missing.');
+else {
+  const shown = (readFileSync(ncFile, 'utf8').match(/data-not-counted/g) || []).length;
+  if (shown !== notCounted.length) problems.push(`not-counted/index.html: shows ${shown} events, not the ${notCounted.length} in not-counted.json.`);
+}
 // Freshness: the changelog page lists every entry, and every page's "Updated" line
 // shows the newest changelog date and the real number of incidents.
 const changelog = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'changelog.json'), 'utf8'));

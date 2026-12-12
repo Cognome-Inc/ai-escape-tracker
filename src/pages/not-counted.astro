@@ -1,0 +1,50 @@
+---
+// Considered and not counted: events we looked at and left out, one line each,
+// with a source and the reason. Built from src/data/not-counted.json.
+// The intro is DRAFT copy for James to review.
+import Base from '../layouts/Base.astro';
+import { getNotCounted, NOT_COUNTED_RULES, RULE_SECTION } from '../lib/not-counted';
+import { formatDate } from '../lib/dates';
+
+const base = import.meta.env.BASE_URL;
+const items = getNotCounted();
+const groups = NOT_COUNTED_RULES.map((rule) => ({ rule, items: items.filter((i) => i.rule === rule) })).filter((g) => g.items.length);
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+
+<Base title="Considered and not counted" description="Events the AI Escape Tracker looked at and did not count, each with a source and the reason.">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">AI Escape Tracker</p>
+      <h1>Considered and not counted</h1>
+      <p class="lede">
+        These {items.length} events were reported as AI escapes, or listed by other trackers, but do not meet our{' '}
+        <a href={`${base}methodology/`}>definition</a>. Each line gives a source and the reason. If you think we got
+        one wrong, email <a href="mailto:tracker@cognome.com?subject=Correction">tracker@cognome.com</a> with a public source.
+      </p>
+      <p class="lede"><a href={base}>← Back to the tracker</a></p>
+    </div>
+  </section>
+  <div class="wrap not-counted">
+    <nav class="panel" aria-label="Reasons">
+      <ul class="nc-toc">
+        {groups.map((g) => <li><a href={`#${slug(g.rule)}`}>{g.rule}</a> ({g.items.length})</li>)}
+      </ul>
+    </nav>
+    {groups.map((g) => (
+      <section class="panel" aria-labelledby={slug(g.rule)}>
+        <h2 id={slug(g.rule)}>{g.rule} <span class="nc-count">{g.items.length}</span></h2>
+        <p class="nc-rule"><a href={`${base}methodology/#${RULE_SECTION[g.rule]}`}>The rule in the methodology</a></p>
+        <ul class="nc-list">
+          {g.items.map((i) => (
+            <li data-not-counted>
+              <span class="nc-meta"><time datetime={i.date}>{formatDate(i.date)}</time> · {i.company}{i.trackers.length > 0 && <> · Listed by {i.trackers.join(', ')}</>}</span>
+              <span class="nc-title">{i.title}.</span> {i.reason}{' '}
+              <a href={i.source.url} rel="noopener">Source: {i.source.publisher}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

@@ -1,0 +1,66 @@
+---
+// Methodology: METHODOLOGY.md, rendered at build time so the page and the
+// approved document never differ. The intro and the reach key are DRAFT copy
+// for James to review.
+import Base from '../layouts/Base.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { Content, getHeadings } from '../../METHODOLOGY.md';
+import { STATUSES, STATUS_MEANING } from '../lib/incidents';
+import { REACH_LABELS, REACH_RADIUS } from '../lib/chart';
+
+const base = import.meta.env.BASE_URL;
+const headings = getHeadings().filter((h) => h.depth === 2);
+const statusId = headings.find((h) => /Statuses/.test(h.text))?.slug;
+const reachId = headings.find((h) => /Reach/.test(h.text))?.slug;
+const maxR = REACH_RADIUS[5];
+---
+
+<Base title="Methodology" description="The rules of the AI Escape Tracker: what counts as an escape, the dates, escape methods, the reach scale, statuses and source standards.">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">AI Escape Tracker</p>
+      <h1>Methodology</h1>
+      <p class="lede">
+        The rules we use to decide what counts, how we date it, how far it got and how sure we are. This page shows
+        the methodology document from our <a href="https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/METHODOLOGY.md">public repository</a>, word for word.
+      </p>
+    </div>
+  </section>
+  <div class="wrap method-layout">
+    <section class="panel method-keys" aria-label="Quick reference">
+      <div>
+        <h2 class="method-key-title"><a href={`#${statusId}`}>Statuses</a></h2>
+        <dl class="facts">
+          {STATUSES.map((s) => (
+            <>
+              <dt><StatusBadge status={s} /></dt>
+              <dd>{STATUS_MEANING[s]}</dd>
+            </>
+          ))}
+        </dl>
+      </div>
+      <div>
+        <h2 class="method-key-title"><a href={`#${reachId}`}>Reach: the dot size</a></h2>
+        <ol class="reach-key">
+          {[1, 2, 3, 4, 5].map((r) => (
+            <li>
+              <svg width={maxR * 2 + 4} height={maxR * 2 + 4} viewBox={`0 0 ${maxR * 2 + 4} ${maxR * 2 + 4}`} aria-hidden="true">
+                <circle cx={maxR + 2} cy={maxR + 2} r={REACH_RADIUS[r]} fill="none" stroke="#6B6B66" stroke-width="0.75" />
+              </svg>
+              <span>{r}. {REACH_LABELS[r]}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <nav class="panel method-toc" aria-label="Sections">
+      <ul>
+        {headings.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+      </ul>
+    </nav>
+    <article class="panel prose methodology" id="methodology">
+      <Content />
+    </article>
+    <p><a href={base}>← Back to the tracker</a></p>
+  </div>
+</Base>

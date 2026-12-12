@@ -141,7 +141,7 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
   <div class="chart-foot">
     <div class="tap-row">
       <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Tap any dot to see what happened.</span>
-      <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <span>Dot size: how far it got</span></span>
+      <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <a class="size-key-link" href={`${base}methodology/#7-reach`}>Dot size: how far it got</a></span>
     </div>
     {/* On phones the Cognome message sits here, under the tap row. */}
     <div class="sales-line-slot" id="sales-line-slot"></div>

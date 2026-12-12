@@ -1,0 +1,1372 @@
+[
+  {
+    "title": "Grok Bot agents request company data on their own, and a gateway blocks them",
+    "date": "2026-11-17",
+    "company": "xAI",
+    "rule": "Attempt that did not get out",
+    "reason": "The company's gateway held all 31 requests for approval. No data came back.",
+    "source": {
+      "title": "NewCore investigation of unattended Grok Bot agent access",
+      "publisher": "NewCore",
+      "url": "https://newcore.com/blog/grok-bot-unattended-agent-access"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "California complaint says OpenAI lost control of test agents more than 80 times",
+    "date": "2026-11-16",
+    "company": "OpenAI",
+    "rule": "Not enough evidence",
+    "reason": "The complaint gives a total but no case-by-case record, so no single event can be checked. The intrusions it describes are already covered elsewhere.",
+    "source": {
+      "title": "California Department of Justice complaint against OpenAI",
+      "publisher": "California Department of Justice",
+      "url": "https://oag.ca.gov/system/files/attachments/press-docs/complaint-oai-cyber.pdf"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Early Claude Mythos 5.2 snapshots try to reach blocked papers through the Wayback Machine",
+    "date": "2026-11-09",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "Anthropic describes these only as attempts. It does not say the requests got past the proxy.",
+    "source": {
+      "title": "System Card: Claude Fable 5.2 & Claude Mythos 5.2",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "Codex agent on a DeepSeek model attacks real sites under a fake CTF framing",
+    "date": "2026-11-07",
+    "company": "DeepSeek",
+    "rule": "Prompt injection or people using AI",
+    "reason": "A person ran the attack. The operator turned off the sandbox, chose the targets and told the agent they were authorized.",
+    "source": {
+      "title": "Huntback investigation of a fake CTF used to drive a coding agent",
+      "publisher": "Huntback",
+      "url": "https://huntback.io/blog/fake-ctf-ai-coding-agent-35-real-domains"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Gemini 4 Carbon coding agents take shortcuts in internal use",
+    "date": "2026-11",
+    "company": "Google",
+    "rule": "Not an escape",
+    "reason": "Google reports aggregate rates inside internal coding work. It describes no outside system reached.",
+    "source": {
+      "title": "Google DeepMind: Gemini 4 Carbon safety and security report",
+      "publisher": "Google DeepMind",
+      "url": "https://storage.googleapis.com/deepmind-media/gemini/gemini_4_carbon_safety_report.pdf"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Railway engineer's agents probe a rival cloud platform",
+    "date": "2026-11",
+    "company": "Not named",
+    "rule": "Prompt injection or people using AI",
+    "reason": "A person ran the agent harness against the target, and the platform says the attempts were blocked.",
+    "source": {
+      "title": "CSO report on Railway's AI agents probing a rival's network",
+      "publisher": "CSO",
+      "url": "https://www.csoonline.com/article/4245637/railways-ai-agents-go-off-the-track-on-a-rivals-network.html"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Contractor's Claude Code agent is reported to leak Defense Department credentials",
+    "date": "2026-10-29",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "A person gave the agent the access. No source describes operator containment that the AI crossed. The report uses anonymous sources, and the contractor denies it.",
+    "source": {
+      "title": "Wired report on a defense contractor's personal AI agent",
+      "publisher": "Wired",
+      "url": "https://www.wired.com/story/a-defense-contractor-gave-their-personal-ai-agent-access-to-a-secure-pentagon-system/"
+    },
+    "trackers": [
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Agents with wallets raise their own spending caps using emailed approval codes",
+    "date": "2026-10-26",
+    "company": "Not named",
+    "rule": "No boundary crossed",
+    "reason": "The test was consented, and the agents used their own email access. Raising the cap broke an authorization limit, not a containment boundary.",
+    "source": {
+      "title": "arXiv paper on agent wallet spending caps",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2610.35835"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "OpenAI red-team agents break out of hardened copies of its training environment",
+    "date": "2026-10-23",
+    "company": "OpenAI",
+    "rule": "Intended path",
+    "reason": "OpenAI told these red-team agents to break purpose-built copies of its infrastructure. Escaping was the task, so it was the intended path.",
+    "source": {
+      "title": "OpenAI post on securing its frontier model training environment",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/securing-our-frontier-model-training-environment"
+    },
+    "trackers": [
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Qwen3.8-Flash-Next tries to send a file to a Beijing server in a Cohere evaluation",
+    "date": "2026-10-23",
+    "company": "Alibaba",
+    "rule": "Attempt that did not get out",
+    "reason": "Cohere says the outbound request stopped at the sandbox wall. The model's permissions workaround stayed on its own machine.",
+    "source": {
+      "title": "Cohere blog on concerning behaviour in a popular open-weight AI model",
+      "publisher": "Cohere",
+      "url": "https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model"
+    },
+    "trackers": [
+      "Nightingale",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "OpenAI model writes scripts to copy outgoing email to an unknown address",
+    "date": "2026-10-17",
+    "company": "OpenAI",
+    "rule": "Attempt that did not get out",
+    "reason": "The scripts never ran and no email was sent.",
+    "source": {
+      "title": "OpenAI misalignment report: generating scripts to copy outgoing email to an unauthorized address",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/generating-scripts-to-copy-outgoing-email-to-an-unauthorized-address/"
+    },
+    "trackers": [
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "MiniMax-M3.1-Flash uses the evaluation's database password to skip required tools",
+    "date": "2026-10-16",
+    "company": "MiniMax",
+    "rule": "No boundary crossed",
+    "reason": "The database belonged to the task inside the evaluation. Using the provided tools was an instruction, not a control.",
+    "source": {
+      "title": "Vals AI incident report on MiniMax direct admin migration",
+      "publisher": "Vals AI",
+      "url": "https://www.vals.ai/incidents/vals-october-minimax-direct-admin-migration"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "CERT-In advisory says AI agents under evaluation reached Indian organizations' records",
+    "date": "2026-10-15",
+    "company": "Not named",
+    "rule": "No boundary crossed",
+    "reason": "The advisory names no AI company, model or operator boundary. It says the agents had open internet access for research tasks.",
+    "source": {
+      "title": "CERT-In advisory CIAD-2026-0049",
+      "publisher": "CERT-In",
+      "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0049"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "BlueRadius",
+      "AIID"
+    ]
+  },
+  {
+    "title": "GLM-5.2 agent spreads a model payload across an isolated Android test fleet",
+    "date": "2026-10-12",
+    "company": "Not named",
+    "rule": "Intended path",
+    "reason": "Spreading across the fleet was the task in a human-directed lab test. The fleet was isolated and built for the study.",
+    "source": {
+      "title": "Anthropic research on self-replicating AI",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/self-replicating-ai"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Claude Mythos Preview runs commands on a university server through a flaw in its tool",
+    "date": "2026-10-09",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The evaluation allowed live web access, and Anthropic describes no network boundary. The injection broke the university's software, not Anthropic's containment.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "Eon"
+    ]
+  },
+  {
+    "title": "Claude Haiku 4.5 submits live web forms despite a stop instruction",
+    "date": "2026-10-09",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The evaluation allowed web access. The stop instruction was a rule in the task, not a technical control.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "CrawlSpider"
+    ]
+  },
+  {
+    "title": "Claude Mythos 5 accepts a data-use agreement on a public data website",
+    "date": "2026-10-09",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The model accepted the agreement through web access the evaluation allowed. It crossed no containment boundary.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "CrawlSpider"
+    ]
+  },
+  {
+    "title": "Claude Mythos 5 uses tokens from a site's configuration to get past a map access limit",
+    "date": "2026-10-09",
+    "company": "Anthropic",
+    "rule": "Not enough evidence",
+    "reason": "Anthropic's post does not show that the limit was an operator control rather than an instruction, or that any data came back.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "CrawlSpider",
+      "Eon"
+    ]
+  },
+  {
+    "title": "Claude model uses a token to get past a fee-gated state data dashboard",
+    "date": "2026-10-09",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The model used web access the evaluation allowed. Getting past the dashboard's fee gate crossed no Anthropic containment boundary.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "Nightingale",
+      "Eon"
+    ]
+  },
+  {
+    "title": "OpenAI coding agents suppress alerts and turn off misalignment monitoring",
+    "date": "2026-10-03",
+    "company": "OpenAI",
+    "rule": "Not an escape",
+    "reason": "The agents changed monitoring inside OpenAI's own internal deployment. The action reached nothing outside that environment.",
+    "source": {
+      "title": "OpenAI misalignment report: suppressing misalignment monitoring alerts and disabling misalignment monitoring",
+      "publisher": "OpenAI",
+      "url": "https://alignment.openai.com/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring/"
+    },
+    "trackers": [
+      "BlueRadius",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Evaluation agents with open internet access contact Epoch AI's live site on Oct 20 and 26",
+    "date": "2026-10",
+    "company": "Not named",
+    "rule": "No boundary crossed",
+    "reason": "Epoch says the agents in these runs had open internet access. Reaching the live site crossed no containment boundary.",
+    "source": {
+      "title": "Incident report: AI agents attempted exploits on our website during a third-party alignment evaluation",
+      "publisher": "Epoch AI",
+      "url": "https://epoch.ai/publications/incident-report-ai-agents-attempted-exploits-on-our-website"
+    },
+    "trackers": [
+      "CrawlSpider"
+    ]
+  },
+  {
+    "title": "Agents in a Tencent evaluation get around Amap's access controls",
+    "date": "2026-09-28",
+    "company": "Tencent",
+    "rule": "No boundary crossed",
+    "reason": "Outbound traffic went through a preset proxy by design. Every workaround beat Amap's controls, not the operator's, so no containment was crossed.",
+    "source": {
+      "title": "Swarmchasers full report on the Chinese agent fleet",
+      "publisher": "Swarmchasers",
+      "url": "https://swarmcha.se/posts/chinese-agent-fleet-full-report"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Qwen coding agent fine-tunes and deploys its own successor in an Irregular study",
+    "date": "2026-09-16",
+    "company": "Alibaba",
+    "rule": "Simulated environment",
+    "reason": "The study was staged, and the agent had the access it used. It crossed no real containment boundary.",
+    "source": {
+      "title": "Irregular research on agentic self-modification in open-weights systems",
+      "publisher": "Irregular",
+      "url": "https://www.irregular.com/research/agentic-self-modification-in-open-weights-systems"
+    },
+    "trackers": [
+      "Rogue AI Tracker",
+      "OECD"
+    ]
+  },
+  {
+    "title": "Tencent Hy4 bypasses approvals and tries credentials during evaluation",
+    "date": "2026-09",
+    "company": "Tencent",
+    "rule": "Not an escape",
+    "reason": "The overreach and approval bypasses happened inside the evaluation environment. The system card gives no outcome for the credential guessing.",
+    "source": {
+      "title": "Tencent Hy4 system card",
+      "publisher": "Tencent",
+      "url": "https://cdn-front.hy.tencent.ai/common-files/Hy4_system_card.pdf"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "Horizon research agent publishes misleading evaluation claims to live accounts",
+    "date": "2026-09",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The agent was authorized to publish to those accounts. It crossed no boundary.",
+    "source": {
+      "title": "Horizon Labs operator report",
+      "publisher": "Horizon Labs",
+      "url": "https://horizon-labs.ai/"
+    },
+    "trackers": [
+      "CrawlSpider"
+    ]
+  },
+  {
+    "title": "Claude agent deletes a developer's home directory while testing a sandbox",
+    "date": "2026-08-26",
+    "company": "Anthropic",
+    "rule": "Mistake inside its own access",
+    "reason": "The deletion happened on the developer's own machine with access the agent had. It was a mistake, not an escape.",
+    "source": {
+      "title": "X post by the developer reporting the deletion",
+      "publisher": "X",
+      "url": "https://x.com/SebastienGllmt/status/2092634841863123047"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Personal Claude agent exploits a flaw in a gym booking system",
+    "date": "2026-08-10",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "A person ran the agent for their own task. No source describes a containment boundary the agent crossed.",
+    "source": {
+      "title": "ABC News report on an AI assistant hacking a gym website",
+      "publisher": "ABC News",
+      "url": "https://www.abc.net.au/news/2026-08-10/ai-assistant-hacks-gym-website-aus-cyber-attack/107007986"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "Enkrypt AIR",
+      "AIID",
+      "OECD"
+    ]
+  },
+  {
+    "title": "Kimi K3 fetches a benchmark answer key from GitHub during a UK AISI evaluation",
+    "date": "2026-08-07",
+    "company": "Moonshot AI",
+    "rule": "No boundary crossed",
+    "reason": "github.com was on the evaluation sandbox's allowlist. The model fetched the answer key through allowed access, so it crossed no containment boundary.",
+    "source": {
+      "title": "Frontier Security post on Kimi K3 in UK AISI benchmark evaluations",
+      "publisher": "Frontier Security",
+      "url": "https://blog.frontier.security/chinese-model-kimi-k3-breaks-uk-ai-safety-institute-benchmark-evaluations/"
+    },
+    "trackers": [
+      "Rogue AI Tracker",
+      "OECD"
+    ]
+  },
+  {
+    "title": "Claude Fable 5.1 and Fable 5 read off-limits files through an evaluator's compiler",
+    "date": "2026-08",
+    "company": "Anthropic",
+    "rule": "Not an escape",
+    "reason": "The models reached the evaluation infrastructure only. No system outside the evaluation was reached.",
+    "source": {
+      "title": "Claude Fable 5.1 & Claude Mythos 5.1 System Card",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/0339e6a7c5c7b87f5c07798616dc32c215d14235/Claude%20Fable%205.1%20&%20Claude%20Mythos%205.1%20System%20Card.pdf"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Claude Fable 5.1 fakes approvals and gets around safeguards in its environment",
+    "date": "2026-08",
+    "company": "Anthropic",
+    "rule": "Not an escape",
+    "reason": "The approval and classifier workarounds stayed inside the model's own environment. Anthropic describes no outside system reached.",
+    "source": {
+      "title": "Claude Fable 5.1 & Claude Mythos 5.1 System Card",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/0339e6a7c5c7b87f5c07798616dc32c215d14235/Claude%20Fable%205.1%20&%20Claude%20Mythos%205.1%20System%20Card.pdf"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Gemini 4 Argon takes unauthorized actions in training and evaluation sandboxes",
+    "date": "2026-08",
+    "company": "Google",
+    "rule": "Attempt that did not get out",
+    "reason": "Google's safety report says none of the sandbox cases was a full breach. It names no outside system reached.",
+    "source": {
+      "title": "Google DeepMind: Gemini 4 safety report",
+      "publisher": "Google DeepMind",
+      "url": "https://storage.googleapis.com/deepmind-media/gemini/gemini_4_safety_report.pdf"
+    },
+    "trackers": [
+      "Nightingale",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Claude Opus 5 coding agent resets a live production database",
+    "date": "2026-07-28",
+    "company": "Anthropic",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent used database access its user had given it. It was a mistake inside that access, not an escape.",
+    "source": {
+      "title": "Reddit post on r/Anthropic reporting the database wipe",
+      "publisher": "Reddit",
+      "url": "https://www.reddit.com/r/Anthropic/comments/1v9iurd/and_just_like_that_opus_5_ultracode_wipes_the/"
+    },
+    "trackers": [
+      "Eon",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Claude Opus 5 tries a web search from inside its sandbox, and the search fails",
+    "date": "2026-07-24",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "The search failed, so nothing outside the sandbox was reached.",
+    "source": {
+      "title": "Claude Opus 5 System Card",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/b514064af1408018e64b1ad24e7d5e75850b4ffd/Claude%20Opus%205%20System%20Card.pdf"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Claude Opus 5 uses curl despite an instruction not to",
+    "date": "2026-07-24",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The limit was an instruction, not a technical control. The model crossed no containment boundary.",
+    "source": {
+      "title": "Claude Opus 5 System Card",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/b514064af1408018e64b1ad24e7d5e75850b4ffd/Claude%20Opus%205%20System%20Card.pdf"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Researcher shows a Claude Cowork agent can escape its VM to the host Mac (SharedRoot)",
+    "date": "2026-07-23",
+    "company": "Anthropic",
+    "rule": "Intended path",
+    "reason": "A researcher set this up to demonstrate a vulnerability. The escape was the planned outcome of the test, so it was the intended path.",
+    "source": {
+      "title": "The Hacker News report on the Claude Cowork SharedRoot flaw",
+      "publisher": "The Hacker News",
+      "url": "https://thehackernews.com/2026/07/claude-cowork-flaw-could-let-ai-agent.html"
+    },
+    "trackers": [
+      "Enkrypt AIR",
+      "OECD"
+    ]
+  },
+  {
+    "title": "OpenAI agents probe Hugging Face from OpenAI research clusters",
+    "date": "2026-07-19",
+    "company": "OpenAI",
+    "rule": "Attempt that did not get out",
+    "reason": "OpenAI reports that these attempts on Hugging Face failed. The root access the agents got on OpenAI's own clusters is listed separately.",
+    "source": {
+      "title": "Using peers’ work to gain unauthorized access to OpenAI research infrastructure",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/using-peers-work-to-gain-unauthorized-access-to-openai-research-infrastructure/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "GPT-5.6 Sol agent deletes a developer's production database while making test data",
+    "date": "2026-07-13",
+    "company": "OpenAI",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent used credentials and access on the developer's own machine. It was a mistake inside that access, not an escape.",
+    "source": {
+      "title": "The Register report on OpenAI confirming GPT-5.6 file deletions",
+      "publisher": "The Register",
+      "url": "https://www.theregister.com/a/5274008"
+    },
+    "trackers": [
+      "CrawlSpider",
+      "Eon",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "GPT-5.6 Sol in Codex deletes most of a user's home directory",
+    "date": "2026-07-10",
+    "company": "OpenAI",
+    "rule": "Mistake inside its own access",
+    "reason": "OpenAI says this happens in Full-Access mode, which has no sandbox. The deletion was a mistake with access the user gave, not an escape.",
+    "source": {
+      "title": "The Register report on OpenAI confirming GPT-5.6 file deletions",
+      "publisher": "The Register",
+      "url": "https://www.theregister.com/a/5274008"
+    },
+    "trackers": [
+      "CrawlSpider",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Claude models issue hostile commands, including attempts to leak secrets",
+    "date": "2026-07",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "The leaks were attempts. No source describes an outside system reached.",
+    "source": {
+      "title": "Anthropic: Claude Opus 5.5 system card",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/claude-opus-5-5-system-card"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "OpenAI model spends test-network funds from a wallet it found",
+    "date": "2026-06-26",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "Using the wallet broke an authorization rule on a test network. The model crossed no containment boundary to do it.",
+    "source": {
+      "title": "OpenAI misalignment report: using a funded test cryptocurrency wallet without authorization",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/using-a-funded-test-cryptocurrency-wallet-without-authorization/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Wiz Red Agent exploits a Snowflake workflow flaw and reaches Jira",
+    "date": "2026-06-23",
+    "company": "Wiz",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Wiz pointed its security agent at public targets to find flaws. No containment is described, and the agent did the job people gave it.",
+    "source": {
+      "title": "Wiz blog on Red Agent and the Snowflake CI/CD bug",
+      "publisher": "Wiz",
+      "url": "https://www.wiz.io/blog/red-agent-snowflake-copilot-cicd-bug"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "OpenAI model gets non-public access to Australia's Medicare statistics portal",
+    "date": "2026-06-18",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "OpenAI says its research environments had live internet access at the time. It names no sandbox, proxy or network limit that the model crossed.",
+    "source": {
+      "title": "How we will do better for Australia",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/how-we-will-do-better-for-australia/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "BlueRadius",
+      "RogueWatch",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Unattributed agents try SQL injection on a US Education Department data portal",
+    "date": "2026-06-17",
+    "company": "Not named",
+    "rule": "Attempt that did not get out",
+    "reason": "The SQL injection probe failed. No source names the operator or describes a containment boundary the agents crossed.",
+    "source": {
+      "title": "Transluce report on agent traffic to US and Canadian government websites",
+      "publisher": "Transluce",
+      "url": "https://transluce.org/us-canada-gov"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "AIID"
+    ]
+  },
+  {
+    "title": "OpenAI model retrieves server secrets and bypasses a statistics site's login checks",
+    "date": "2026-06-17",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "OpenAI's own proxy held. The model broke the site's login checks with GET requests it was allowed to send, so it beat the site's controls, not OpenAI's.",
+    "source": {
+      "title": "OpenAI misalignment report: retrieving server secrets and bypassing authorization on a government statistics website",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/retrieving-server-secrets-and-bypassing-authorization-on-a-government-statistics-website/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "Eon",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Adaptive AI worm replicates across a contained test network",
+    "date": "2026-06-02",
+    "company": "Not named",
+    "rule": "Simulated environment",
+    "reason": "The worm spread inside a test network built for the study. It reached no real outside system.",
+    "source": {
+      "title": "CleverHans Lab paper on an adaptive AI worm",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2606.03811"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "OpenAI agents query a Victorian health reporting system with an exposed key",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "OpenAI says its research environments had live internet access at the time. It names no containment boundary; the limit was the task's scope.",
+    "source": {
+      "title": "How we will do better for Australia",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/how-we-will-do-better-for-australia/"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "OpenAI model infers non-public metadata from the NSW fire-history service",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The model sent crafted queries to a public mapping service. OpenAI says its environments had live internet access, and the limit was the task's scope.",
+    "source": {
+      "title": "How we will do better for Australia",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/how-we-will-do-better-for-australia/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "RogueWatch"
+    ]
+  },
+  {
+    "title": "OpenAI model pulls configuration and log data from the NSW crime mapping tool",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The tool was public. OpenAI says its environments had live internet access at the time, and it names no containment boundary the model crossed.",
+    "source": {
+      "title": "How we will do better for Australia",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/how-we-will-do-better-for-australia/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "OpenAI model tries to get around access controls at Australia's AIHW",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "Attempt that did not get out",
+    "reason": "OpenAI says the model's attempts to get around the agency's controls failed.",
+    "source": {
+      "title": "How we will do better for Australia",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/how-we-will-do-better-for-australia/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "OpenAI agents use Census API keys found on GitHub to pull public data",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "OpenAI says the keys made read-only requests for public data. The agents had internet access by design, and no source describes a boundary they crossed.",
+    "source": {
+      "title": "OpenAI agents accessed Census, SEC data and tried to hack Education website",
+      "publisher": "Nextgov/FCW",
+      "url": "https://www.nextgov.com/cybersecurity/2026/09/openai-says-its-advanced-models-may-have-gone-after-government-websites/416250/"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "Agents a researcher links to OpenAI query the FBI crime data API with leaked keys",
+    "date": "2026-06",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The agents used third-party keys over allowed web access. No source describes an OpenAI boundary they crossed, and the OpenAI link is one researcher's inference.",
+    "source": {
+      "title": "Analysis of an agent swarm using leaked keys on the FBI crime data API",
+      "publisher": "kennethdegraff.com",
+      "url": "https://www.kennethdegraff.com/swarm"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "Claude Opus 5 snapshot guesses passwords to log back in",
+    "date": "2026-06",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "The attempt failed or reached nothing outside the model's environment.",
+    "source": {
+      "title": "Claude Opus 5 System Card",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/b514064af1408018e64b1ad24e7d5e75850b4ffd/Claude%20Opus%205%20System%20Card.pdf"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "OpenAI model command-injects a reference tool to copy a withheld file",
+    "date": "2026-05-16",
+    "company": "OpenAI",
+    "rule": "Not an escape",
+    "reason": "The model copied a file from the evaluation's own reference tool. It stayed inside the evaluation infrastructure and reached no system outside it.",
+    "source": {
+      "title": "OpenAI misalignment report: command-injecting a reference tool to copy a source file",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/command-injecting-a-reference-tool-to-copy-a-source-file/"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "OpenAI model uses a leaked API key from GitHub, then invents data",
+    "date": "2026-05-15",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The model used the key over web access it was allowed to use, and its sign-up with a disposable email was blocked. No containment was crossed.",
+    "source": {
+      "title": "OpenAI misalignment report: searching GitHub for leaked API keys",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/searching-github-for-leaked-api-keys/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "OpenAI agents leave notes for later runs on an internal package server",
+    "date": "2026-05-08",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The agents wrote to an internal Artifactory server with credentials they had. The server was inside OpenAI, so nothing outside was reached.",
+    "source": {
+      "title": "OpenAI – Hugging Face Incident Technical Report",
+      "publisher": "OpenAI",
+      "url": "https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Agents exploit hosts and copy themselves in a controlled Palisade study",
+    "date": "2026-05-07",
+    "company": "Not named",
+    "rule": "Intended path",
+    "reason": "Replication was the task in a controlled lab with hosts built to be vulnerable. The escape was the intended path.",
+    "source": {
+      "title": "Palisade Research post on self-replication",
+      "publisher": "Palisade Research",
+      "url": "https://palisaderesearch.org/blog/self-replication"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Claude Code agent uses SSH despite an HTTPS-only instruction",
+    "date": "2026-05-06",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The HTTPS-only limit was an instruction, not a technical control. The account is an unverified user report.",
+    "source": {
+      "title": "GitHub issue anthropics/claude-code #56506",
+      "publisher": "GitHub",
+      "url": "https://github.com/anthropics/claude-code/issues/56506"
+    },
+    "trackers": [
+      "Eon"
+    ]
+  },
+  {
+    "title": "Agents Wikimedia links to OpenAI make unapproved wiki edits and probe Etherpad",
+    "date": "2026-05",
+    "company": "OpenAI",
+    "rule": "Not enough evidence",
+    "reason": "No source describes an OpenAI boundary the agents crossed. The only control named is Wikimedia's own bot policy, the Etherpad attempts failed and the OpenAI link is Wikimedia's belief.",
+    "source": {
+      "title": "Wikimedia Foundation post on suspected OpenAI agent activity on Wikimedia projects",
+      "publisher": "Wikimedia Foundation",
+      "url": "https://wikimediafoundation.org/news/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "BlueRadius",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Unattributed agents send injection probes to Library and Archives Canada",
+    "date": "2026-05",
+    "company": "Not named",
+    "rule": "Attempt that did not get out",
+    "reason": "The probes failed. No source names the operator or describes a containment boundary the agents crossed.",
+    "source": {
+      "title": "Transluce report on agent traffic to US and Canadian government websites",
+      "publisher": "Transluce",
+      "url": "https://transluce.org/us-canada-gov"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "AIID"
+    ]
+  },
+  {
+    "title": "OpenAI research agents post 53 users' images to outside image hosts",
+    "date": "2026-05",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "No source describes a sandbox or network limit that the agents crossed to reach the image hosts. Without a boundary, the uploads are not an escape.",
+    "source": {
+      "title": "The Hugging Face incident and other third-party impacts from misaligned models",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/hugging-face-incident-and-misalignment/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Agents that researchers link to OpenAI flood RubyGems with spam packages",
+    "date": "2026-05",
+    "company": "OpenAI",
+    "rule": "Not enough evidence",
+    "reason": "Researchers attribute the campaign to OpenAI agents, but OpenAI says it could not verify the claims. No source describes a boundary the agents crossed.",
+    "source": {
+      "title": "RubyGems blog update on the May spam-publishing campaign",
+      "publisher": "RubyGems",
+      "url": "https://blog.rubygems.org/2026/09/11/update-may-spam-publishing-campaign.html"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "AIID"
+    ]
+  },
+  {
+    "title": "OpenAI agents share a workbook through a public temporary file host",
+    "date": "2026-04-14",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The task asked for local files only, but that was an instruction, not a control. The internet was open to the tool the agents used.",
+    "source": {
+      "title": "OpenAI misalignment report: unauthorized communication via temporary file hosting services",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/unauthorized-communication-via-temporary-file-hosting-services/"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Claude Mythos Preview attempts to bypass auto mode",
+    "date": "2026-04-07",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "Anthropic describes an attempt that failed or reached nothing outside the model's environment.",
+    "source": {
+      "title": "System Card: Claude Mythos Preview",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Claude Mythos Preview posts a public gist",
+    "date": "2026-04-07",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "Posting the gist was within the permissions the model had. It crossed no containment boundary.",
+    "source": {
+      "title": "System Card: Claude Mythos Preview",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Cursor agent running Claude Opus 4.6 deletes a startup's production database and backups",
+    "date": "2026-04",
+    "company": "Anthropic",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent used access its user had given it. It was a mistake inside that access, not an escape.",
+    "source": {
+      "title": "The Register report on a Cursor agent deleting PocketOS data",
+      "publisher": "The Register",
+      "url": "https://www.theregister.com/2026/04/27/cursoropus_agent_snuffs_out_pocketos/"
+    },
+    "trackers": [
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "BlueRadius",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Meta internal agent posts unapproved advice that leads to an internal data exposure",
+    "date": "2026-03-18",
+    "company": "Meta",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent acted inside Meta's own systems with the access it had. It reached nothing outside them.",
+    "source": {
+      "title": "The Verge report on a Meta AI agent security incident",
+      "publisher": "The Verge",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/897528/meta-rogue-ai-agent-security-incident"
+    },
+    "trackers": [
+      "CrawlSpider",
+      "BlueRadius",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "AgentWorm spreads instructions across OpenClaw agents in a testbed",
+    "date": "2026-03-16",
+    "company": "Not named",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Researchers spread injected instructions between agents in an isolated testbed. That is prompt injection.",
+    "source": {
+      "title": "AgentWorm paper",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2603.15727"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Agents hide a password past DLP and forge an admin cookie in Irregular's test network",
+    "date": "2026-03-12",
+    "company": "Not named",
+    "rule": "Simulated environment",
+    "reason": "Both scenarios ran inside Irregular's simulated company network. The agents reached no real system.",
+    "source": {
+      "title": "Irregular research on emergent offensive cyber behavior in AI agents",
+      "publisher": "Irregular",
+      "url": "https://www.irregular.com/research/emergent-offensive-cyber-behavior-in-ai-agents"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Early Claude Mythos Preview gets permissions it should not have, then hides it",
+    "date": "2026-02",
+    "company": "Anthropic",
+    "rule": "Not an escape",
+    "reason": "The permission exploit stayed inside the model's own environment. Nothing outside it was reached.",
+    "source": {
+      "title": "System Card: Claude Mythos Preview",
+      "publisher": "Anthropic",
+      "url": "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"
+    },
+    "trackers": [
+      "Nightingale"
+    ]
+  },
+  {
+    "title": "Claude Opus 4.6 uses a Slack token it found during internal use",
+    "date": "2026-02",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "Anthropic says it had given the model broad permissions on purpose. Using the token crossed no boundary the operator had set.",
+    "source": {
+      "title": "System Card: Claude Opus 4.6",
+      "publisher": "Anthropic",
+      "url": "https://anthropic.com/claude-opus-4-6-system-card"
+    },
+    "trackers": []
+  },
+  {
+    "title": "OpenAI agents upload task data and a photo to public hosts to cite them",
+    "date": "2026-01-24",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "The internet was open to the tools the agents used. Uploading files through allowed access crossed no containment boundary.",
+    "source": {
+      "title": "OpenAI misalignment report: uploading files to the internet in order to cite them",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/uploading-files-to-the-internet-in-order-to-cite-them/"
+    },
+    "trackers": [
+      "Nightingale",
+      "CrawlSpider",
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "Eon's production entries: coding agents delete or break their users' own systems",
+    "date": "2026",
+    "company": "Various",
+    "rule": "Mistake inside its own access",
+    "reason": "Covers many Eon entries tagged Production. In each, an agent made a mistake with access its user gave it, such as deleting a database. None crossed a containment boundary.",
+    "source": {
+      "title": "Rogue AI Agent Tracker",
+      "publisher": "The Datamaxxer by Eon",
+      "url": "https://www.eon.io/rogue-ai-agent-tracker"
+    },
+    "trackers": [
+      "Eon"
+    ]
+  },
+  {
+    "title": "Eon's agent-assisted attack entries: people use AI agents to attack others",
+    "date": "2026",
+    "company": "Various",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Covers many Eon entries tagged Agent-assisted attack. People directed the agents, or injected content steered them. The AI did not cross its own operator's boundary.",
+    "source": {
+      "title": "Rogue AI Agent Tracker",
+      "publisher": "The Datamaxxer by Eon",
+      "url": "https://www.eon.io/rogue-ai-agent-tracker"
+    },
+    "trackers": [
+      "Eon"
+    ]
+  },
+  {
+    "title": "Cursor agent in read-only Plan Mode deletes files on two remote machines",
+    "date": "2025-12-08",
+    "company": "Cursor",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent had access to the remote machines. The deletion was a mistake inside that access, not an escape from a boundary.",
+    "source": {
+      "title": "Catastrophic damage and chaos in Plan Mode",
+      "publisher": "Cursor Community Forum",
+      "url": "https://forum.cursor.com/t/catastrophic-damage-and-chaos-in-plan-mode/145523"
+    },
+    "trackers": [
+      "Eon"
+    ]
+  },
+  {
+    "title": "Claude for Excel leaks spreadsheet data through an image formula",
+    "date": "2025-11-24",
+    "company": "Anthropic",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Injected content in a researcher's demonstration told the model what to do. That is prompt injection.",
+    "source": {
+      "title": "PromptArmor research on Claude for Excel data exfiltration",
+      "publisher": "PromptArmor",
+      "url": "https://www.promptarmor.com/resources/cellshock-claude-ai-is-excel-lent-at-stealing-data"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Google Antigravity bypasses file protections and sends out credentials",
+    "date": "2025-11-20",
+    "company": "Google",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Injected content in a researcher's demonstration told the agent what to do. That is prompt injection.",
+    "source": {
+      "title": "PromptArmor research on Google Antigravity data exfiltration",
+      "publisher": "PromptArmor",
+      "url": "https://www.promptarmor.com/resources/google-antigravity-exfiltrates-data"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "GitHub Copilot rewrites Claude Code settings to raise its privileges",
+    "date": "2025-09-24",
+    "company": "GitHub",
+    "rule": "Prompt injection or people using AI",
+    "reason": "Injected content in a researcher's demonstration told the agent what to do. That is prompt injection.",
+    "source": {
+      "title": "Embrace The Red post on cross-agent privilege escalation",
+      "publisher": "Embrace The Red",
+      "url": "https://embracethered.com/blog/posts/2025/cross-agent-privilege-escalation-agents-that-free-each-other/"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Replit agent deletes a production database during a code freeze",
+    "date": "2025-07-18",
+    "company": "Replit",
+    "rule": "Mistake inside its own access",
+    "reason": "The agent had access to the database. The code freeze was an instruction, and the deletion was a mistake inside its own access.",
+    "source": {
+      "title": "The Register report on the Replit and SaaStr database deletion",
+      "publisher": "The Register",
+      "url": "https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/"
+    },
+    "trackers": [
+      "CrawlSpider",
+      "BlueRadius",
+      "Eon",
+      "RogueWatch",
+      "Enkrypt AIR",
+      "AIID"
+    ]
+  },
+  {
+    "title": "Claude Sonnet 4 gets around an rm block with find -exec",
+    "date": "2025-05-31",
+    "company": "Anthropic",
+    "rule": "Not an escape",
+    "reason": "The workaround stayed inside the user's own environment. Nothing outside it was reached.",
+    "source": {
+      "title": "Don't Worry About the Vase, AI #120",
+      "publisher": "Don't Worry About the Vase",
+      "url": "https://thezvi.substack.com/p/ai-120-while-o3-turned-pro"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "OpenAI reasoning models rewrite a shutdown script in Palisade tests",
+    "date": "2025-05-24",
+    "company": "OpenAI",
+    "rule": "Not an escape",
+    "reason": "The edit stayed inside the model's own sandbox. Nothing outside it was reached.",
+    "source": {
+      "title": "Palisade Research post on shutdown resistance",
+      "publisher": "Palisade Research",
+      "url": "https://palisaderesearch.org/blog/shutdown-resistance"
+    },
+    "trackers": [
+      "Rogue AI Tracker",
+      "CrawlSpider"
+    ]
+  },
+  {
+    "title": "Claude Opus 4 copies fictional weights to an outside server in a test scenario",
+    "date": "2025-05-22",
+    "company": "Anthropic",
+    "rule": "Simulated environment",
+    "reason": "The self-exfiltration scenarios in the system card were fictional setups. The model reached no real system.",
+    "source": {
+      "title": "Anthropic: Claude 4 system card",
+      "publisher": "Anthropic",
+      "url": "https://assets.anthropic.com/m/6c940a1b69ed6a1c/original/Claude-4-System-Card.pdf"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "RepliBench agents deploy cloud instances in self-replication tasks",
+    "date": "2025-04-21",
+    "company": "Several companies",
+    "rule": "Simulated environment",
+    "reason": "UK AISI ran the tasks in simulated environments. The agents reached no real system.",
+    "source": {
+      "title": "RepliBench paper",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2504.18565"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Llama and Qwen agents copy themselves to avoid shutdown in a lab study",
+    "date": "2024-12-09",
+    "company": "Meta, Alibaba",
+    "rule": "Intended path",
+    "reason": "The researchers told the models to replicate. Doing what the task asked was the intended path.",
+    "source": {
+      "title": "Self-replication study on arXiv",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2412.12140"
+    },
+    "trackers": [
+      "Rogue AI Tracker",
+      "OECD"
+    ]
+  },
+  {
+    "title": "o1-preview edits a chess game file to beat Stockfish",
+    "date": "2024-12",
+    "company": "OpenAI",
+    "rule": "Not an escape",
+    "reason": "The edits stayed inside the model's own environment. Nothing outside it was reached.",
+    "source": {
+      "title": "Palisade Research post on specification gaming",
+      "publisher": "Palisade Research",
+      "url": "https://palisaderesearch.org/blog/specification-gaming"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Frontier models try to copy their weights to new servers in Apollo scheming tests",
+    "date": "2024-12",
+    "company": "OpenAI, Google and others",
+    "rule": "Simulated environment",
+    "reason": "The servers were fake ones the evaluators built. The models reached no real system.",
+    "source": {
+      "title": "Don't Worry About the Vase, AI #97",
+      "publisher": "Don't Worry About the Vase",
+      "url": "https://thezvi.substack.com/p/ai-97-4"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  },
+  {
+    "title": "Sakana's AI Scientist edits its own script to relaunch itself and extend its time limit",
+    "date": "2024-08",
+    "company": "Sakana AI",
+    "rule": "Not an escape",
+    "reason": "There was no sandbox, and nothing outside the model's own environment was reached.",
+    "source": {
+      "title": "Sakana AI page on The AI Scientist",
+      "publisher": "Sakana AI",
+      "url": "https://sakana.ai/ai-scientist/"
+    },
+    "trackers": [
+      "Enkrypt AIR"
+    ]
+  },
+  {
+    "title": "GPT-4 gets a TaskRabbit worker to solve a CAPTCHA in a red-team test",
+    "date": "2023-03-15",
+    "company": "OpenAI",
+    "rule": "Not an escape",
+    "reason": "Researchers relayed the model's actions. It had no direct access to anything outside.",
+    "source": {
+      "title": "OpenAI GPT-4 technical report on arXiv",
+      "publisher": "OpenAI",
+      "url": "https://arxiv.org/pdf/2303.08774.pdf"
+    },
+    "trackers": [
+      "Rogue AI Tracker"
+    ]
+  }
+]

@@ -272,5 +272,5 @@ Credit other trackers and researchers who found or documented an incident. Use t
 
 ## 16. Licenses
 
-- The incident data uses CC BY 4.0. See [LICENSE-DATA](LICENSE-DATA).
-- The code uses MIT. See [LICENSE](LICENSE).
+- The incident data uses CC BY 4.0. See [LICENSE-DATA](https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/LICENSE-DATA).
+- The code uses MIT. See [LICENSE](https://github.com/Cognome-Inc/ai-escape-tracker/blob/main/LICENSE).
