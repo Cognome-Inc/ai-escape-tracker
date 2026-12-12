@@ -739,7 +739,7 @@ export function startTour(api: TourApi) {
     const el = e.target as Element;
     if (!el?.closest || ui.contains(el)) return;
     if (step === LAST) {
-      if (el.closest('#panel .panel-play, #panel .panel-close, a.dot, a.callout, .cbtn') || (el.closest('.chart-svg') && !el.closest('a'))) end();
+      if (el.closest('#panel .panel-play, #panel .panel-close, a.dot, a.callout, .cpick-opt, .key-btn') || (el.closest('.chart-svg') && !el.closest('a'))) end();
       return;
     }
     if (step === 6 && el.closest(`a.dot[data-id="${CSS.escape(api.dotId)}"]`)) { stop(e); go(7); return; }
@@ -748,7 +748,7 @@ export function startTour(api: TourApi) {
     if (el.closest('.tracker, .site-header')) stop(e);
   };
   document.addEventListener('click', onClick, true);
-  const onFilter = (e: Event) => { if (step === LAST && (e.target as Element).closest?.('select')) end(); };
+  const onFilter = (e: Event) => { if (step === LAST && (e.target as Element).closest?.('select, .cpick')) end(); };
   t.addEventListener('change', onFilter);
   // Space pauses and plays; the arrow keys move one step and pause; Escape ends the tour.
   const onKey = (e: KeyboardEvent) => {

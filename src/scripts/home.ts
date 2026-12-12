@@ -24,6 +24,7 @@ import {
 import { renderPanel } from '../lib/panel';
 import { copyCite, fillCites } from './cite';
 import { embedCode } from '../lib/embed';
+import { initCompanyPicker, type CompanyPicker } from './company-picker';
 import { todayUTC } from '../lib/dates';
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -257,12 +258,34 @@ function initTracker(data: Data) {
     }, CYCLE_MS);
   }
 
-  // ---------- phones: the color key under the chart ----------
+  // ---------- the color key under the chart ----------
+  // Each company becomes a button that filters the chart, as the dropdown does.
+  // Pressing the picked company again shows all companies. A company with no
+  // dots under the method and events filters leaves the key.
   const keyEl = document.getElementById('chart-key');
-  function paintKey(list: Point[]) {
+  const keyBtns: HTMLButtonElement[] = [];
+  keyEl?.querySelectorAll<HTMLLIElement>('li').forEach((li) => {
+    const item = li.querySelector('.key-item');
+    if (!item) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key-btn';
+    b.dataset.company = li.dataset.company ?? '';
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = item.innerHTML;
+    item.replaceWith(b);
+    keyBtns.push(b);
+  });
+  function paintKey(_list: Point[]) {
     if (!keyEl) return;
-    const shown = new Set(list.map((p) => p.company));
+    const shown = new Set(
+      data.points
+        .filter((p) => (!state.method || p.method === state.method) && (!state.status || p.status.includes(state.status as Point['status'][number])))
+        .map((p) => p.company),
+    );
     keyEl.querySelectorAll<HTMLElement>('li').forEach((li) => { li.hidden = !shown.has(li.dataset.company ?? ''); });
+    keyEl.classList.toggle('has-pick', !!state.company);
+    keyBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.company === state.company ? 'true' : 'false'));
   }
   let tourHook: (() => void) | null = null;
 
@@ -525,8 +548,8 @@ function initTracker(data: Data) {
 
   // ---------- controls ----------
 
-  // Wide screens: company buttons. Phones: a company dropdown. They stay in step.
-  const companySelect = document.getElementById('f-company') as HTMLSelectElement | null;
+  // The company dropdown and the color key stay in step.
+  let picker: CompanyPicker | null = null;
   // "Embed this chart": the code carries the company filter, as ?company= does.
   const embedBox = document.getElementById('embed-box') as HTMLDetailsElement | null;
   const embedText = document.getElementById('embed-code') as HTMLTextAreaElement | null;
@@ -548,14 +571,14 @@ function initTracker(data: Data) {
   }
   const setCompany = (c: string) => {
     state.company = c;
-    controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', (x.dataset.company ?? '') === c ? 'true' : 'false'));
-    if (companySelect) companySelect.value = c;
+    picker?.set(c);
     paintEmbed();
   };
-  controls.querySelectorAll<HTMLButtonElement>('.cbtn').forEach((b) =>
-    b.addEventListener('click', () => { setCompany(b.dataset.company ?? ''); nextLine(); applyFilters(); }),
+  const cpick = document.getElementById('cpick');
+  if (cpick) picker = initCompanyPicker(cpick, (c) => { setCompany(c); nextLine(); applyFilters(); });
+  keyBtns.forEach((b) =>
+    b.addEventListener('click', () => { setCompany(state.company === b.dataset.company ? '' : b.dataset.company ?? ''); nextLine(); applyFilters(); }),
   );
-  companySelect?.addEventListener('change', () => { setCompany(companySelect.value); nextLine(); applyFilters(); });
   // Phones read "All methods"; wide screens "All escape methods".
   const methodAll = document.querySelector<HTMLOptionElement>('#f-method option[data-short]');
   const methodLong = methodAll?.textContent ?? '';

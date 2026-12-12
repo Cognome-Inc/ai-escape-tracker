@@ -164,6 +164,13 @@ for (const [name, html, id] of [['index.html', index, 'f-status'], ['embed/index
   const select = new RegExp(`<select id="${id}"[\\s\\S]*?</select>`).exec(html)?.[0] ?? '';
   for (const s of STATUS_NAMES) if (!select.includes(`<option value="${s}">${s}</option>`)) problems.push(`${name}: the status filter has no "${s}" option.`);
 }
+// The company dropdown: every company with its count, most escapes first; the counts add up.
+{
+  const counts = [...index.matchAll(/<li class="cpick-opt"[^>]*data-company="[^"]+"[^>]*>[\s\S]*?\((\d+)\)<\/li>/g)].map((m) => Number(m[1]));
+  if (counts.reduce((s, n) => s + n, 0) !== incidents.length) problems.push(`index.html: the company dropdown counts add up to ${counts.reduce((s, n) => s + n, 0)}, not ${incidents.length}.`);
+  if (counts.some((n, i) => i > 0 && n > counts[i - 1])) problems.push('index.html: the company dropdown is not sorted by escape count.');
+  if (!/<ul class="chart-key" id="chart-key"/.test(index)) problems.push('index.html: the color key is missing.');
+}
 // List page controls need JavaScript, so they start hidden. Every row carries its search text.
 if (!/<form class="list-controls" id="list-controls"[^>]*\bhidden\b/.test(listHtml)) problems.push('list/index.html: the search and sort controls must start hidden.');
 if ((tbody.match(/<tr data-search="/g) || []).length !== incidents.length) problems.push('list/index.html: a row has no search text.');

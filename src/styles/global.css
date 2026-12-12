@@ -222,13 +222,38 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .chart-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; font-size: 0.875rem; color: var(--caption); flex: none; }
 .size-key { display: inline-flex; align-items: center; gap: 6px; }
 .chart-prompt-foot { display: none; }
-.tap-row { display: flex; align-items: center; gap: 6px 16px; }
+.tap-row { display: flex; align-items: center; gap: 6px 16px; margin-right: auto; }
+.chart-foot .foot-links { margin-left: auto; }
 /* Phones only: the y-axis title above the chart and the color key under it. */
-.y-title, .chart-key { display: none; }
+.y-title { display: none; }
 .y-title { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--muted); flex: none; }
-.chart-key { list-style: none; margin: 0; padding: 0; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 0.8125rem; color: var(--text); flex: none; }
-.chart-key li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.select-company { display: none; }
+.chart-key { display: flex; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 0.875rem; color: var(--text); min-width: 0; }
+.chart-key li { display: inline-flex; align-items: center; white-space: nowrap; }
+.chart-key li[hidden] { display: none; }
+.key-item, .key-btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px; }
+.key-btn { border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
+.key-btn:hover { border-color: #d9d8d2; }
+.key-btn:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 1px; }
+.key-btn[aria-pressed="true"] { border-color: var(--deep-purple); color: var(--deep-purple); font-weight: 600; }
+.chart-key.has-pick .key-btn[aria-pressed="false"] { color: var(--caption); }
+/* The company dropdown (src/scripts/company-picker.ts). Styled like the selects beside it. */
+.cpick { position: relative; flex: none; }
+.cpick-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 240px; padding: 5px 26px 5px 10px; border: 1px solid #d9d8d2; border-radius: 999px; background: var(--white); color: var(--text); font: 500 0.875rem/1 var(--font-body); cursor: pointer; position: relative; touch-action: manipulation; }
+.cpick-btn::after { content: ''; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1px solid var(--text); border-bottom: 1px solid var(--text); transform: translateY(-70%) rotate(45deg); }
+.cpick-btn:hover { border-color: var(--deep-purple); }
+.cpick-btn:focus-visible { outline: 3px solid var(--bright-purple); outline-offset: 2px; }
+.cpick-value { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cpick-list { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; background: var(--white); border: 1px solid #cfcec8; border-radius: 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cpick-list[hidden] { display: none; }
+.cpick-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 0.9375rem; color: var(--text); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.cpick-opt:hover { background: var(--lilac); }
+.cpick-opt:focus { outline: none; background: var(--lilac); box-shadow: inset 0 0 0 2px var(--bright-purple); }
+.cpick-opt[aria-selected="true"] { font-weight: 600; color: var(--deep-purple); }
+.cpick-opt[aria-selected="true"]::after { content: '✓'; margin-left: auto; padding-left: 12px; color: var(--deep-purple); }
+.cdot-none { visibility: hidden; }
+.cpick-value .cdot-none { display: none; }
+/* Touch screens: taller rows, easier to hit. */
+@media (pointer: coarse) { .cpick-opt { min-height: 44px; } }
 .early-note { font-weight: 600; text-decoration: none; }
 .early-note:hover { text-decoration: underline; }
 
@@ -403,8 +428,8 @@ td.date, td.incident-id { white-space: nowrap; }
   .sign-foot { font-size: 0.875rem; margin: 0; line-height: 1.35; }
   /* Three dropdowns on one row: companies, methods, events. */
   .controls { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 6px; overflow: visible; padding: 0; }
-  .company-buttons { display: none; }
-  .select-company { display: block; }
+  .cpick-btn { width: 100%; max-width: none; font-size: 0.8125rem; padding: 6px 20px 6px 10px; }
+  .cpick-btn::after { right: 10px; }
   .controls .select select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 6px 20px 6px 10px; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
   /* The native arrow takes too much room on phones: a small drawn chevron instead. */
   .controls .select::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border-right: 1px solid var(--text); border-bottom: 1px solid var(--text); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
@@ -418,9 +443,11 @@ td.date, td.incident-id { white-space: nowrap; }
   .chart-prompt { display: none; }
   /* Under the chart: the color key; the tap prompt and size key on one row; the Cognome message; the list link. */
   /* One line when the companies fit; a second line when they do not, so nothing runs off the screen. */
-  .chart-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 8px; font-size: min(0.8125rem, 3.05vw); }
-  .chart-key li { gap: 4px; }
+  .chart-key { justify-content: center; gap: 0 2px; font-size: min(0.8125rem, 3.05vw); }
+  .key-item, .key-btn { gap: 4px; padding: 3px 5px; }
   .chart-key .cdot { width: 8px; height: 8px; }
+  .tap-row { margin-right: 0; }
+  .chart-foot .foot-links { margin-left: 0; }
   .chart-foot { flex-direction: column; align-items: stretch; gap: 6px; font-size: 0.8125rem; }
   .tap-row { justify-content: space-between; gap: 10px; }
   .chart-prompt-foot { display: block; color: var(--text); flex: 1 1 auto; min-width: 0; }
@@ -480,16 +507,17 @@ td.date, td.incident-id { white-space: nowrap; }
   .flap > span b { line-height: 30px; }
   .sign-foot, .y-title, .chart-prompt, .chart-prompt-foot, .sales-line, .sales-line-slot, .foot-links { display: none !important; }
   .controls { grid-column: 2; grid-row: 1; align-self: center; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.95fr); gap: 6px; overflow: visible; padding: 0; }
-  .company-buttons { display: none; }
-  .select-company { display: block; }
+  .cpick-btn { width: 100%; max-width: none; font-size: 0.8125rem; padding: 5px 20px 5px 10px; }
+  .cpick-btn::after { right: 10px; }
   .controls .select select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 5px 20px 5px 10px; -webkit-appearance: none; appearance: none; }
   .controls .select::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border-right: 1px solid var(--text); border-bottom: 1px solid var(--text); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
   .stage-row { grid-column: 1 / -1; grid-row: 2; }
   /* The color key spans the row, so it never widens the counter's column. It wraps to a second line
      when it would run into the size key, which sits at the right end of the same row. */
-  .chart-key { display: flex; grid-column: 1 / -1; grid-row: 3; align-self: center; justify-self: start; flex-wrap: wrap; gap: 2px 10px; max-width: calc(100% - 210px); }
-  .chart-foot { grid-column: 1 / -1; grid-row: 3; justify-self: end; justify-content: flex-end; font-size: 0.8125rem; max-width: 190px; }
-  .tap-row { justify-content: flex-end; }
+  .chart-foot { grid-column: 1 / -1; grid-row: 3; flex-wrap: nowrap; justify-content: space-between; align-items: center; font-size: 0.8125rem; }
+  .chart-key { flex: 1 1 auto; gap: 0 2px; font-size: 0.8125rem; }
+  .key-item, .key-btn { padding: 2px 5px; }
+  .tap-row { flex: 0 0 auto; margin-right: 0; justify-content: flex-end; }
   /* Story: keep the side controls; tighten the top line. */
   .story-bar { padding: 6px 0 0; gap: 6px 12px; }
   .story-top { grid-row: 1; margin: 0; font-size: 1rem; }
