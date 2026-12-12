@@ -96,7 +96,7 @@ The tracker (home page) fits the browser window with no page scrolling, from a 1
 1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days since the last known escape*". Directly under it, a subheading at body size in dark text: "*Some escapes have no published date. Those count from the day they were disclosed."
 2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Confirmed, Not yet confirmed, Disputed). The company buttons are the color key on wide screens.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
-4. One line under the chart: the size key ("Dot size: how far it got", linked to the reach scale on the Methodology page) and "See every incident as a list".
+4. One line under the chart: the size key ("Dot size: how far it got", linked to the reach scale on the Methodology page), "See every incident as a list", "What we excluded" and "Embed this chart".
 5. A one-line footer.
 
 Phones, upright (`max-width: 720px`), top to bottom: a compact header (logo left, a menu icon right that holds Tracker, About and Suggest an incident, built as a `<details>` element so it works without JavaScript); a smaller counter strip; the footnote; three dropdowns on one row ("All companies", "All methods", "All events"); "Escapes so far, per company" as a line of text above the chart; the chart at full width; a color key (a colored dot and the name of each company shown, "Not named" for Company not named) on one line, or two lines when the companies do not fit; one row with "Tap any dot to see what happened." on the left and the size key on the right; the Cognome message; "See every incident as a list"; the footer.
@@ -247,14 +247,15 @@ Motion:
 
 - `/methodology/` renders METHODOLOGY.md at build time (`src/pages/methodology.astro`). Do not copy its text into the page: change METHODOLOGY.md. Links in METHODOLOGY.md must be absolute URLs, because the page renders them as they are. A quick-reference box above it shows the statuses and the reach scale with the dot sizes.
 - About, both footers and the dot-size key on the tracker link to it. The key links to `#7-reach`. Keep the section headings in METHODOLOGY.md as they are: the anchors come from them.
-- `/not-counted/` ("Considered and not counted") lists the events we looked at and did not count, one line each, with the date, company, trackers that list it, the reason and a source link. The data lives in `src/data/not-counted.json`. `getNotCounted` (`src/lib/not-counted.ts`) fails the build on a malformed entry. Each entry has one `rule` from `NOT_COUNTED_RULES`, which groups the page.
-- When you exclude a candidate or a tracker entry, add it to `not-counted.json` with a source you opened.
-- `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, or if the not-counted page does not show every entry.
+- `/excluded/` ("What we excluded") lists the events we looked at and did not count, one line each, with the date, company, trackers that list it, the reason and a source link. The data lives in `src/data/excluded.json`. `getExcluded` (`src/lib/excluded.ts`) fails the build on a malformed entry. Each entry has one `rule` from `EXCLUDED_RULES`, which groups the page. James Green wrote the intro on 2026-12-12; the number in it comes from the data.
+- Moving an event between the excluded list and the candidates is James Green's call. Bring it to him; do not move it yourself.
+- When James Green excludes a candidate or a tracker entry, add it to `excluded.json` with a source you opened.
+- `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, if the excluded page does not show every entry or its intro has the wrong number, or if the home page's line under the chart or either footer does not link to it.
 
 ## Data files and feeds
 
 - `/incidents.json` and `/incidents.csv` hold every incident, newest first, in the chart's order. The CSV has one row per incident; lists are joined with "; ". It starts with a byte order mark, so spreadsheet programs read it as UTF-8.
-- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, the Methodology, Considered and not counted, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
+- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, the Methodology, What we excluded, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
 - `src/data/changelog.json` records every change to the incidents and the rules. Each entry has a `date` and a `change` type:
   - `launched`: `ids`, the incidents the site launched with on December 8, 2026. James Green replaced the November 29 and December 5 entries with this one on 2026-12-12: the live site showed no incidents before the launch.
   - `added`: `id`.

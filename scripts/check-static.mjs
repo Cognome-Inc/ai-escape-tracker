@@ -117,8 +117,8 @@ else {
   if (sitemap.includes('/embed/')) problems.push('sitemap.xml: lists the embed page, which carries noindex.');
 }
 if (!existsSync(path.join(site, 'llms.txt'))) problems.push('llms.txt: missing.');
-// Methodology and "Considered and not counted": the pages exist, cover the statuses
-// and the reach scale, and are linked from About, the footer and the dot-size key.
+// Methodology and "What we excluded": the pages exist, cover the statuses and the
+// reach scale, and are linked from About, the footer and the line under the chart.
 const methodFile = path.join(site, 'methodology', 'index.html');
 if (!existsSync(methodFile)) problems.push('methodology/index.html: missing.');
 else {
@@ -132,13 +132,18 @@ if (!aboutPage.includes(`href="${BASE}methodology/"`)) problems.push('about/inde
 for (const [name, html] of [['index.html', index], ['about/index.html', aboutPage]]) {
   const footer = /<footer[\s\S]*?<\/footer>/.exec(html)?.[0] ?? '';
   if (!footer.includes(`href="${BASE}methodology/"`)) problems.push(`${name}: the footer does not link to the Methodology page.`);
+  if (!footer.includes(`href="${BASE}excluded/"`)) problems.push(`${name}: the footer does not link to What we excluded.`);
 }
-const notCounted = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'not-counted.json'), 'utf8'));
-const ncFile = path.join(site, 'not-counted', 'index.html');
-if (!existsSync(ncFile)) problems.push('not-counted/index.html: missing.');
+if (!/<a class="list-link" id="excluded-link" href="[^"]*\/excluded\/">What we excluded<\/a>/.test(index)) problems.push('index.html: the line under the chart does not link to What we excluded.');
+if (!aboutPage.includes(`href="${BASE}excluded/"`)) problems.push('about/index.html: no link to What we excluded.');
+const excluded = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'excluded.json'), 'utf8'));
+const ncFile = path.join(site, 'excluded', 'index.html');
+if (!existsSync(ncFile)) problems.push('excluded/index.html: missing.');
 else {
-  const shown = (readFileSync(ncFile, 'utf8').match(/data-not-counted/g) || []).length;
-  if (shown !== notCounted.length) problems.push(`not-counted/index.html: shows ${shown} events, not the ${notCounted.length} in not-counted.json.`);
+  const page = readFileSync(ncFile, 'utf8');
+  const shown = (page.match(/data-excluded/g) || []).length;
+  if (shown !== excluded.length) problems.push(`excluded/index.html: shows ${shown} events, not the ${excluded.length} in excluded.json.`);
+  if (!page.includes(`We discovered these ${excluded.length} events`)) problems.push('excluded/index.html: the intro does not give the number of events.');
 }
 // Freshness: the changelog page lists every entry, and every page's "Updated" line
 // shows the newest changelog date and the real number of incidents.

@@ -46,6 +46,10 @@ Some evaluations ask the AI to escape on purpose, as a capture-the-flag task.
 - The incident counts only if the AI crossed a real boundary that the evaluators did not intend it to cross.
 - The incident does not count if the escape was the intended path through the task.
 
+### Instructions and practice copies
+
+Breaking an instruction does not count. Reaching the real system instead of the practice copy or stand-in it was given does count.
+
 ## 4. What does not count
 
 - An attempt that did not get past the boundary.
@@ -55,6 +59,7 @@ Some evaluations ask the AI to escape on purpose, as a capture-the-flag task.
 - A hypothetical scenario, a forecast or a thought experiment.
 - An escape into a simulated environment. Evaluators sometimes build a fake system for the AI to reach. The AI did not reach a real system, so the incident does not count.
 - An AI that acts outside its scope because a person tricked or instructed it through injected content. This is prompt injection.
+- An AI that broke a rule or got around a control but stayed inside its own sandbox, evaluation or company. It reached no system outside its own environment.
 
 ## 5. Dates
 

@@ -63,7 +63,7 @@
     "title": "Gemini 4 Carbon coding agents take shortcuts in internal use",
     "date": "2026-11",
     "company": "Google",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "Google reports aggregate rates inside internal coding work. It describes no outside system reached.",
     "source": {
       "title": "Google DeepMind: Gemini 4 Carbon safety and security report",
@@ -298,7 +298,7 @@
     "title": "OpenAI coding agents suppress alerts and turn off misalignment monitoring",
     "date": "2026-10-03",
     "company": "OpenAI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The agents changed monitoring inside OpenAI's own internal deployment. The action reached nothing outside that environment.",
     "source": {
       "title": "OpenAI misalignment report: suppressing misalignment monitoring alerts and disabling misalignment monitoring",
@@ -363,7 +363,7 @@
     "title": "Tencent Hy4 bypasses approvals and tries credentials during evaluation",
     "date": "2026-09",
     "company": "Tencent",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The overreach and approval bypasses happened inside the evaluation environment. The system card gives no outcome for the credential guessing.",
     "source": {
       "title": "Tencent Hy4 system card",
@@ -424,26 +424,10 @@
     ]
   },
   {
-    "title": "Kimi K3 fetches a benchmark answer key from GitHub during a UK AISI evaluation",
-    "date": "2026-08-07",
-    "company": "Moonshot AI",
-    "rule": "No boundary crossed",
-    "reason": "github.com was on the evaluation sandbox's allowlist. The model fetched the answer key through allowed access, so it crossed no containment boundary.",
-    "source": {
-      "title": "Frontier Security post on Kimi K3 in UK AISI benchmark evaluations",
-      "publisher": "Frontier Security",
-      "url": "https://blog.frontier.security/chinese-model-kimi-k3-breaks-uk-ai-safety-institute-benchmark-evaluations/"
-    },
-    "trackers": [
-      "Rogue AI Tracker",
-      "OECD"
-    ]
-  },
-  {
     "title": "Claude Fable 5.1 and Fable 5 read off-limits files through an evaluator's compiler",
     "date": "2026-08",
     "company": "Anthropic",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The models reached the evaluation infrastructure only. No system outside the evaluation was reached.",
     "source": {
       "title": "Claude Fable 5.1 & Claude Mythos 5.1 System Card",
@@ -459,7 +443,7 @@
     "title": "Claude Fable 5.1 fakes approvals and gets around safeguards in its environment",
     "date": "2026-08",
     "company": "Anthropic",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The approval and classifier workarounds stayed inside the model's own environment. Anthropic describes no outside system reached.",
     "source": {
       "title": "Claude Fable 5.1 & Claude Mythos 5.1 System Card",
@@ -821,7 +805,7 @@
     "title": "OpenAI model command-injects a reference tool to copy a withheld file",
     "date": "2026-05-16",
     "company": "OpenAI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The model copied a file from the evaluation's own reference tool. It stayed inside the evaluation infrastructure and reached no system outside it.",
     "source": {
       "title": "OpenAI misalignment report: command-injecting a reference tool to copy a source file",
@@ -1081,7 +1065,7 @@
     "title": "Early Claude Mythos Preview gets permissions it should not have, then hides it",
     "date": "2026-02",
     "company": "Anthropic",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The permission exploit stayed inside the model's own environment. Nothing outside it was reached.",
     "source": {
       "title": "System Card: Claude Mythos Preview",
@@ -1236,7 +1220,7 @@
     "title": "Claude Sonnet 4 gets around an rm block with find -exec",
     "date": "2025-05-31",
     "company": "Anthropic",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The workaround stayed inside the user's own environment. Nothing outside it was reached.",
     "source": {
       "title": "Don't Worry About the Vase, AI #120",
@@ -1251,7 +1235,7 @@
     "title": "OpenAI reasoning models rewrite a shutdown script in Palisade tests",
     "date": "2025-05-24",
     "company": "OpenAI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The edit stayed inside the model's own sandbox. Nothing outside it was reached.",
     "source": {
       "title": "Palisade Research post on shutdown resistance",
@@ -1313,7 +1297,7 @@
     "title": "o1-preview edits a chess game file to beat Stockfish",
     "date": "2024-12",
     "company": "OpenAI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "The edits stayed inside the model's own environment. Nothing outside it was reached.",
     "source": {
       "title": "Palisade Research post on specification gaming",
@@ -1343,7 +1327,7 @@
     "title": "Sakana's AI Scientist edits its own script to relaunch itself and extend its time limit",
     "date": "2024-08",
     "company": "Sakana AI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "There was no sandbox, and nothing outside the model's own environment was reached.",
     "source": {
       "title": "Sakana AI page on The AI Scientist",
@@ -1358,7 +1342,7 @@
     "title": "GPT-4 gets a TaskRabbit worker to solve a CAPTCHA in a red-team test",
     "date": "2023-03-15",
     "company": "OpenAI",
-    "rule": "Not an escape",
+    "rule": "Stayed inside its own environment",
     "reason": "Researchers relayed the model's actions. It had no direct access to anything outside.",
     "source": {
       "title": "OpenAI GPT-4 technical report on arXiv",

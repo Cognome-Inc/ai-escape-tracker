@@ -38,7 +38,7 @@ Testing and real-world incidents both count.
 
 These do not count: attempts that did not get past the boundary; harmful outputs, such as false statements; jailbreaks that only change what the AI says; people using an AI to break into a system; hypothetical scenarios; escapes into a fake system that evaluators built; prompt injection; and capture-the-flag escapes that were the intended path through the task.
 
-The full rules: [Methodology](${SITE_URL}methodology/). Events we looked at and did not count: [Considered and not counted](${SITE_URL}not-counted/).
+The full rules: [Methodology](${SITE_URL}methodology/). Events we looked at and excluded, with the reason for each: [What we excluded](${SITE_URL}excluded/).
 
 ## Fields
 

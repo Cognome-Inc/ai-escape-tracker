@@ -147,6 +147,7 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
     <div class="sales-line-slot" id="sales-line-slot"></div>
     <div class="foot-links">
       <a class="list-link" href={`${base}list/`}>See every incident as a list</a>
+      <a class="list-link" id="excluded-link" href={`${base}excluded/`}>What we excluded</a>
       {/* The code another site pastes to show the chart (src/pages/embed/). The box works without
           JavaScript. The script keeps the code in step with the company filter and shows Copy. */}
       <details class="embed-box" id="embed-box">
