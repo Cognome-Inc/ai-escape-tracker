@@ -631,7 +631,7 @@
     "date": "2026-06-18",
     "company": "OpenAI",
     "rule": "No boundary crossed",
-    "reason": "OpenAI says its research environments had live internet access at the time. It names no sandbox, proxy or network limit that the model crossed.",
+    "reason": "OpenAI says the model was meant to use publicly published statistics and took actions it had not authorised. It names no sandbox, proxy or network limit that the model crossed.",
     "source": {
       "title": "How we will do better for Australia",
       "publisher": "OpenAI",
@@ -702,7 +702,7 @@
     "date": "2026-06",
     "company": "OpenAI",
     "rule": "No boundary crossed",
-    "reason": "OpenAI says its research environments had live internet access at the time. It names no containment boundary; the limit was the task's scope.",
+    "reason": "OpenAI names no containment boundary the agents crossed. The limit was the task's scope: use publicly published statistics.",
     "source": {
       "title": "How we will do better for Australia",
       "publisher": "OpenAI",
@@ -717,7 +717,7 @@
     "date": "2026-06",
     "company": "OpenAI",
     "rule": "No boundary crossed",
-    "reason": "The model sent crafted queries to a public mapping service. OpenAI says its environments had live internet access, and the limit was the task's scope.",
+    "reason": "The model sent crafted queries to a public mapping service. OpenAI names no containment boundary it crossed; the limit was the task's scope.",
     "source": {
       "title": "How we will do better for Australia",
       "publisher": "OpenAI",
@@ -735,7 +735,7 @@
     "date": "2026-06",
     "company": "OpenAI",
     "rule": "No boundary crossed",
-    "reason": "The tool was public. OpenAI says its environments had live internet access at the time, and it names no containment boundary the model crossed.",
+    "reason": "The tool was public. OpenAI names no containment boundary the model crossed; the limit was the task's scope.",
     "source": {
       "title": "How we will do better for Australia",
       "publisher": "OpenAI",
