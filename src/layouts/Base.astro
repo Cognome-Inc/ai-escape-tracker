@@ -37,6 +37,9 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/json" href={`${base}/incidents.json`} title="All incidents (JSON)" />
+    <link rel="alternate" type="text/csv" href={`${base}/incidents.csv`} title="All incidents (CSV)" />
+    <link rel="alternate" type="application/rss+xml" href={`${base}/feed.xml`} title="AI Escape Tracker: new and updated incidents" />
+    <link rel="sitemap" type="application/xml" href={`${base}/sitemap.xml`} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={selfUrl} />
@@ -80,7 +83,7 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
         <div class="wrap">
           Published by Cognome, Inc. · Data <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
           Code <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a> · <a href={REPO_URL}>Source on GitHub</a> ·{' '}
-          <a href={`${base}/incidents.json`}>Data (JSON)</a>
+          Data <a href={`${base}/incidents.json`}>JSON</a> · <a href={`${base}/incidents.csv`}>CSV</a> · <a href={`${base}/feed.xml`}>RSS</a>
         </div>
       </footer>
     ) : (
@@ -95,7 +98,8 @@ const pageTitle = title === 'AI Escape Tracker' ? 'AI Escape Tracker | Cognome' 
           "Cognome, Inc." and link to <a href={SITE_URL}>{SITE_URL.replace('https://', '')}</a>. Site code
           is <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT licensed</a>.{' '}
           <a href={REPO_URL}>Source and data on GitHub</a>.{' '}
-          <a href={`${base}/incidents.json`}>Download all incidents (JSON)</a>.
+          Download all incidents as <a href={`${base}/incidents.json`}>JSON</a> or{' '}
+          <a href={`${base}/incidents.csv`}>CSV</a>. <a href={`${base}/feed.xml`}>RSS feed of new and updated incidents</a>.
         </p>
       </div>
     </footer>

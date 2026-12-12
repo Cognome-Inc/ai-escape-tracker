@@ -4,6 +4,7 @@
 import { companyColor } from './companies';
 import { METHODS } from './methods';
 import { esc, REACH_LABELS, statusText, type Point } from './chart';
+import { citeBlock } from './cite';
 
 export interface PanelLinks {
   /** Public URL of this selection, used for sharing. */
@@ -54,5 +55,6 @@ export function renderPanel(p: Point, links: PanelLinks): string {
       </div>
     </details>
     <a class="panel-page" href="${esc(links.pageUrl)}">Incident page</a>
-  </div>`;
+  </div>
+  ${citeBlock(p.incidentId, p.title, p.id)}`;
 }

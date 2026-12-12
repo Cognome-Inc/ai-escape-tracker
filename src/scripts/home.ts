@@ -22,6 +22,7 @@ import {
   type Point,
 } from '../lib/chart';
 import { renderPanel } from '../lib/panel';
+import { copyCite, fillCites } from './cite';
 import { embedCode } from '../lib/embed';
 import { todayUTC } from '../lib/dates';
 
@@ -458,6 +459,7 @@ function initTracker(data: Data) {
     state.selected = id;
     if (p.hasStory) startCycle(id);
     panel.innerHTML = renderPanel(p, linksFor(p));
+    fillCites(panel);
     panel.hidden = false;
     prompt.hidden = true;
     if (promptFoot) promptFoot.hidden = true;
@@ -513,6 +515,7 @@ function initTracker(data: Data) {
     if (t.closest('.panel-close')) clearSelection();
     const play = t.closest('[data-play]') as HTMLElement | null;
     if (play) { e.preventDefault(); openStory(play.dataset.play!); }
+    if (await copyCite(t)) return;
     const copy = t.closest('.share-copy') as HTMLElement | null;
     if (copy) {
       try { await navigator.clipboard.writeText(copy.dataset.url!); copy.textContent = 'Link copied'; }

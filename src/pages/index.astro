@@ -2,14 +2,26 @@
 // Home page: the tracker with nothing selected.
 import Base from '../layouts/Base.astro';
 import Tracker from '../components/Tracker.astro';
-import { SITE_URL } from '../lib/incidents';
+import { getIncidents } from '../lib/incidents';
+import { getChanges, lastUpdated } from '../lib/changelog';
+import { chartDate } from '../lib/dates';
+import { datasetJsonLd } from '../lib/structured-data';
+
+const incidents = await getIncidents();
+const escapeDates = incidents.map((i) => chartDate(i.data.date_occurred, i.data.date_reported)).sort();
+const jsonLd = datasetJsonLd({
+  count: incidents.length,
+  updated: lastUpdated(getChanges(incidents)),
+  first: escapeDates[0] ?? null,
+  last: escapeDates.at(-1) ?? null,
+});
 ---
 
 <Base
   title="AI Escape Tracker"
   description="A public, sourced record of incidents where an AI escaped containment and acted outside it. Published by Cognome."
   fit
-  jsonLd={{ '@context': 'https://schema.org', '@type': 'Dataset', name: 'AI Escape Tracker', url: SITE_URL, creator: { '@type': 'Organization', name: 'Cognome, Inc.' }, license: 'https://creativecommons.org/licenses/by/4.0/' }}
+  jsonLd={jsonLd}
 >
   <Tracker />
 </Base>

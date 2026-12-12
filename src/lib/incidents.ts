@@ -20,7 +20,8 @@ export const SOURCE_STRENGTH_MEANING: Record<'Primary' | 'Corroborated' | 'Singl
 };
 
 export const REPO_URL = 'https://github.com/Cognome-Inc/ai-escape-tracker';
-export const SITE_URL = 'https://www.cognome.com/ai-escape-tracker/';
+import { SITE_URL } from './site';
+export { SITE_URL };
 
 /**
  * The address the site is served at today. Share links and preview tags

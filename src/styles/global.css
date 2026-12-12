@@ -631,3 +631,13 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
 
 /* The Borderline badge on the About page. The status-list change defines the same rule with the other badges. */
 .badge.borderline { color: var(--bright-purple); }
+
+/* "Cite this": a details box under the panel actions and on incident pages. */
+.cite { margin-top: 14px; font-size: 0.875rem; }
+.cite summary { cursor: pointer; display: inline-block; padding: 7px 14px; border: 1px solid var(--deep-purple); color: var(--deep-purple); border-radius: 999px; list-style: none; }
+.cite summary::-webkit-details-marker { display: none; }
+.cite summary:focus-visible { outline: 2px solid var(--deep-purple); outline-offset: 2px; }
+.cite-box { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.cite-text { margin: 0 0 10px; overflow-wrap: anywhere; user-select: all; }
+.cite-copy { font: inherit; padding: 6px 14px; border: 1px solid var(--deep-purple); border-radius: 999px; background: #fff; color: var(--deep-purple); cursor: pointer; }
+.cite-copy:hover { background: var(--lilac); }

@@ -7,6 +7,8 @@ import { countingNote, formatDate } from '../../lib/dates';
 import { getIncidents, LIVE_URL, REPO_URL, SITE_URL, SOURCE_STRENGTH_MEANING, STATUS_MEANING, type Incident } from '../../lib/incidents';
 import { METHODS } from '../../lib/methods';
 import { chartPath, companyLabel, REACH_LABELS } from '../../lib/chart';
+import { citeBlock } from '../../lib/cite';
+import { addedDates, getChanges } from '../../lib/changelog';
 
 export async function getStaticPaths() {
   const incidents = await getIncidents();
@@ -44,6 +46,7 @@ const jsonLd = {
   url: pageUrl,
   mainEntityOfPage: pageUrl,
   image,
+  datePublished: addedDates(getChanges(all)).get(d.incident_id),
   dateModified: d.last_reviewed,
   author: { '@type': 'Organization', name: 'Cognome, Inc.', url: 'https://www.cognome.com/' },
   publisher: { '@type': 'Organization', name: 'Cognome, Inc.', url: 'https://www.cognome.com/' },
@@ -151,9 +154,17 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
       </details>
     )}
 
+    <section class="block" aria-label="Cite this incident">
+      <Fragment set:html={citeBlock(d.incident_id, d.title, incident.id)} />
+    </section>
+
     <p class="notice">
       See an error? <a href={correctionUrl}>Request a correction →</a>
       <br /><a href={chartPath(base, incident.id)}>← See it on the tracker</a>
     </p>
   </div>
 </Base>
+
+<script>
+  import '../../scripts/cite-page';
+</script>

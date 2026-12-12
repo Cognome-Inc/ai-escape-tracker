@@ -95,6 +95,34 @@ for (const i of incidents) {
     else if (!readFileSync(file, 'utf8').includes(i.incident_id)) problems.push(`${page.join('/')}: does not show ${i.incident_id}.`);
   }
 }
+// Reuse and citation: the CSV, the RSS feed, the sitemap and llms.txt cover every incident.
+const csvFile = path.join(site, 'incidents.csv');
+if (!existsSync(csvFile)) problems.push('incidents.csv: missing.');
+else {
+  const csv = readFileSync(csvFile, 'utf8');
+  const csvIds = [...csv.matchAll(/^\uFEFF?(AET-\d{3,}),/gm)].map((m) => m[1]);
+  if (csvIds.join() !== ids.join()) problems.push('incidents.csv: the rows do not match incidents.json (one row per incident, the same order).');
+}
+const feedFile = path.join(site, 'feed.xml');
+if (!existsSync(feedFile)) problems.push('feed.xml: missing.');
+else {
+  const feed = readFileSync(feedFile, 'utf8');
+  for (const id of ids) if (!feed.includes(`<guid isPermaLink="false">${id}-added-`)) problems.push(`feed.xml: no "added" item for ${id}.`);
+}
+const sitemapFile = path.join(site, 'sitemap.xml');
+if (!existsSync(sitemapFile)) problems.push('sitemap.xml: missing.');
+else {
+  const sitemap = readFileSync(sitemapFile, 'utf8');
+  for (const i of incidents) if (!sitemap.includes(`/incidents/${i.id}/</loc>`)) problems.push(`sitemap.xml: ${i.id} is missing.`);
+  if (sitemap.includes('/embed/')) problems.push('sitemap.xml: lists the embed page, which carries noindex.');
+}
+if (!existsSync(path.join(site, 'llms.txt'))) problems.push('llms.txt: missing.');
+for (const i of incidents) {
+  for (const page of [['incidents', i.id, 'index.html'], ['chart', i.id, 'index.html']]) {
+    const file = path.join(site, ...page);
+    if (existsSync(file) && !readFileSync(file, 'utf8').includes(`data-cite-id="${i.incident_id}"`)) problems.push(`${page.join('/')}: no "Cite this" box.`);
+  }
+}
 const rowIds = [...tbody.matchAll(/<tr\b[\s\S]*?href="[^"]*\/incidents\/([^/"]+)\/"/g)].map((m) => m[1]);
 if (rowIds.join() !== incidents.map((i) => i.id).join()) problems.push('list/index.html: the rows are not in the chart order of incidents.json.');
 if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static chart is hidden.');
