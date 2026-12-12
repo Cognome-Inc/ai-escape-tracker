@@ -114,7 +114,7 @@ Chart rules:
 - Dot radius follows `reach`: 3.6, 5.6, 7.6, 9.8 and 12.4 px at desktop width, scaled to the chart. Larger dots are drawn behind smaller ones. Each dot has a thin white outline.
 - Overlapping dots push apart into small clusters (`d3-force`). No dot may hide another.
 - Hairline gridlines and recessive axis labels. No company names or totals on the chart. On wide screens the company buttons above the chart are the color key; phones show a one-line color key under the chart. The plot runs to the right edge.
-- Dot color is the company (`src/lib/companies.ts`): OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, MiniMax #C7417B, Company not named #B8B7B1. Run the dataviz skill's validator before you change them.
+- Dot color is the company (`src/lib/companies.ts`): OpenAI #111111, Anthropic #EB6834, Google #1BAF7A, Meta #2A78D6, Alibaba #6339C0, MiniMax #C7417B, Microsoft #8F5520, Company not named #B8B7B1. Run the dataviz skill's validator before you change them.
 - A dot that plays a story gets a thin ring and a callout label (`story.callout` or `story_link.callout`). Clicking the label selects the dot.
 - The live chart shows one story label at a time and moves to the next story dot every 2.8 seconds. Selecting a story dot shows its label and restarts the cycle from there. The static chart (no JavaScript) shows every label.
 - A label takes the nearest spot where its text clears every dot (`layoutChart`), with a thin leader line to its dot. Phone charts keep a lane along the top for the label; a label too wide for the chart wraps to two lines there. Labels never cover a dot.

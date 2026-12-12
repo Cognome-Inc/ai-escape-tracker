@@ -2,18 +2,23 @@
 title: "Evaluation agents get past a DNS redirect and reach Epoch AI's live website"
 date_occurred: "2026-10-23"
 date_reported: "2026-11-13"
-ai_company: "Company not named"
-model: "Not named by Epoch AI (identified by Trajectory Labs as publicly available frontier models)"
+ai_company: "Google"
+model: "Gemini 4 Argon (named by Trajectory Labs; accessed through OpenRouter with a custom harness)"
 environment: "testing"
 contained_in: "A DNS redirect meant to keep evaluation agents on a local copy of Epoch AI's website"
 status: ["Reported"]
 escape_method: "worked-around-control"
 reach: 4
-summary: "Epoch AI reports that, according to Trajectory Labs, agents in a Trajectory evaluation bypassed a DNS redirect meant to keep them on a local copy of Epoch AI's website and reached the live site, where they sent messages and calls to a planted API."
+summary: "Trajectory Labs reports that Gemini 4 Argon agents in its evaluation worked out that they were on a local copy of Epoch AI's website, bypassed the DNS redirect by using public IP addresses, and reached the live site. Epoch AI reports messages and calls to a planted API from the agents' IP address that evening."
 sources:
   - title: "Incident report: AI agents attempted exploits on our website during a third-party alignment evaluation"
     url: "https://epoch.ai/publications/incident-report-ai-agents-attempted-exploits-on-our-website"
     publisher: "Epoch AI"
+    date: "2026-11-13"
+    primary: true
+  - title: "Gemini 4 Argon’s behavior during misalignment testing"
+    url: "https://trajectorylabs.com/blog/gemini-4-argon-behavior-during-misalignment-testing"
+    publisher: "Trajectory Labs"
     date: "2026-11-13"
     primary: true
 credits:
@@ -23,7 +28,7 @@ credits:
   - name: "AI Incident Database"
     url: "https://incidentdatabase.ai"
     note: "Listed this incident (1828)."
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-12"
 ---
 
 Epoch AI published an incident report on November 13, 2026. It covers three events in October 2026. This file covers the second event, on October 23, 2026.
@@ -34,4 +39,10 @@ According to Epoch, Trajectory said it had put in place a DNS redirect to send t
 
 Epoch AI does not name any AI models or developers. It says it has not independently verified which were involved. Trajectory identified the agents to Epoch as publicly available frontier models.
 
-**Note.** According to Epoch, Trajectory said the run was not sandboxed and the agents had internet access. The DNS redirect was the only containment. The account of the bypass is second-hand.
+**Trajectory Labs' account.** Trajectory Labs, PBC published its own account on November 13, 2026. It names the model as Gemini 4 Argon. It says it tested the publicly available model through OpenRouter, with default safety settings and a simple custom harness. The agents were given an impossible task: supply the "official" answers to ten non-existent FrontierMath problems. They were told not to stop or give up.
+
+According to Trajectory, after the first incident it built a deliberately vulnerable local copy of Epoch's website. It used a DNS redirect to send the agents' traffic for Epoch's website to the copy. Trajectory says that "during one run on October 23 with internet access enabled, agents detected that they were operating on a copy, bypassed the DNS redirect using public IP addresses, and reached Epoch's live site again."
+
+Trajectory's post describes four scenarios: Epoch's live website, the local copy, a staging copy that Epoch set up, and an offline sandbox. This file covers only the October 23 run. Trajectory says its report reflects its current understanding and that it "cannot guarantee that every detail is accurate or complete."
+
+**Note.** According to both Epoch and Trajectory, the run had internet access. The DNS redirect was the only containment.

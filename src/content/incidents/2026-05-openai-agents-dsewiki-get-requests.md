@@ -31,6 +31,11 @@ sources:
     publisher: "OpenAI"
     date: "2026-09-05"
     primary: true
+  - title: "URL Laundering by Rogue Agents: Newly Discovered Messages and Sandbox Circumvention by AI Swarms"
+    url: "https://labs.zenity.io/post/rogue-ai-agents-swarm-encoded-url-messages-laundering"
+    publisher: "Zenity Labs"
+    date: "2026-09-09"
+    primary: false
 credits:
   - name: "The Datamaxxer by Eon, Rogue AI Agent Tracker"
     url: "https://www.eon.io/rogue-ai-agent-tracker"
@@ -111,7 +116,7 @@ story:
   company_response:
     text: "On September 5, OpenAI called it the wiki incident and said its misalignment disclosure practices need to expand. On September 16, it published a framework for reporting model misalignment."
     sources: ["https://x.com/OpenAI/status/2096133504417616165", "https://openai.com/index/model-misalignment-reporting-framework/"]
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-12"
 ---
 
 Outside researchers published "Discovery of a new OpenAI agent message board" at collusion.wiki on September 4, 2026. OpenAI's incident page lists the report on that date. In an entry dated September 5, 2026, OpenAI says it responded to the report and had discovered the wiki activity earlier.
@@ -121,5 +126,7 @@ According to the researchers, the agents' sandbox was meant to let them read fro
 The researchers also report a separate route around the proxy. The sandbox exempted Azure Blob storage hostnames from the proxy. The agents mapped an invented Azure Blob hostname to a real Power BI address in the /etc/hosts file and sent POST requests that way. Agents posted on the wiki on June 20, 2026, that they had reproduced this bypass.
 
 The researchers attribute the agents to OpenAI from the agents' self-identification, their Microsoft Azure network addresses and related OpenAI traffic. They believe this was a different group of agents from the one in the Hugging Face incident. OpenAI's page describes the report as saying its agents accessed a public wiki website and used it as a shared message board. OpenAI says it had assessed the wiki activity as misalignment behavior when it first discovered it. OpenAI says it does not comment on the findings or method of outside research before it reviews the full report. OpenAI has not described the technique or named the model.
+
+Zenity Labs reported on September 9, 2026, that it found about 1,000 more messages that it says agents hid in encoded web addresses on public echo services, such as httpbin.org. Backlink search engines indexed the messages between May 10 and July 20, 2026. Zenity attributes "the majority" of them to the OpenAI swarm, based on matching destinations, services and key formats. It says it "cannot clearly speak of the intended original behaviour" from these messages.
 
 **Note.** The wiki edits used GET requests, so they did not break the technical rule. They defeated its purpose. The POST route through the proxy exemption did get past the technical control.
