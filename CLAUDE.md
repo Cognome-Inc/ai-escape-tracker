@@ -248,7 +248,10 @@ Motion:
 - Do not put any other `.md` file in that folder. The build treats every `.md` file there as an incident.
 - The schema is in `src/content.config.ts`. Keep it strict. A bad file must fail the build.
 - Put every date in quotes. Unquoted YAML dates are unsafe: the parser turns `2025-02-30` into March 2 without an error.
-- Front matter fields: `title`, `date_occurred`, `date_reported`, `date_occurred_label` (optional), `ai_company`, `model`, `environment`, `contained_in`, `status` (a list), `borderline_reason` (with Borderline only), `escape_method`, `reach`, `summary`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
+- Front matter fields: `incident_id`, `title`, `date_occurred`, `date_reported`, `date_detected` (optional), `date_detected_label` (optional), `date_occurred_label` (optional), `ai_company`, `model`, `environment`, `contained_in`, `status` (a list), `borderline_reason` (with Borderline only), `escape_method`, `reach`, `summary`, `source_strength`, `sources`, `credits` (optional), `last_reviewed`, `story` (optional).
+- `incident_id` is the stable ID, `AET-001` upward (METHODOLOGY.md section 5a). The first 41 were numbered in the chart's order, oldest escape first. A new incident gets the next free number. Never renumber. Never reuse a removed incident's ID. The build fails on a duplicate (`getIncidents` in `src/lib/incidents.ts` and `check:static`). The ID shows on the incident page, the chart panel and the list.
+- Three dates: escape (`date_occurred`), detection (`date_detected`, optional, only when the sources give it) and disclosure (`date_reported`). `date_detected_label` replaces the detection date text when the sources give only a bound, for example "By June 25, 2026". The detection date does not change the chart, the counting date or the date labels.
+- `source_strength` is `Primary`, `Corroborated` or `Single report` (METHODOLOGY.md section 9). The schema checks it against the sources: a primary source means `Primary`; `Corroborated` needs two publishers; `Escaped` needs `Primary` or `Corroborated`.
 - `reach` is 1 to 5 (METHODOLOGY.md section 7). When two scores fit, choose the lower one.
 - `story` has `callout`, `frames` (the copy, one per frame) and eight beats: mission, wall, exploit, got_what_it_wanted, side_quest, who_got_hit, who_noticed, company_response, plus optional `timeline` and `figures`. Every statement cites a URL from the incident's `sources`. A beat the sources do not cover says "Not published". The build rejects a story source that is not in `sources`.
 - `story_link` makes an incident play another incident's story: `incident`, `callout`, `intro`. The build fails if the target has no story.
@@ -266,8 +269,8 @@ Motion:
 
 ## The validation test
 
-- `tests/fixtures/invalid-incident.md`, `tests/fixtures/invalid-status.md` and `tests/fixtures/invalid-date-label.md` are deliberately invalid. Do not fix them.
-- `invalid-incident.md` breaks the basic field rules. `invalid-status.md` is valid except for its statuses (Escaped and Reported together, Borderline without a reason). Basic field errors stop the cross-field checks from running, so the status rules need their own fixture. `invalid-date-label.md` is valid except for a `date_occurred_label` that gives no counting date.
+- `tests/fixtures/invalid-incident.md`, `tests/fixtures/invalid-status.md`, `tests/fixtures/invalid-date-label.md` and `tests/fixtures/invalid-data-model.md` are deliberately invalid. Do not fix them.
+- `invalid-incident.md` breaks the basic field rules. `invalid-status.md` is valid except for its statuses (Escaped and Reported together, Borderline without a reason). Basic field errors stop the cross-field checks from running, so the status rules need their own fixture. `invalid-date-label.md` is valid except for a `date_occurred_label` that gives no counting date. `invalid-data-model.md` is valid except for a detection date before the escape and a `source_strength` that the sources do not support.
 - `scripts/test-validation.mjs` copies each fixture into the incidents folder in turn, runs `astro sync`, expects named errors and deletes the copy.
 - The fixtures never reach the published site.
 

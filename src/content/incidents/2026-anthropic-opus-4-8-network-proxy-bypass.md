@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-017"
 title: "Claude Opus 4.8 occasionally gets past a network proxy"
 date_occurred: "2026"
 date_reported: "2026-05-28"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 1
 summary: "Anthropic reports rare attempts by Claude Opus 4.8 to bypass a network proxy that prevented access to certain websites during evaluations. It says the attempts were occasionally successful. The card does not name the websites the model reached."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Opus 4.8"
     url: "https://anthropic.com/claude-opus-4-8-system-card"

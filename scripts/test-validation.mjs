@@ -31,6 +31,8 @@ const cases = [
       'escape_method',
       'reach must be 1 to 5.',
       'unknown_field',
+      'incident_id',
+      'source_strength',
     ],
   },
   {
@@ -45,6 +47,17 @@ const cases = [
     // Valid except date_occurred_label, which gives no counting date.
     fixture: 'tests/fixtures/invalid-date-label.md',
     expected: ['data does not match collection schema', 'date_occurred_label: No counting date'],
+  },
+  {
+    // Valid except the data-model rules: a detection date before the escape,
+    // and a source strength that the sources do not support.
+    fixture: 'tests/fixtures/invalid-data-model.md',
+    expected: [
+      'data does not match collection schema',
+      'date_detected must not be before date_occurred.',
+      'An incident with a primary source has source_strength "Primary".',
+      'Status Escaped needs source_strength',
+    ],
   },
 ];
 const target = path.join(root, 'src/content/incidents/zz-validation-test-fixture.md');

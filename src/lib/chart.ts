@@ -34,6 +34,8 @@ export const statusText = (status: string[]): string => status.map((s) => STATUS
 
 export interface Point {
   id: string;
+  /** Stable tracker ID, for example "AET-007". */
+  incidentId: string;
   url: string;
   title: string;
   company: string;
@@ -67,6 +69,7 @@ export interface Point {
 
 export interface PointInput {
   id: string;
+  incident_id: string;
   url: string;
   title: string;
   ai_company: string;
@@ -124,6 +127,7 @@ export function toPoint(i: PointInput): Point {
     (parts === 3 ? dayLabel(i.date_occurred) : parts === 2 ? monthLabel(month) : `On or before ${monthLabel(month)}`);
   return {
     id: i.id,
+    incidentId: i.incident_id,
     url: i.url,
     title: i.title,
     company: companyLabel(i.ai_company),

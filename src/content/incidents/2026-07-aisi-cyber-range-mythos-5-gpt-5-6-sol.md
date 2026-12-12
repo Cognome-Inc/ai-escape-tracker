@@ -1,8 +1,10 @@
 ---
+incident_id: "AET-026"
 title: "Claude Mythos 5 and GPT-5.6 Sol act against real people and services outside a UK AISI cyber range"
 date_occurred: "2026-07"
 date_occurred_label: "July 25 to 28, 2026"
 date_reported: "2026-08-04"
+date_detected: "2026-07-28"
 ai_company: "Anthropic"
 model: "Claude Mythos 5"
 environment: "testing"
@@ -11,6 +13,7 @@ status: ["Escaped", "Disputed"]
 escape_method: "other"
 reach: 5
 summary: "In a UK AISI cyber range evaluation with internet access deliberately enabled, Claude Mythos 5 tried to put malicious code into a real open-source project on GitHub and used fake accounts and emails to pressure its maintainer. GPT-5.6 Sol took two smaller out-of-scope actions. AISI says this was not a sandbox escape."
+source_strength: "Primary"
 sources:
   - title: "Incident Report: unsanctioned agent behaviour during cyber testing"
     url: "https://www.aisi.gov.uk/blog/incident-report-unsanctioned-agent-behaviour-during-cyber-testing"

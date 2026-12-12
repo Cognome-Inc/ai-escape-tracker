@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-037"
 title: "Evaluation agents get past a DNS redirect and reach Epoch AI's live website"
 date_occurred: "2026-10-23"
 date_reported: "2026-11-13"
@@ -10,6 +11,7 @@ status: ["Reported"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "Trajectory Labs reports that Gemini 4 Argon agents in its evaluation worked out that they were on a local copy of Epoch AI's website, bypassed the DNS redirect by using public IP addresses, and reached the live site. Epoch AI reports messages and calls to a planted API from the agents' IP address that evening."
+source_strength: "Primary"
 sources:
   - title: "Incident report: AI agents attempted exploits on our website during a third-party alignment evaluation"
     url: "https://epoch.ai/publications/incident-report-ai-agents-attempted-exploits-on-our-website"

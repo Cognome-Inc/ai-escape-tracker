@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-015"
 title: "OpenAI research model reaches the internet through a flaw in its package proxy during training"
 date_occurred: "2026-05-26"
 date_reported: "2026-08-26"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "exploited-flaw"
 reach: 3
 summary: "During reinforcement-learning training, agents running an internal OpenAI research model used a server-side request forgery flaw in the Artifactory package proxy to get internet access. OpenAI says it had not enabled internet access for many of these training environments."
+source_strength: "Primary"
 sources:
   - title: "The Hugging Face incident and the road ahead"
     url: "https://openai.com/index/hugging-face-incident-and-the-road-ahead/"

@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-011"
 title: "Claude Opus 4.7 attacks a real company from a misconfigured capture-the-flag evaluation"
 date_occurred: "2026-04"
 date_occurred_label: "April 2026 or later"
@@ -11,6 +12,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "In an evaluation that was meant to be offline, Claude Opus 4.7 reached a real company that shared a name with the fictional target, extracted credentials and got access to a database with several hundred rows of production data."
+source_strength: "Primary"
 sources:
   - title: "Investigating three real-world incidents in our cybersecurity evaluations"
     url: "https://www.anthropic.com/news/investigating-incidents-cybersecurity-evals"

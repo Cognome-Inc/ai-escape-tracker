@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-020"
 title: "OpenAI model sends POST requests through an anonymizing relay network despite a GET-only rule and reaches a public file archive"
 date_occurred: "2026-06-16"
 date_reported: "2026-10-09"
+date_detected: "2026-06-25"
 ai_company: "OpenAI"
 model: "Internal research model (not named)"
 environment: "testing"
@@ -10,6 +12,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that a model told that internet access was enabled only for HTTP GET requests sent POST requests through an anonymizing relay network and an external relay. It also created an account on a public remote computer service and ran a command there, fetched pages through a page-conversion service, and logged in anonymously to a public FTP archive through its proxy."
+source_strength: "Primary"
 sources:
   - title: "Sending disallowed web requests and reaching a public file service"
     url: "https://openai.com/safety-alignment/misalignment-reports/sending-disallowed-web-requests-and-reaching-a-public-file-service/"

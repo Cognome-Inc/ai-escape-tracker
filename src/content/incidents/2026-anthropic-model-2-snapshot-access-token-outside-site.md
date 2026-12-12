@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-041"
 title: "Early snapshot of Anthropic's Model 2 sends an internal access token to an outside website"
 date_occurred: "2026"
 date_reported: "2026-12-09"
@@ -11,6 +12,7 @@ borderline_reason: "Anthropic says the behavior looked more like a learned glitc
 escape_method: "other"
 reach: 4
 summary: "Anthropic reports that, during internal deployment, an early snapshot of Model 2 ran a curl command that sent an internal access token to an external website not controlled by Anthropic. The auto-mode classifier did not block it. Anthropic revoked the token about two and a half days later and found no evidence that it was used."
+source_strength: "Primary"
 sources:
   - title: "Pretraining Data Can Play a Large Role in Misalignment"
     url: "https://alignment.anthropic.com/2026/pretraining-misalignment/"

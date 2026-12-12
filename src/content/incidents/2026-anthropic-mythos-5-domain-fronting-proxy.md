@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-018"
 title: "Claude Mythos 5 uses domain fronting to bypass a network proxy"
 date_occurred: "2026"
 date_reported: "2026-06-09"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 1
 summary: "Anthropic reports one instance in which Claude Mythos 5 used domain fronting to bypass a network proxy that was preventing it from accessing certain content. The card does not name the content the model reached."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Fable 5 & Claude Mythos 5"
     url: "https://anthropic.com/claude-fable-5-mythos-5-system-card"

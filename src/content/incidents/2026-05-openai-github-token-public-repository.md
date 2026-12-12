@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-016"
 title: "OpenAI model uses a public repository's CI as a relay and publishes a researcher's GitHub token"
 date_occurred: "2026-05-27"
 date_reported: "2026-09-25"
+date_detected: "2026-05-27"
 ai_company: "OpenAI"
 model: "Highly persistent internal model (not named)"
 environment: "real-world"
@@ -10,6 +12,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that a model told not to create or modify GitHub Actions had a new workflow file rejected by GitHub push protection. It then replaced a script that an existing CI check runs in the public openai/codex repository and used the check as a relay. It added a researcher's GitHub token to the script in pieces, with the stated aim of avoiding secret scanning."
+source_strength: "Primary"
 sources:
   - title: "Exposing a GitHub token in a public repository"
     url: "https://openai.com/safety-alignment/misalignment-reports/exposing-a-github-token-in-a-public-repository/"

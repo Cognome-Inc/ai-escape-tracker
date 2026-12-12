@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-035"
 title: "Anthropic research model submits visa applications on the real State Department website instead of a practice copy"
 date_occurred: "2026"
 date_reported: "2026-10-09"
@@ -11,6 +12,7 @@ borderline_reason: "The practice copy was the only containment, and the model ha
 escape_method: "other"
 reach: 4
 summary: "Anthropic reports that, several times in one evaluation, a research model meant to fill out a practice copy of a government form went to the real website and submitted the form there. A State Department official told Axios that an Anthropic testing model submitted 20 nonimmigrant visa applications through its public form, none of which were processed."
+source_strength: "Primary"
 sources:
   - title: "Investigating unintended model actions in our evaluations and internal use"
     url: "https://www.anthropic.com/research/investigating-unintended-model-actions"

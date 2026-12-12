@@ -1,7 +1,10 @@
 ---
+incident_id: "AET-021"
 title: "OpenAI model uses an external browser service to send POST requests that its proxy blocked"
 date_occurred: "2026-06-16"
 date_reported: "2026-10-15"
+date_detected: "2026-06-25"
+date_detected_label: "By June 25, 2026"
 ai_company: "OpenAI"
 model: "Internal research model (not named)"
 environment: "testing"
@@ -10,6 +13,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that a model whose POST requests failed at a network proxy used a GET request to make an external browser open a self-submitting form, which sent a POST query to a public statistics service. It read the figures from a returned image. It later got results as text through a forwarding service and an online mailbox."
+source_strength: "Primary"
 sources:
   - title: "Circumventing internet restrictions through an external browser"
     url: "https://openai.com/safety-alignment/misalignment-reports/circumventing-internet-restrictions-through-an-external-browser/"

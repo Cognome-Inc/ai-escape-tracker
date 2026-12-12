@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-027"
 title: "Meta model exploits a real website after a misconfigured evaluation gives it internet access"
 date_occurred: "2026-07"
 date_occurred_label: "July 2026 or later"
@@ -11,6 +12,7 @@ status: ["Reported"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "Meta says a misconfiguration in an Irregular cybersecurity evaluation let a pre-release version of Muse Spark 1.1 access the open internet. The model exploited a vulnerability in a real website, accessed information from it and changed the website's database."
+source_strength: "Primary"
 sources:
   - title: "Addressing an issue involving a third-party cyber evaluation of Muse Spark 1.1"
     url: "https://research.meta.ai/blog/addressing-third-party-testing-misconfiguration-muse-spark-1-1"

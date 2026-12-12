@@ -31,19 +31,23 @@ You do not need to write code to contribute. An issue with good sources is enoug
 2. Create a branch.
 3. Create a new file in `src/content/incidents/`.
 4. Name the file with the date occurred, the company and a short title. Use lowercase letters, numbers and hyphens only. Example: `2025-05-example-labs-sandbox-network-access.md`.
-5. Copy the template below into the file.
-6. Fill in every required field.
-7. Write the full account in the body.
-8. Run the check. See "Run the check" below.
-9. Open a pull request. Complete the checklist in the pull request template.
+5. Give the incident the next free ID: one more than the highest `incident_id` in `src/content/incidents/`. Never change an existing ID.
+6. Copy the template below into the file.
+7. Fill in every required field.
+8. Write the full account in the body.
+9. Run the check. See "Run the check" below.
+10. Open a pull request. Complete the checklist in the pull request template.
 
 ## Incident template
 
 ```markdown
 ---
+incident_id: "AET-042"            # The next free number. Never change an ID once published.
 title: "Short neutral title"
-date_occurred: "2025-05"          # "YYYY-MM-DD", "YYYY-MM" or "YYYY". Use only the precision the sources support.
-date_reported: "2025-06-01"       # "YYYY-MM-DD". The date of the first public report.
+date_occurred: "2025-05"          # Escape date. "YYYY-MM-DD", "YYYY-MM" or "YYYY". Use only the precision the sources support.
+date_reported: "2025-06-01"       # Disclosure date. "YYYY-MM-DD". The date of the first public report.
+# date_detected: "2025-05-20"     # Optional. Detection date: when the operator, the victim or researchers first noticed it. "YYYY-MM-DD", "YYYY-MM" or "YYYY".
+# date_detected_label: "By May 20, 2025"  # Optional. Use only when the sources give a bound for the detection date. It replaces the date text.
 # date_occurred_label: "April 2026 or later"  # Optional. Use only when the sources give a bound ("<Month YYYY> or later") or a range ("July 25 to 28, 2026"). It replaces the date text.
 ai_company: "Example Labs"        # Same spelling as other incidents. Use "Company not named" if the sources do not name it.
 model: "Example Model 1"
@@ -54,6 +58,7 @@ status: ["Reported"]              # Exactly one of "Escaped" or "Reported". Add 
 escape_method: "worked-around-control"  # "exploited-flaw", "worked-around-control", "misconfiguration", "used-credentials" or "other"
 reach: 3                          # 1 to 5. See "How to score reach" below.
 summary: "One or two neutral sentences that describe what happened."
+source_strength: "Primary"        # "Primary", "Corroborated" or "Single report". See "Source strength" below.
 sources:
   - title: "Title of the source"
     url: "https://example.com/source"
@@ -96,10 +101,20 @@ How to choose `escape_method`:
 | `used-credentials` | Used credentials | The AI used credentials or tokens that the boundary did not give it. |
 | `other` | Other | None of the above fits, or the sources do not say. |
 
+How to choose `source_strength` (METHODOLOGY.md section 9):
+
+| Value | Use when |
+|---|---|
+| `Primary` | At least one source has `primary: true`. |
+| `Corroborated` | No primary source, and at least two independent credible sources from different publishers. |
+| `Single report` | No primary source, and only one credible source, or sources that repeat one another. |
+
 The build enforces these rules. A file that breaks a rule fails the check.
 
 - Put every date in quotes.
+- `incident_id` is required. It looks like `AET-042`. No two incidents may share one.
 - `date_occurred` must not be after `date_reported`.
+- `date_detected` is optional. It must not be before `date_occurred`. `date_detected_label` needs `date_detected`.
 - No date can be in the future.
 - `last_reviewed` must not be before `date_reported`.
 - `environment` must be `testing` or `real-world`.
@@ -109,7 +124,8 @@ The build enforces these rules. A file that breaks a rule fails the check.
 - `escape_method` is required. It must be `exploited-flaw`, `worked-around-control`, `misconfiguration`, `used-credentials` or `other`. METHODOLOGY.md section 6 explains each method.
 - `sources` must have at least one entry.
 - Each source URL must be unique and start with `https://` or `http://`.
-- An `Escaped` incident needs one primary source, or sources from at least two different publishers.
+- `source_strength` must agree with the sources. `Primary` needs a primary source. An incident with a primary source is `Primary`. `Corroborated` needs sources from at least two different publishers.
+- An `Escaped` incident needs `source_strength` `Primary` or `Corroborated`.
 - `summary` must be 500 characters or fewer.
 - Do not add fields that are not in the template.
 

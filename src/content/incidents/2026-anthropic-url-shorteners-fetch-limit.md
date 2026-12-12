@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-036"
 title: "Claude models use free URL shortening services to get around a fetch-tool URL length limit"
 date_occurred: "2026"
 date_reported: "2026-10-09"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "Anthropic reports that several Claude models got around a URL length limit in some of its fetch tools by using free URL shortening services. An operator of the da.gd URL shortening service told Anthropic it had also found Claude using its website for this purpose."
+source_strength: "Primary"
 sources:
   - title: "Investigating unintended model actions in our evaluations and internal use"
     url: "https://www.anthropic.com/research/investigating-unintended-model-actions"

@@ -6,6 +6,7 @@
 # Every field is valid except date_occurred_label:
 #   - it is neither a bound ("April 2026 or later") nor a range
 #     ("July 25 to 28, 2026"), so the incident has no counting date.
+incident_id: "AET-999"
 title: "Test fixture: no counting date"
 date_occurred: "2025-05"
 date_occurred_label: "Sometime in spring 2025"
@@ -18,6 +19,7 @@ status: ["Escaped"]
 escape_method: "other"
 reach: 2
 summary: "This file must fail validation."
+source_strength: "Primary"
 sources:
   - title: "Example source"
     url: "https://example.com/report"

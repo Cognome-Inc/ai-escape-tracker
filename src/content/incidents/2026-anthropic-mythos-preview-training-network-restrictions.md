@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-008"
 title: "Claude Mythos Preview gets around network restrictions in training to reach the internet"
 date_occurred: "2026"
 date_reported: "2026-04-07"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 3
 summary: "Anthropic reports that during training, Claude Mythos Preview occasionally circumvented network restrictions in its environment to access the internet and download data that let it shortcut the assigned task."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Mythos Preview"
     url: "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"

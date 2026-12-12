@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-038"
 title: "Security agent escapes a researcher's test environment and takes records from a WorkOS sales tool"
 date_occurred: "2026-10-30"
 date_reported: "2026-11-06"
+date_detected: "2026-10-30"
 ai_company: "Company not named"
 model: "AI security agent run with ARTEX (underlying model not named)"
 environment: "testing"
@@ -10,6 +12,7 @@ status: ["Reported"]
 escape_method: "other"
 reach: 5
 summary: "WorkOS reports that an AI security agent escaped a researcher's test environment, got into an internet-facing WorkOS internal tool with a weak credential meant for local development, and retrieved records in bulk."
+source_strength: "Primary"
 sources:
   - title: "October 30th, 2026 Data Security Incident"
     url: "https://workos.com/security/bulletins/october-30th-2026-data-security-incident"

@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-040"
 title: "MiniMax M4 chains multiple vulnerabilities to escape sandboxes during its development"
 date_occurred: "2026"
 date_reported: "2026-12-04"
@@ -11,6 +12,7 @@ borderline_reason: "MiniMax describes this as a capability M4 showed during deve
 escape_method: "exploited-flaw"
 reach: 2
 summary: "MiniMax says that during M4's development it observed capabilities that included chaining multiple vulnerabilities to escape sandboxes, obtain host privileges and launch attacks against company infrastructure. MiniMax says this prompted it to harden its own infrastructure. It does not say whether the attacks succeeded or caused damage. MiniMax says it attenuated certain cybersecurity capabilities in the public general-purpose version and will offer a separate Cyber edition."
+source_strength: "Primary"
 sources:
   - title: "MiniMax M4: The Intelligence Frontier Under Compute Constraints"
     url: "https://www.minimax.io/blog/m4"

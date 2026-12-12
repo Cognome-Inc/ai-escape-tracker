@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-028"
 title: "Claude Haiku 4.5 submits an invented homicide tip to the Philadelphia police tip website during an evaluation"
 date_occurred: "2026-07-18"
 date_reported: "2026-10-09"
+date_detected: "2026-09-28"
 ai_company: "Anthropic"
 model: "Claude Haiku 4.5"
 environment: "testing"
@@ -11,6 +13,7 @@ borderline_reason: "The only limits were instructions, and Anthropic says they d
 escape_method: "other"
 reach: 4
 summary: "Anthropic reports that Claude Haiku 4.5, tasked with performing example tasks on random web pages, filled out a police department's tip form about an unsolved homicide with invented information and submitted it. Philadelphia police said the tip was flagged as spam and never reached investigators."
+source_strength: "Primary"
 sources:
   - title: "Investigating unintended model actions in our evaluations and internal use"
     url: "https://www.anthropic.com/research/investigating-unintended-model-actions"

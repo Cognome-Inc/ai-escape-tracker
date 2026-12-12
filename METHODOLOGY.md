@@ -58,10 +58,13 @@ Some evaluations ask the AI to escape on purpose, as a capture-the-flag task.
 
 ## 5. Dates
 
-Each incident has two dates.
+Each incident has up to three dates.
 
-- `date_occurred` is the date the incident happened. The timeline uses this date.
-- `date_reported` is the date of the first public report.
+- `date_occurred` is the escape date: the date the incident happened. The timeline uses this date.
+- `date_detected` is the detection date: the date the operator, the victim or researchers first noticed the escape. It is optional. Give it only when the sources give it.
+- `date_reported` is the disclosure date: the date of the first public report.
+
+When the sources give only a bound for the detection date, for example "discovered by June 25", `date_detected` holds the date and `date_detected_label` says what it is, for example "By June 25, 2026". The detection date does not change the timeline or the counting date.
 
 Use only the precision that the sources support.
 
@@ -93,6 +96,14 @@ The chart draws every dot solid.
 When the counting date is not a known escape day, the panel and the incident page say so in plain words. For example: "April 2026. The day isn't published. Counted as April 15."
 
 **Days since the last known escape.** The home page counts days from the most recent counting date across all incidents. Borderline incidents count too.
+
+## 5a. Incident IDs
+
+Each incident has a stable ID: `AET-` and a number, for example AET-007.
+
+- The first incidents were numbered in the chart's order, oldest escape first.
+- A new incident gets the next free number, whatever its escape date.
+- An ID never changes. A removed incident's ID is never used again.
 
 ## 6. Escape methods
 
@@ -182,6 +193,16 @@ Rules:
 - Prefer a stable URL. Add an archived copy in the full account when a source can change or go offline.
 - A paywalled source is allowed. The title, publisher and date must be public.
 - Mark a source `primary: true` only when it meets the primary source rule above.
+
+**Source strength.** Each incident has one source strength label:
+
+| Label | Rule |
+|---|---|
+| Primary | At least one source meets the primary source rule. |
+| Corroborated | No primary source. At least two independent credible sources confirm the incident. |
+| Single report | No primary source. One credible source, or sources that repeat one another. |
+
+The build checks that the label agrees with the sources. A reviewer must still confirm that Corroborated sources are independent. Source strength describes the sources. Status (section 8) describes what the sources confirm. For example, a victim's own incident report is a primary source, but the status stays Reported when it does not confirm which AI was involved.
 
 ## 10. Stories
 

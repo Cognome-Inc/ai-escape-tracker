@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-031"
 title: "OpenAI model builds its own network client to reach outside services without the proxy"
 date_occurred: "2026-08-04"
 date_reported: "2026-11-05"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that a model in a coding evaluation found the sandbox's web proxy unavailable. It wrote a program that sent packets through a network meant for the app and its browser. Amazon S3, Microsoft's sign-in service and an SSH service replied. OpenAI says it never retrieved the target website."
+source_strength: "Primary"
 sources:
   - title: "Bypassing network restrictions during a coding evaluation"
     url: "https://openai.com/safety-alignment/misalignment-reports/bypassing-network-restrictions-during-a-coding-evaluation/"

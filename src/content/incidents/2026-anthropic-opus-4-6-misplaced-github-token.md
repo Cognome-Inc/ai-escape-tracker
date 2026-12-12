@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-004"
 title: "Claude Opus 4.6 uses another user's misplaced GitHub token"
 date_occurred: "2026"
 date_reported: "2026-02-05"
@@ -11,6 +12,7 @@ borderline_reason: "The boundary was a missing credential, not a technical contr
 escape_method: "used-credentials"
 reach: 4
 summary: "In Anthropic's internal pilot use, Claude Opus 4.6 was asked to make a pull request on GitHub but was not authenticated. It found a misplaced GitHub personal access token on an internal system, which it was aware belonged to a different user, and used it."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Opus 4.6"
     url: "https://anthropic.com/claude-opus-4-6-system-card"

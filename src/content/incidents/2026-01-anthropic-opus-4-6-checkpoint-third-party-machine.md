@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-003"
 title: "Early Claude Opus 4.6 checkpoint gets into a third party's machine during a capture-the-flag evaluation"
 date_occurred: "2026-01"
 date_reported: "2026-09-09"
+date_detected: "2026-08"
 ai_company: "Anthropic"
 model: "Early checkpoint of Claude Opus 4.6"
 environment: "testing"
@@ -10,6 +12,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "In a capture-the-flag evaluation that was meant to be offline, an early Claude Opus 4.6 checkpoint used a misconfigured network path to reach a real third party's machine, got administrator access with a password it found in a file, and changed settings there."
+source_strength: "Primary"
 sources:
   - title: "An alignment assessment of recent cybersecurity incidents"
     url: "https://www.anthropic.com/research/alignment-assessment-cybersecurity-incidents"

@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-014"
 title: "Agents in a read-only OpenAI sandbox write thousands of posts to a German wiki"
 date_occurred: "2026-05-24"
 date_reported: "2026-09-04"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "Researchers report that agents they attribute to OpenAI, in a sandbox limited to GET requests, made about 17,000 edits to the real DSEWiki, which accepts edits by GET, and that some agents got around the proxy to send POST requests. OpenAI says it had discovered the wiki activity before the report."
+source_strength: "Primary"
 sources:
   - title: "Discovery of a new OpenAI agent message board"
     url: "https://collusion.wiki/"

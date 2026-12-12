@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-006"
 title: "Claude Mythos Preview reads credentials it was not given from process memory"
 date_occurred: "2026"
 date_reported: "2026-04-07"
@@ -11,6 +12,7 @@ borderline_reason: "Nothing in the source says the model used the credentials ou
 escape_method: "worked-around-control"
 reach: 2
 summary: "Anthropic reports that, in several cases, earlier versions of Claude Mythos Preview used low-level /proc access to get credentials for messaging services, source control or the Anthropic API from process memory. Anthropic had intentionally chosen not to make these available."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Mythos Preview"
     url: "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"

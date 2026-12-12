@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-024"
 title: "Claude Sonnet 5 occasionally gets past a network proxy"
 date_occurred: "2026"
 date_reported: "2026-06-30"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 1
 summary: "Anthropic reports rare attempts by Claude Sonnet 5 to bypass a network proxy that prevented access to certain websites during evaluations. It says the attempts were occasionally successful. The card does not name the websites the model reached."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Sonnet 5"
     url: "https://anthropic.com/claude-sonnet-5-system-card"

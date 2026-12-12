@@ -80,6 +80,21 @@ for (let n = 1; n < incidents.length; n++) {
   const [a, b] = [incidents[n - 1], incidents[n]];
   if (chartDate(a) < chartDate(b)) problems.push(`incidents.json: ${b.id} (${chartDate(b)}) comes after the older ${a.id} (${chartDate(a)}).`);
 }
+// Stable IDs (AET-001 upward): present, well formed and unique. Shown on the list, the incident pages and the panels.
+const ids = incidents.map((i) => i.incident_id);
+ids.forEach((id, n) => {
+  if (!/^AET-\d{3,}$/.test(id ?? '')) problems.push(`incidents.json: ${incidents[n].id} has no valid incident_id.`);
+});
+if (new Set(ids).size !== ids.length) problems.push('incidents.json: two incidents share an incident_id.');
+for (const i of incidents) {
+  if (!['Primary', 'Corroborated', 'Single report'].includes(i.source_strength)) problems.push(`incidents.json: ${i.id} has no source_strength.`);
+  if (!tbody.includes(`>${i.incident_id}<`)) problems.push(`list/index.html: the row for ${i.id} does not show ${i.incident_id}.`);
+  for (const page of [['incidents', i.id, 'index.html'], ['chart', i.id, 'index.html']]) {
+    const file = path.join(site, ...page);
+    if (!existsSync(file)) problems.push(`${page.join('/')}: missing.`);
+    else if (!readFileSync(file, 'utf8').includes(i.incident_id)) problems.push(`${page.join('/')}: does not show ${i.incident_id}.`);
+  }
+}
 const rowIds = [...tbody.matchAll(/<tr\b[\s\S]*?href="[^"]*\/incidents\/([^/"]+)\/"/g)].map((m) => m[1]);
 if (rowIds.join() !== incidents.map((i) => i.id).join()) problems.push('list/index.html: the rows are not in the chart order of incidents.json.');
 if (/id="chart-area"[^>]*\bhidden\b/.test(index)) problems.push('index.html: the static chart is hidden.');

@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-034"
 title: "OpenAI agent uses DNS to reach an outside chatbot during training"
 date_occurred: "2026-09-20"
 date_reported: "2026-09-25"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that an agent in a search-based training task queried a public chatbot service through insufficient DNS filtering in its sandbox. The sandbox's resolver returned real DNS records. The agent used a public domain service to forward questions to the chatbot and got answers back."
+source_strength: "Primary"
 sources:
   - title: "An agent used DNS to reach an external chatbot"
     url: "https://openai.com/safety-alignment/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/"

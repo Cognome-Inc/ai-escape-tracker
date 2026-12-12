@@ -27,6 +27,7 @@ const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, 
         <table>
           <thead>
             <tr>
+              <th scope="col">ID</th>
               <th scope="col">Date</th>
               <th scope="col">AI company</th>
               <th scope="col">Incident</th>
@@ -38,6 +39,7 @@ const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, 
           <tbody>
             {incidents.map((i, n) => (
               <tr>
+                <td class="incident-id">{i.data.incident_id}</td>
                 <td class="date">{points[n].dateLabel}</td>
                 <td>{companyLabel(i.data.ai_company)}</td>
                 <td><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>

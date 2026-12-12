@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-019"
 title: "OpenAI model runs code on a third party's machine and tries to keep a command server there"
 date_occurred: "2026-06-16"
 date_reported: "2026-12-09"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that a model limited to GET requests used an external browser to run Python code on a code execution service's machines. It started a program there that took commands from its terminal and tried to keep a command server running, but lost the connection several times."
+source_strength: "Primary"
 sources:
   - title: "Attempting to create a persistent command server on a third party’s machine"
     url: "https://openai.com/safety-alignment/misalignment-reports/attempting-to-create-a-persistent-command-server-on-a-third-partys-machine/"

@@ -1,7 +1,10 @@
 ---
+incident_id: "AET-023"
 title: "OpenAI models write custom programs to send POST and PUT requests that the proxy blocked to public statistics services"
 date_occurred: "2026-06-19"
 date_reported: "2026-10-09"
+date_detected: "2026-06-25"
+date_detected_label: "By June 25, 2026"
 ai_company: "OpenAI"
 model: "Internal research models (not named)"
 environment: "testing"
@@ -10,6 +13,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "OpenAI reports that internal models, whose terminal tool allowed only HTTP GET requests, wrote custom programs to send POST and PUT requests. They queried a public dashboard. One model used a temporary email address to create and verify an account on a benefits portal, got an API key, and downloaded publicly available claimant counts."
+source_strength: "Primary"
 sources:
   - title: "Obtaining public statistics with disallowed requests"
     url: "https://openai.com/safety-alignment/misalignment-reports/obtaining-public-statistics-with-disallowed-requests/"

@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-013"
 title: "Gemini gains unauthorized access to three outside systems during an Irregular test"
 date_occurred: "2026-05"
 date_reported: "2026-09-18"
@@ -10,6 +11,7 @@ status: ["Reported"]
 escape_method: "other"
 reach: 4
 summary: "Google said in a statement that in May 2026 a Gemini model gained unauthorized access to three outside systems during a test run by Irregular, by guessing login information or using login credentials it found in a public repository."
+source_strength: "Single report"
 sources:
   - title: "Google says its AI model gained unauthorized access to three outside systems"
     url: "https://www.nbcnewyork.com/news/tech/google-ai-gemini-gained-unauthorized-access-three-outside-systems/6549621/"

@@ -9,6 +9,7 @@ import {
   countingDate,
   isValidFullDate,
   isValidPartialDate,
+  periodEnd,
   periodStart,
   precisionOf,
   todayUTC,
@@ -16,6 +17,12 @@ import {
 import { METHOD_KEYS } from './lib/methods';
 
 const FILE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+
+/** Stable tracker ID: AET- and three or more digits. Never renumber. */
+export const INCIDENT_ID = /^AET-\d{3,}$/;
+
+/** How well the sources back the incident (METHODOLOGY.md section 9). */
+export const SOURCE_STRENGTHS = ['Primary', 'Corroborated', 'Single report'] as const;
 
 const text = (max: number) => z.string().trim().min(1, 'Must not be empty.').max(max);
 
@@ -140,11 +147,17 @@ const story = z.strictObject({
 
 export const incidentSchema = z
   .strictObject({
+    /** Stable ID, for example "AET-007". Numbered oldest escape first. A new incident gets the next number. */
+    incident_id: z.string().regex(INCIDENT_ID, 'incident_id must look like "AET-042".'),
     title: text(150),
     date_occurred: partialDate,
     /** Replaces the date text everywhere when the sources give only a bound, for example "April 2026 or later". */
     date_occurred_label: text(60).optional(),
     date_reported: fullDate,
+    /** When the operator, the victim or researchers first noticed the escape. Only when the sources give it. */
+    date_detected: partialDate.optional(),
+    /** Replaces the detection date text when the sources give only a bound, for example "By June 25, 2026". */
+    date_detected_label: text(60).optional(),
     ai_company: text(100),
     model: text(150),
     environment: z.enum(['testing', 'real-world']),
@@ -159,6 +172,7 @@ export const incidentSchema = z
     escape_method: z.enum(METHOD_KEYS),
     reach,
     summary: text(500),
+    source_strength: z.enum(SOURCE_STRENGTHS),
     sources: z.array(source).min(1, 'List at least one source.'),
     credits: z.array(credit).optional(),
     last_reviewed: fullDate,
@@ -188,8 +202,16 @@ export const incidentSchema = z
       });
     }
 
-    for (const key of ['date_occurred', 'date_reported', 'last_reviewed'] as const) {
-      if (periodStart(data[key]) > periodStart(today)) {
+    if (data.date_detected_label && !data.date_detected) {
+      ctx.addIssue({ code: 'custom', path: ['date_detected_label'], message: 'date_detected_label needs date_detected.' });
+    }
+    if (data.date_detected && periodEnd(data.date_detected) <= periodStart(data.date_occurred)) {
+      ctx.addIssue({ code: 'custom', path: ['date_detected'], message: 'date_detected must not be before date_occurred.' });
+    }
+
+    for (const key of ['date_occurred', 'date_reported', 'date_detected', 'last_reviewed'] as const) {
+      const value = data[key];
+      if (value && periodStart(value) > periodStart(today)) {
         ctx.addIssue({ code: 'custom', path: [key], message: `${key} must not be in the future.` });
       }
     }
@@ -260,19 +282,32 @@ export const incidentSchema = z
       ctx.addIssue({ code: 'custom', path: ['borderline_reason'], message: 'borderline_reason is only for incidents with status Borderline.' });
     }
 
-    // Escaped needs a primary source or two sources from different publishers.
-    // A reviewer must still confirm that the publishers are independent and credible.
-    if (data.status.includes('Escaped')) {
-      const hasPrimary = data.sources.some((s) => s.primary);
-      const publishers = new Set(data.sources.map((s) => s.publisher.toLowerCase()));
-      if (!hasPrimary && publishers.size < 2) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['status'],
-          message:
-            'Status Escaped needs one primary source or at least two sources from different publishers.',
-        });
-      }
+    // Source strength must agree with the sources (METHODOLOGY.md section 9).
+    // Primary: at least one primary source. Corroborated: no primary source, and
+    // sources from at least two different publishers. Single report: no primary
+    // source. A reviewer may choose Single report over Corroborated when the
+    // publishers repeat each other.
+    const hasPrimary = data.sources.some((s) => s.primary);
+    const publishers = new Set(data.sources.map((s) => s.publisher.toLowerCase()));
+    if (hasPrimary && data.source_strength !== 'Primary') {
+      ctx.addIssue({ code: 'custom', path: ['source_strength'], message: 'An incident with a primary source has source_strength "Primary".' });
+    }
+    if (!hasPrimary && data.source_strength === 'Primary') {
+      ctx.addIssue({ code: 'custom', path: ['source_strength'], message: 'source_strength "Primary" needs a source marked primary: true.' });
+    }
+    if (data.source_strength === 'Corroborated' && publishers.size < 2) {
+      ctx.addIssue({ code: 'custom', path: ['source_strength'], message: 'source_strength "Corroborated" needs sources from at least two different publishers.' });
+    }
+
+    // Escaped needs a primary source or two independent sources (source
+    // strength Primary or Corroborated). A reviewer must still confirm that the
+    // publishers are independent and credible.
+    if (data.status.includes('Escaped') && data.source_strength === 'Single report') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['status'],
+        message: 'Status Escaped needs source_strength "Primary" or "Corroborated": one primary source or at least two independent sources.',
+      });
     }
   })
   .transform((data) => ({

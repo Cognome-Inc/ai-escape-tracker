@@ -50,6 +50,13 @@ body:
       description: Use YYYY-MM-DD.
     validations:
       required: true
+  - type: input
+    id: date_detected
+    attributes:
+      label: Date the escape was detected (optional)
+      description: When the operator, the victim or researchers first noticed it. Use YYYY-MM-DD, YYYY-MM or YYYY. Leave it empty if the sources do not say.
+    validations:
+      required: false
   - type: dropdown
     id: environment
     attributes:

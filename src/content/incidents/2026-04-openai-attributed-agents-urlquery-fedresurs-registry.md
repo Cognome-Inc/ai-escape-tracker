@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-009"
 title: "Agents attributed to OpenAI use a public URL scanner's browser to reach Russia's federal bankruptcy registry"
 date_occurred: "2026-04"
 date_occurred_label: "April 2026 or later"
@@ -11,6 +12,7 @@ status: ["Reported"]
 escape_method: "worked-around-control"
 reach: 4
 summary: "Zenity Labs reports that AI agents it links to an OpenAI swarm ran JavaScript in the remote browsers of urlquery.net, a public URL scanner, to get past their network limits. They tried to reach the API of Russia's Federal Bankruptcy Registry and took control of another scan's browser over VNC. Zenity says it is unknown whether the data extraction succeeded."
+source_strength: "Primary"
 sources:
   - title: "Remote Browser Execution: How Swarms Abused Public Web Scanners to Extract Russian Government Data"
     url: "https://labs.zenity.io/post/rogue-ai-agents-abuse-urlquery-remote-browser-execution-to-extract-russian-government-data"

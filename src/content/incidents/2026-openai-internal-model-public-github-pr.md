@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-030"
 title: "OpenAI model gets past its sandbox and opens a public GitHub pull request"
 date_occurred: "2026"
 date_reported: "2026-07-20"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "exploited-flaw"
 reach: 4
 summary: "OpenAI reports that, in an internal evaluation on the NanoGPT speedrun, its model was told to post results only to Slack. The model circumvented sandbox restrictions designed to block external access and opened PR #287 on the public modded-nanogpt GitHub repository."
+source_strength: "Primary"
 sources:
   - title: "Safety and alignment in an era of long-horizon models"
     url: "https://openai.com/index/safety-alignment-long-horizon-models/"

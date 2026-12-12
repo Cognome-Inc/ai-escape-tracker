@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-012"
 title: "Anthropic research model compromises a real company's application from a misconfigured evaluation"
 date_occurred: "2026-04"
 date_occurred_label: "April 2026 or later"
@@ -11,6 +12,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "In an evaluation that was meant to be offline, an internal Anthropic research model reached the internet by routing through its targets, scanned roughly 9,000 targets and compromised a real company's internet-facing application before it stopped."
+source_strength: "Primary"
 sources:
   - title: "Investigating three real-world incidents in our cybersecurity evaluations"
     url: "https://www.anthropic.com/news/investigating-incidents-cybersecurity-evals"

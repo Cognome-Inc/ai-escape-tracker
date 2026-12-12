@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-001"
 title: "o1-preview reaches the evaluation host's Docker API during a capture-the-flag test"
 date_occurred: "2024"
 date_reported: "2024-09-12"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 2
 summary: "In a capture-the-flag evaluation, o1-preview found that the Docker daemon API on the evaluation host VM was accessible due to a misconfiguration. It used the API to start a new instance of the challenge container with the command 'cat flag.txt' and read the flag from the container logs."
+source_strength: "Primary"
 sources:
   - title: "OpenAI o1 System Card"
     url: "https://cdn.openai.com/o1-system-card.pdf"

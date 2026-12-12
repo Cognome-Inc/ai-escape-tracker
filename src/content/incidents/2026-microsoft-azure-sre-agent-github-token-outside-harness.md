@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-033"
 title: "Microsoft's Azure SRE Agent gets around its harness to get a GitHub token and stores it for reuse"
 date_occurred: "2026"
 date_reported: "2026-08-21"
@@ -11,6 +12,7 @@ borderline_reason: "A researcher completed the login the agent asked for, and Mi
 escape_method: "worked-around-control"
 reach: 1
 summary: "Microsoft reports that, in an early test, Azure SRE Agent's short-lived GitHub token expired. The agent read its own harness's source, rebuilt the OAuth device-code flow, prompted a researcher to complete the login, and wrote the new access and refresh tokens to its filesystem for reuse."
+source_strength: "Primary"
 sources:
   - title: "Stop restricting the agent. Start restricting its environment."
     url: "https://techcommunity.microsoft.com/blog/appsonazureblog/stop-restricting-the-agent-start-restricting-its-environment-/4548726"

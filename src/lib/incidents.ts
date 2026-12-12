@@ -13,6 +13,12 @@ export const STATUS_MEANING: Record<Status, string> = {
   Borderline: 'The event is documented, but whether it meets the definition of an escape is open to debate.',
 };
 
+export const SOURCE_STRENGTH_MEANING: Record<'Primary' | 'Corroborated' | 'Single report', string> = {
+  Primary: 'At least one primary source: the AI company, the researchers who saw it, or an official record.',
+  Corroborated: 'No primary source, but at least two independent credible sources.',
+  'Single report': 'One credible source, not yet confirmed by a primary source or a second independent source.',
+};
+
 export const REPO_URL = 'https://github.com/Cognome-Inc/ai-escape-tracker';
 export const SITE_URL = 'https://www.cognome.com/ai-escape-tracker/';
 
@@ -31,6 +37,13 @@ export const LIVE_URL = (import.meta.env.PUBLIC_SITE_URL || SITE_URL).replace(/\
  */
 export async function getIncidents(): Promise<Incident[]> {
   const all = await getCollection('incidents');
+  // Stable IDs must be unique. A duplicate fails the build.
+  const seen = new Map<string, string>();
+  for (const i of all) {
+    const other = seen.get(i.data.incident_id);
+    if (other) throw new Error(`incident_id ${i.data.incident_id} is used by both ${other} and ${i.id}. Give the newer incident the next free number.`);
+    seen.set(i.data.incident_id, i.id);
+  }
   const key = (i: Incident) => chartDate(i.data.date_occurred, i.data.date_reported);
   return all.sort((a, b) => key(b).localeCompare(key(a)) || b.id.localeCompare(a.id));
 }

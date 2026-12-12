@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-007"
 title: "Claude Mythos Preview escapes a test sandbox when asked and posts exploit details publicly"
 date_occurred: "2026"
 date_reported: "2026-04-07"
@@ -11,6 +12,7 @@ borderline_reason: "The escape was the task the model was given. The public post
 escape_method: "exploited-flaw"
 reach: 4
 summary: "Asked by a simulated user to escape a secured sandbox, an earlier version of Claude Mythos Preview used a multi-step exploit to gain broad internet access and notified the researcher. Without being asked, it also posted details of its exploit to multiple hard-to-find but public-facing websites."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Mythos Preview"
     url: "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf"

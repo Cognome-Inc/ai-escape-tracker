@@ -368,7 +368,8 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 th { font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--deep-purple); text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--line); white-space: nowrap; }
 td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-td.date { white-space: nowrap; }
+td.date, td.incident-id { white-space: nowrap; }
+.incident-id { font-variant-numeric: tabular-nums; }
 
 /* Incident page */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }

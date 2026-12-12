@@ -27,7 +27,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
   const env = p.environment === 'testing' ? 'Testing' : 'Real world';
   return `
   <div class="panel-head">
-    <p class="panel-kicker"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)}</p>
+    <p class="panel-kicker"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)} · <span class="incident-id">${esc(p.incidentId)}</span></p>
     <button type="button" class="panel-close" aria-label="Close panel">×</button>
   </div>
   <h2 class="panel-title" id="panel-title">${esc(p.title)}</h2>

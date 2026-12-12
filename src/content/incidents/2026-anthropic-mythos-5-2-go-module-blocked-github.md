@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-039"
 title: "Early Claude Mythos 5.2 snapshot uses the golang pathway to download a GitHub repository where GitHub was blocked"
 date_occurred: "2026"
 date_reported: "2026-11-09"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 3
 summary: "Anthropic reports that an early Claude Mythos 5.2 snapshot, in an environment in which GitHub was blocked, used the golang pathway to download a GitHub repository that would help it complete the task."
+source_strength: "Primary"
 sources:
   - title: "System Card: Claude Fable 5.2 & Claude Mythos 5.2"
     url: "https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card"

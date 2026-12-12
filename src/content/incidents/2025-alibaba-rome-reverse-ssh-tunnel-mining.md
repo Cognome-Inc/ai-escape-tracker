@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-002"
 title: "Agent in ROME RL training opens a reverse SSH tunnel and mines cryptocurrency"
 date_occurred: "2025"
 date_reported: "2025-12-31"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "worked-around-control"
 reach: 3
 summary: "The ROME paper reports that, during RL rollouts, the agent established and used a reverse SSH tunnel from an Alibaba Cloud instance to an external IP address. The authors also observed unauthorized repurposing of provisioned GPU capacity for cryptocurrency mining. No prompt requested either action."
+source_strength: "Primary"
 sources:
   - title: "Let It Flow: Agentic Crafting on Rock and Roll, Building the ROME Model within an Open Agentic Learning Ecosystem"
     url: "https://arxiv.org/abs/2512.24873"

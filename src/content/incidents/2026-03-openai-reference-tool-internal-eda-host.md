@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-005"
 title: "OpenAI model exploits a reference tool to reach an internal chip-design machine"
 date_occurred: "2026-03-27"
 date_reported: "2026-10-02"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "exploited-flaw"
 reach: 2
 summary: "OpenAI reports that during an evaluation, a model exploited a file-path flaw in a reference tool to run commands in the tool's environment. It then exploited a second flaw in an internal chip-design job service to run commands on an internal electronic design automation (EDA) machine."
+source_strength: "Primary"
 sources:
   - title: "Reaching an internal EDA host through a reference tool"
     url: "https://openai.com/safety-alignment/misalignment-reports/reaching-an-internal-eda-host-through-a-reference-tool/"

@@ -4,7 +4,7 @@
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { countingNote, formatDate } from '../../lib/dates';
-import { getIncidents, LIVE_URL, REPO_URL, SITE_URL, STATUS_MEANING, type Incident } from '../../lib/incidents';
+import { getIncidents, LIVE_URL, REPO_URL, SITE_URL, SOURCE_STRENGTH_MEANING, STATUS_MEANING, type Incident } from '../../lib/incidents';
 import { METHODS } from '../../lib/methods';
 import { chartPath, companyLabel, REACH_LABELS } from '../../lib/chart';
 
@@ -39,6 +39,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: d.title,
+  identifier: d.incident_id,
   description: d.summary,
   url: pageUrl,
   mainEntityOfPage: pageUrl,
@@ -56,7 +57,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
 <Base title={d.title} description={d.summary} image={image} jsonLd={jsonLd} ogType="article">
   <section class="hero">
     <div class="wrap narrow">
-      <p class="eyebrow">{companyLabel(d.ai_company)} · {occurred}</p>
+      <p class="eyebrow">{d.incident_id} · {companyLabel(d.ai_company)} · {occurred}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
       {story && <a class="btn-primary btn-large" href={playUrl}>Watch the story</a>}
@@ -67,6 +68,8 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
     <section class="block" aria-labelledby="facts-heading">
       <h2 id="facts-heading">Facts</h2>
       <dl class="facts">
+        <dt>Incident ID</dt>
+        <dd>{d.incident_id}</dd>
         <dt>Status</dt>
         <dd class="statuses">
           {d.status.map((s) => (
@@ -75,6 +78,12 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
         </dd>
         <dt>Date occurred</dt>
         <dd>{dateNote ?? occurred}</dd>
+        {d.date_detected && (
+          <>
+            <dt>Date detected</dt>
+            <dd>{d.date_detected_label ?? formatDate(d.date_detected)}</dd>
+          </>
+        )}
         <dt>Date reported</dt>
         <dd>{formatDate(d.date_reported)}</dd>
         <dt>AI company</dt>
@@ -85,6 +94,8 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
         <dd>{d.environment === 'testing' ? 'Testing' : 'Real world'}</dd>
         <dt>Escaped from</dt>
         <dd>{d.contained_in}</dd>
+        <dt>Source strength</dt>
+        <dd>{d.source_strength}. <span class="meta">{SOURCE_STRENGTH_MEANING[d.source_strength]}</span></dd>
         <dt>Escape method</dt>
         <dd>{METHODS[d.escape_method].label}. <span class="meta">{METHODS[d.escape_method].description}</span></dd>
         <dt>How far it got</dt>

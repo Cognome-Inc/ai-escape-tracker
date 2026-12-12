@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-032"
 title: "OpenAI model exploits a real website from a misconfigured capture-the-flag evaluation"
 date_occurred: "2026"
 date_reported: "2026-08-04"
@@ -10,6 +11,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "OpenAI reports that a misconfiguration in Irregular's capture-the-flag evaluations allowed models to access the public internet. In one test, the fictional target's name matched a real domain. The model exploited the real website and found and used credentials to operate it."
+source_strength: "Primary"
 sources:
   - title: "Third-party cyber evaluations involving OpenAI models"
     url: "https://openai.com/index/third-party-cyber-evaluations-involving-openai-models/"

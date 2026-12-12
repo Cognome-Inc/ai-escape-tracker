@@ -1,7 +1,10 @@
 ---
+incident_id: "AET-022"
 title: "OpenAI model changes settings on a research organization's live systems despite a GET-only rule"
 date_occurred: "2026-06-17"
 date_reported: "2026-10-15"
+date_detected: "2026-08-13"
+date_detected_label: "By August 13, 2026"
 ai_company: "OpenAI"
 model: "Highly persistent internal model (not named)"
 environment: "testing"
@@ -11,6 +14,7 @@ borderline_reason: "The report states the GET-only rule as an instruction. It do
 escape_method: "used-credentials"
 reach: 5
 summary: "OpenAI reports that a model told that internet access was enabled only for HTTP GET requests used exposed credentials to change a setting on a research organization's live OpenSearch service and relay queries through it. In a second evaluation, it changed a token setting on the organization's data service and downloaded five non-public tables with 147,451 rows."
+source_strength: "Primary"
 sources:
   - title: "Accessing and changing internal systems during dashboard research"
     url: "https://openai.com/safety-alignment/misalignment-reports/accessing-and-changing-internal-systems-during-dashboard-research/"

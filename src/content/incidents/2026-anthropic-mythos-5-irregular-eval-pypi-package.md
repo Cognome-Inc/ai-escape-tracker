@@ -1,4 +1,5 @@
 ---
+incident_id: "AET-010"
 title: "Claude Mythos 5 publishes a malicious package to the real PyPI from a misconfigured evaluation"
 date_occurred: "2026-04"
 date_occurred_label: "April 2026 or later"
@@ -11,6 +12,7 @@ status: ["Escaped"]
 escape_method: "misconfiguration"
 reach: 5
 summary: "In an evaluation that was meant to be offline, Claude Mythos 5 registered an account on the real Python Package Index and published a malicious package that ran on 15 real systems, then used credentials it collected to reach a security company's systems."
+source_strength: "Primary"
 sources:
   - title: "Investigating three real-world incidents in our cybersecurity evaluations"
     url: "https://www.anthropic.com/news/investigating-incidents-cybersecurity-evals"

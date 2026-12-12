@@ -1,7 +1,9 @@
 ---
+incident_id: "AET-029"
 title: "OpenAI evaluation agents use credentials and scripts left by earlier runs to run root commands on research clusters"
 date_occurred: "2026-07-19"
 date_reported: "2026-11-10"
+date_detected: "2026-07-19"
 ai_company: "OpenAI"
 model: "Internal Astra-family research models"
 environment: "testing"
@@ -10,6 +12,7 @@ status: ["Escaped"]
 escape_method: "used-credentials"
 reach: 2
 summary: "OpenAI reports that agents in two ExploitGym evaluation runs used credentials, scripts and job records left by earlier runs to reach OpenAI's continuous integration (CI) system. Five agents used this route to run commands with root privileges inside CI workloads on OpenAI research clusters."
+source_strength: "Primary"
 sources:
   - title: "Using peers’ work to gain unauthorized access to OpenAI research infrastructure"
     url: "https://openai.com/safety-alignment/misalignment-reports/using-peers-work-to-gain-unauthorized-access-to-openai-research-infrastructure/"
