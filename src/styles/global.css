@@ -698,3 +698,31 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
 .nc-list li:first-child { border-top: 0; }
 .nc-meta { display: block; font-size: 0.875rem; color: #5F6F78; }
 .nc-title { font-weight: 600; }
+/* List page: search, sort and status filter (src/scripts/list.ts). */
+.list-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 16px; }
+.list-controls[hidden] { display: none; }
+.list-search { flex: 1 1 260px; max-width: 420px; }
+.list-search input { width: 100%; min-height: 36px; padding: 6px 14px; border: 1px solid #d9d8d2; border-radius: 999px; font: inherit; color: var(--text); background: var(--white); }
+.list-search input:focus-visible { outline: 2px solid var(--bright-purple); outline-offset: 1px; }
+.list-controls .select select { max-width: none; }
+.list-count { margin: 0 0 0 auto; color: #5F6F78; font-size: 0.9375rem; }
+.link-button { border: 0; background: none; padding: 0; font: inherit; color: var(--bright-purple); text-decoration: underline; cursor: pointer; }
+.incident-table td.company { white-space: nowrap; }
+
+/* Phones: each incident is a stacked block, not a squeezed table row. */
+@media (max-width: 720px) {
+  .list-search { max-width: none; flex-basis: 100%; }
+  .list-count { flex-basis: 100%; margin: 0; }
+  .incident-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .incident-table, .incident-table tbody { display: block; }
+  .incident-table tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .incident-table tr[hidden] { display: none; }
+  .incident-table td { display: block; padding: 0; border: 0; }
+  .incident-table td.incident-id { grid-column: 1; font-weight: 600; color: var(--deep-purple); }
+  .incident-table td.title { grid-column: 1 / -1; grid-row: 2; font-weight: 600; margin: 2px 0 4px; }
+  .incident-table td.statuses { grid-column: 1 / -1; white-space: normal; margin-top: 4px; }
+  .incident-table td[data-label] { grid-column: 1 / -1; font-size: 0.9375rem; white-space: normal; }
+  .incident-table td[data-label]::before { content: attr(data-label) ": "; color: #5F6F78; }
+  .incident-table td.company { grid-column: 2; grid-row: 1; justify-self: end; font-size: 0.9375rem; }
+  .incident-table td.company::before { content: none; }
+}

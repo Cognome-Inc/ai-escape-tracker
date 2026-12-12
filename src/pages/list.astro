@@ -1,14 +1,21 @@
 ---
-// Every incident as a list.
+// Every incident as a list. Without JavaScript the table runs in the chart's
+// order (newest escape first). src/scripts/list.ts adds search, sort and a
+// status filter on top; those controls start hidden.
 import Base from '../layouts/Base.astro';
 import StatusBadge from '../components/StatusBadge.astro';
-import { getIncidents, incidentPath } from '../lib/incidents';
+import { getIncidents, incidentPath, STATUSES } from '../lib/incidents';
 import { METHODS } from '../lib/methods';
 import { companyLabel, REACH_LABELS, toPoint } from '../lib/chart';
+import { formatDate } from '../lib/dates';
 
 const base = import.meta.env.BASE_URL;
 const incidents = await getIncidents();
 const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, i.id), ...i.data }));
+const searchText = (i: (typeof incidents)[number]) =>
+  [i.data.incident_id, i.data.title, companyLabel(i.data.ai_company), i.data.model, i.data.summary,
+    METHODS[i.data.escape_method].label, REACH_LABELS[i.data.reach], ...i.data.status]
+    .join(' ').toLowerCase().replace(/\s+/g, ' ');
 ---
 
 <Base title="Every incident" description="Every incident in the AI Escape Tracker, as a list.">
@@ -23,34 +30,59 @@ const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, 
     {incidents.length === 0 ? (
       <p>No incidents are published yet.</p>
     ) : (
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col">Date</th>
-              <th scope="col">AI company</th>
-              <th scope="col">Incident</th>
-              <th scope="col">How far it got</th>
-              <th scope="col">Escape method</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {incidents.map((i, n) => (
+      <>
+        <form class="list-controls" id="list-controls" role="search" hidden>
+          <label class="list-search">
+            <span class="visually-hidden">Search incidents</span>
+            <input type="search" id="l-search" placeholder="Search incidents" autocomplete="off" />
+          </label>
+          <label class="select"><span class="visually-hidden">Sort</span>
+            <select id="l-sort">
+              <option value="escape">Newest escape first</option>
+              <option value="disclosed">Newest disclosure first</option>
+            </select>
+          </label>
+          <label class="select"><span class="visually-hidden">Status</span>
+            <select id="l-status">
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => <option value={s}>{s}</option>)}
+            </select>
+          </label>
+          <p class="list-count" id="l-count" aria-live="polite"></p>
+        </form>
+        <div class="table-wrap">
+          <table class="incident-table" id="incident-table">
+            <thead>
               <tr>
-                <td class="incident-id">{i.data.incident_id}</td>
-                <td class="date">{points[n].dateLabel}</td>
-                <td>{companyLabel(i.data.ai_company)}</td>
-                <td><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>
-                <td>{i.data.reach}. {REACH_LABELS[i.data.reach]}</td>
-                <td>{METHODS[i.data.escape_method].label}</td>
-                <td class="statuses">{i.data.status.map((s) => <StatusBadge status={s} />)}</td>
+                <th scope="col">ID</th>
+                <th scope="col">Escape date</th>
+                <th scope="col">Disclosed</th>
+                <th scope="col">AI company</th>
+                <th scope="col">Incident</th>
+                <th scope="col">How far it got</th>
+                <th scope="col">Escape method</th>
+                <th scope="col">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {incidents.map((i, n) => (
+                <tr data-search={searchText(i)} data-disclosed={i.data.date_reported} data-status={i.data.status.join('|')}>
+                  <td class="incident-id">{i.data.incident_id}</td>
+                  <td class="date" data-label="Escape">{points[n].dateLabel}</td>
+                  <td class="date" data-label="Disclosed">{formatDate(i.data.date_reported)}</td>
+                  <td class="company" data-label="Company">{companyLabel(i.data.ai_company)}</td>
+                  <td class="title"><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>
+                  <td data-label="How far">{i.data.reach}. {REACH_LABELS[i.data.reach]}</td>
+                  <td data-label="Method">{METHODS[i.data.escape_method].label}</td>
+                  <td class="statuses">{i.data.status.map((s) => <StatusBadge status={s} />)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="empty" id="l-empty" hidden>No incidents match. <button type="button" class="link-button" id="l-clear">Clear the search and filter</button></p>
+      </>
     )}
   </div>
+  <script>import '../scripts/list';</script>
 </Base>

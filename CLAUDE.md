@@ -83,7 +83,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - A Borderline incident needs `borderline_reason`: why it is open to debate, in one or two plain sentences. The incident page shows it.
 - Every status shows on the panel, the incident page, the list page and the hover card.
 - A Borderline incident resets the "days since the last known escape" counter through its counting date, like any other incident.
-- There is no Borderline filter. Do not add one.
+- The status filter on the tracker, the embed and the list offers all four statuses by their names: Escaped, Reported, Disputed and Borderline. James Green asked for the Borderline option on 2026-12-12.
 
 ## Look
 
@@ -95,7 +95,7 @@ The tracker (home page) fits the browser window with no page scrolling, from a 1
 
 0. Under the site header, on every page: "Updated <date>. <N> incidents." (`src/components/UpdatedLine.astro`). The date is the newest entry in `src/data/changelog.json` and links to the Changelog page. The count is the number of published incidents. Sideways phones hide it.
 1. A slim safety strip: a dark green band down the left edge reading "Industry safety record", then split-flap digits and "days since the last known escape*". Directly under it, a subheading at body size in dark text: "*Some escapes have no published date. Those count from the day they were disclosed."
-2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Confirmed, Not yet confirmed, Disputed). The company buttons are the color key on wide screens.
+2. One row of controls: company buttons (with "All companies"), "All escape methods", and "All events" (Escaped, Reported, Disputed, Borderline). The company buttons are the color key on wide screens.
 3. The chart, filling the remaining height, with the incident panel beside it when a dot is selected.
 4. One line under the chart: the size key ("Dot size: how far it got", linked to the reach scale on the Methodology page), "See every incident as a list", "What we excluded" and "Embed this chart".
 5. A one-line footer.
@@ -130,7 +130,7 @@ Chart rules:
 - The panel shows what happened, key facts, sources, "Watch the story" when there is one, Share (copy link, share to LinkedIn) and "Cite this".
 - "Cite this" (`citeBlock` in `src/lib/cite.ts`, `src/scripts/cite.ts`) sits on the panel and the incident page. It is a `<details>` box, so the citation shows without JavaScript. The format is: Cognome, Inc., AI Escape Tracker, <incident ID>, "<title>", <incident page URL>, accessed <date>. The URL uses `SITE_URL`. The script puts in the reader's own date and shows "Copy citation", which starts hidden. Without JavaScript the date reads "[date accessed]".
 - Share links use the address the visitor is on (in the browser) or `LIVE_URL` (in the static HTML). "Share on LinkedIn" opens LinkedIn's post box (`/feed/?shareActive=true&text=`) with the incident title and the link already in the text (`linkedInShare` in `src/lib/panel.ts`). Do not go back to `share-offsite`: it takes only a URL and leaves the post empty.
-- The full table lives on `/list/`. It has no colored dots. Its rows run newest first, in the chart's order: by the date that places each dot (`chartDate` in `src/lib/dates.ts`), with no separate group for incidents without an exact date. `incidents.json` uses the same order (`getIncidents` in `src/lib/incidents.ts`).
+- The full table lives on `/list/`. It has no colored dots. Columns: ID, escape date, disclosure date, company, incident, how far it got, escape method and status. On phones each row is a stacked block. `src/scripts/list.ts` adds a search box (every word must match the ID, title, company, model, summary, method, reach or status), a sort (newest escape first, the default, or newest disclosure first) and the status filter. The address keeps the view (`?q=`, `?sort=disclosed`, `?status=`). The controls start hidden. Without JavaScript the rows run newest first, in the chart's order: by the date that places each dot (`chartDate` in `src/lib/dates.ts`), with no separate group for incidents without an exact date. `incidents.json` uses the same order (`getIncidents` in `src/lib/incidents.ts`).
 - "Embed this chart" sits beside "See every incident as a list". It opens a small box with the embed code and a Copy button (`embedCode` in `src/lib/embed.ts`). The code uses `LIVE_URL` for both addresses. When a company filter is on, the code carries the same `?company=` value. The box works without JavaScript. Copy needs JavaScript, so it starts hidden. Sideways phones and the walkthrough hide the box, as they hide the list link.
 
 Embeddable chart (`/embed/`: `src/pages/embed/index.astro`, `src/scripts/embed.ts`, `src/styles/embed.css`):
@@ -219,8 +219,9 @@ Motion:
 
 - Use Astro with static output only. Do not add an adapter or server code.
 - Every page must be complete as plain HTML without JavaScript. Search engines and AI tools must read everything.
-- JavaScript is a layer on top, only on the tracker pages (`/` and `/chart/<id>/`), the embed (`/embed/`) and the incident pages, where one small script (`src/scripts/cite-page.ts`) fills in the citation date and runs "Copy citation". Without it, they show the sign with the number on the build day, a static chart drawn at build time, and (on `/chart/<id>/`) the incident panel. The full table is on `/list/`.
+- JavaScript is a layer on top, only on the tracker pages (`/` and `/chart/<id>/`), the embed (`/embed/`), the list (`/list/`, search, sort and filter in `src/scripts/list.ts`) and the incident pages, where one small script (`src/scripts/cite-page.ts`) fills in the citation date and runs "Copy citation". Without it, they show the sign with the number on the build day, a static chart drawn at build time, and (on `/chart/<id>/`) the incident panel. The full table is on `/list/`.
 - Use D3 for the chart and transitions. It is bundled from `node_modules` and served from the site. Import `d3-transition` explicitly in any script that uses `.transition()`: the bundler drops it otherwise.
+- `astro.config.mjs` sets `assetsInlineLimit: 0`. Astro would otherwise inline small scripts, and the security policy blocks inline scripts. Keep it.
 - Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
 - `src/lib/chart.ts` lays out and draws the chart, and `src/lib/panel.ts` builds the incident panel, for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
@@ -266,7 +267,7 @@ Motion:
   - `methodology`: `note`, a change to the rules in METHODOLOGY.md.
 - Add an entry in the same pull request as the change. Use the day the change is merged. `getChanges` (`src/lib/changelog.ts`) fails the build if an entry is malformed, names an unknown ID, if a removed ID is published again, if an incident is not added exactly once (by the launch or an `added` entry), or if a date is malformed or in the future. The RSS feed, the sitemap, the structured data, the "Updated" line and the Changelog page (`/changelog/`, linked from both footers) read it.
 - The home page carries schema.org `Dataset` markup (`src/lib/structured-data.ts`). Incident pages carry `Article` markup.
-- `check:static` fails if the CSV, the feed, the sitemap or llms.txt is missing an incident, if the Changelog page does not show every changelog entry, if the "Updated" line is missing or shows the wrong date or count, or if an incident page or `/chart/<id>/` page has no "Cite this" box.
+- `check:static` fails if the status filter on the tracker, the embed or the list lacks one of the four statuses, if the list controls do not start hidden, if the CSV, the feed, the sitemap or llms.txt is missing an incident, if the Changelog page does not show every changelog entry, if the "Updated" line is missing or shows the wrong date or count, or if an incident page or `/chart/<id>/` page has no "Cite this" box.
 
 ## Incident files
 

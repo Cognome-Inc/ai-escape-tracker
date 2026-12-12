@@ -12,4 +12,7 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },
+  // Never inline scripts or assets: the security policy blocks inline scripts
+  // (script-src 'self') and data: images (img-src 'self').
+  vite: { build: { assetsInlineLimit: 0 } },
 });

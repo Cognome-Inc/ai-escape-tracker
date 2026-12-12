@@ -157,6 +157,16 @@ else {
   if (shown !== excluded.length) problems.push(`excluded/index.html: shows ${shown} events, not the ${excluded.length} in excluded.json.`);
   if (!page.includes(`We discovered these ${excluded.length} events`)) problems.push('excluded/index.html: the intro does not give the number of events.');
 }
+// Status filters: the tracker, the embed and the list offer all four statuses, named as on About.
+const STATUS_NAMES = ['Escaped', 'Reported', 'Disputed', 'Borderline'];
+const embedHtml = existsSync(path.join(site, 'embed', 'index.html')) ? readFileSync(path.join(site, 'embed', 'index.html'), 'utf8') : '';
+for (const [name, html, id] of [['index.html', index, 'f-status'], ['embed/index.html', embedHtml, 'e-status'], ['list/index.html', listHtml, 'l-status']]) {
+  const select = new RegExp(`<select id="${id}"[\\s\\S]*?</select>`).exec(html)?.[0] ?? '';
+  for (const s of STATUS_NAMES) if (!select.includes(`<option value="${s}">${s}</option>`)) problems.push(`${name}: the status filter has no "${s}" option.`);
+}
+// List page controls need JavaScript, so they start hidden. Every row carries its search text.
+if (!/<form class="list-controls" id="list-controls"[^>]*\bhidden\b/.test(listHtml)) problems.push('list/index.html: the search and sort controls must start hidden.');
+if ((tbody.match(/<tr data-search="/g) || []).length !== incidents.length) problems.push('list/index.html: a row has no search text.');
 // Freshness: the changelog page lists every entry, and every page's "Updated" line
 // shows the newest changelog date and the real number of incidents.
 const changelog = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'changelog.json'), 'utf8'));
