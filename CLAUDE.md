@@ -258,10 +258,22 @@ Motion:
 - When James Green excludes a candidate or a tracker entry, add it to `excluded.json` with a source you opened.
 - `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, if the excluded page does not show every entry or its intro has the wrong number, if a section 4 bullet is missing or out of order, if an excluded heading does not link to its own bullet, or if the home page's line under the chart or either footer does not link to it.
 
+## Stats page
+
+- `/stats/` (`src/pages/stats.astro`, numbers from `src/lib/stats.ts`) shows the total, totals by company, escape method and reach, how many touched someone else's systems (reach 4 or 5), the median days from escape to disclosure, and escapes per month.
+- Every number opens the incidents behind it: a `<details>` row with links, so it works without JavaScript. The headline tiles link to the list or to their section.
+- The median counts only incidents whose sources give the escape day (no month-only, year-only or labelled dates).
+- Escapes per month start in November 2025 (`CHART_START`), never earlier, and place each incident by `chartDate`, as the chart does. The current month counts even though it is not over.
+- The bars show one series of counts: one color (Deep Purple), a value on every row, no legend.
+- Both footers link to it. `check:static` fails if the total is wrong, if a breakdown does not add up to the total, or if a number links a different number of incidents.
+- The median days from escape to disclosure shows as a whole number, rounded (James Green, 2026-12-12). A line under it, worked out from the data, names the company most of those incidents come from, for example "13 of these 16 are OpenAI incidents, because OpenAI's reports give exact days." It shows only when one company has more than half.
+- The per-month note says: "Escapes with no known date sit in the month they were disclosed, so some months may be overstated."
+- `check:static` also fails if the median is not a whole number.
+
 ## Data files and feeds
 
 - `/incidents.json` and `/incidents.csv` hold every incident, newest first, in the chart's order. The CSV has one row per incident; lists are joined with "; ". It starts with a byte order mark, so spreadsheet programs read it as UTF-8.
-- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, the Methodology, What we excluded, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
+- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, Stats, the Methodology, What we excluded, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
 - `src/data/changelog.json` records every change to the incidents and the rules. Each entry has a `date` and a `change` type:
   - `launched`: `ids`, the incidents the site launched with on December 8, 2026. James Green replaced the November 29 and December 5 entries with this one on 2026-12-12: the live site showed no incidents before the launch.
   - `added`: `id`.

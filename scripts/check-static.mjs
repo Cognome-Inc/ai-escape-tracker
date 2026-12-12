@@ -157,6 +157,27 @@ else {
   if (shown !== excluded.length) problems.push(`excluded/index.html: shows ${shown} events, not the ${excluded.length} in excluded.json.`);
   if (!page.includes(`We discovered these ${excluded.length} events`)) problems.push('excluded/index.html: the intro does not give the number of events.');
 }
+// Stats: the total is right, each breakdown adds up to it, and every number opens its incidents.
+// What a page shows or reads aloud: no script data, no data-* attributes, no ?company= links.
+const shownText = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/ data-[a-z-]+="[^"]*"/g, '').replace(/company=Company[^"&]*/g, '');
+const statsFile = path.join(site, 'stats', 'index.html');
+if (!existsSync(statsFile)) problems.push('stats/index.html: missing.');
+else {
+  const page = readFileSync(statsFile, 'utf8');
+  const tile = /data-stat="total" data-value="(\d+)"/.exec(page);
+  if (!tile || Number(tile[1]) !== incidents.length) problems.push(`stats/index.html: the total is not ${incidents.length}.`);
+  for (const group of ['by-company', 'by-method', 'by-reach']) {
+    const sum = [...page.matchAll(new RegExp(`data-stat="${group}:[^"]+" data-value="(\\d+)"`, 'g'))].reduce((n, m) => n + Number(m[1]), 0);
+    if (sum !== incidents.length) problems.push(`stats/index.html: ${group} adds up to ${sum}, not ${incidents.length}.`);
+  }
+  for (const m of page.matchAll(/<details class="stat-row" data-stat="([^"]+)" data-value="(\d+)">([\s\S]*?)<\/details>/g)) {
+    const links = (m[3].match(/href="[^"]*\/incidents\/[^"]+\/"/g) || []).length;
+    if (links !== Number(m[2])) problems.push(`stats/index.html: ${m[1]} says ${m[2]} but links ${links} incidents.`);
+  }
+  const med = /data-stat="median-days" data-value="([^"]*)"/.exec(page);
+  if (med && med[1] && !/^\d+$/.test(med[1])) problems.push(`stats/index.html: the median (${med[1]}) must be a whole number of days.`);
+  if (shownText(page).includes('Company not named')) problems.push('stats/index.html: shows "Company not named"; the site shows "Not named".');
+}
 // Status filters: the tracker, the embed and the list offer all four statuses, named as on About.
 const STATUS_NAMES = ['Escaped', 'Reported', 'Disputed', 'Borderline'];
 const embedHtml = existsSync(path.join(site, 'embed', 'index.html')) ? readFileSync(path.join(site, 'embed', 'index.html'), 'utf8') : '';
@@ -164,8 +185,6 @@ for (const [name, html, id] of [['index.html', index, 'f-status'], ['embed/index
   const select = new RegExp(`<select id="${id}"[\\s\\S]*?</select>`).exec(html)?.[0] ?? '';
   for (const s of STATUS_NAMES) if (!select.includes(`<option value="${s}">${s}</option>`)) problems.push(`${name}: the status filter has no "${s}" option.`);
 }
-// What a page shows or reads aloud: no script data, no data-company values, no ?company= links.
-const shownText = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/data-company="[^"]*"/g, '').replace(/company=Company[^"&]*/g, '');
 // The company dropdown, on the tracker and the embed: every company with its count, most
 // escapes first, "Not named" last; the counts add up. Both have the clickable color key.
 // The site shows "Not named", never the data value "Company not named".

@@ -747,3 +747,48 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
   .incident-table td.company { grid-column: 2; grid-row: 1; justify-self: end; font-size: 0.9375rem; }
   .incident-table td.company::before { content: none; }
 }
+
+/* Stats page. One series of counts: a single hue, a value on every row, no legend. */
+.stat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--text); }
+.stat-tile:hover, .stat-tile:focus-visible { border-color: var(--bright-purple); }
+.stat-num { font-size: 2.25rem; font-weight: 700; line-height: 1.1; color: var(--deep-purple); font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 0.9375rem; line-height: 1.35; }
+.stats h2 { margin: 0 0 12px; font-size: 1.25rem; }
+.bar-list { list-style: none; margin: 0; padding: 0; }
+.stat-row summary { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr 3rem; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; list-style: none; }
+.stat-row summary::-webkit-details-marker { display: none; }
+.stat-row summary:hover .bar-label, .stat-row[open] .bar-label { color: var(--bright-purple); text-decoration: underline; }
+.stat-row summary:focus-visible { outline: 2px solid var(--bright-purple); outline-offset: 2px; border-radius: 4px; }
+.bar-label { font-size: 0.9375rem; }
+.bar-track { height: 10px; }
+.bar { display: block; height: 10px; min-width: 2px; background: var(--deep-purple); border-radius: 0 4px 4px 0; }
+.bar[data-zero] { display: none; }
+.stat-row summary.show-link { display: block; color: var(--bright-purple); text-decoration: underline; }
+.stat-row summary.show-link::before { content: '▸ '; text-decoration: none; display: inline-block; margin-right: 4px; }
+.stat-row[open] summary.show-link::before { content: '▾ '; }
+.bar-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-incidents { margin: 4px 0 12px; padding-left: 1.25rem; font-size: 0.9375rem; }
+.stat-incidents li { margin: 3px 0; }
+.stat-meta, .stat-none { color: #5F6F78; font-size: 0.875rem; }
+.stat-none { margin: 4px 0 12px; }
+.stat-table { margin: 8px 0 4px; }
+.stat-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .stat-tiles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) {
+  .stat-row summary { grid-template-columns: 1fr 2.5rem; gap: 2px 12px; padding: 5px 0 7px; }
+  .stat-row .bar-track { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+  .stat-row .bar { height: 8px; }
+  .stat-num { font-size: 1.875rem; }
+  .stat-table thead { display: none; }
+  .stat-table, .stat-table tbody { display: block; }
+  .stat-table tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .stat-table td { padding: 0; border: 0; }
+  .stat-table td.incident-id { grid-column: 1; grid-row: 1; }
+  .stat-table td.num { grid-column: 2; grid-row: 1; justify-self: end; font-weight: 600; }
+  .stat-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .stat-table td.date { grid-column: 1 / -1; font-size: 0.875rem; color: #5F6F78; white-space: normal; }
+  .stat-table td.date:nth-child(3)::before { content: "Escape: "; }
+  .stat-table td.date:nth-child(4)::before { content: "Disclosed: "; }
+  .stat-table td.num::after { content: " days"; }
+}

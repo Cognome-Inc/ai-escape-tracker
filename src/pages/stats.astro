@@ -1,0 +1,155 @@
+---
+// Stats: totals by company, method and reach, how many touched someone else's
+// systems, the median days from escape to disclosure, and escapes per month
+// since November 2025. Every number opens the incidents behind it.
+// The copy is DRAFT for James to review.
+import { companyName } from '../lib/companies';
+import Base from '../layouts/Base.astro';
+import { getIncidents, incidentPath, type Incident } from '../lib/incidents';
+import { companyLabel } from '../lib/chart';
+import { formatDate, todayUTC } from '../lib/dates';
+import { byCompany, byMethod, byReach, disclosureLags, median, othersSystems, perMonth, type Stat } from '../lib/stats';
+
+const base = import.meta.env.BASE_URL;
+const incidents = await getIncidents();
+const total = incidents.length;
+const companies = byCompany(incidents);
+const methods = byMethod(incidents);
+const reach = byReach(incidents);
+const others = othersSystems(incidents);
+const lags = disclosureLags(incidents);
+// The median is shown as a whole number of days, rounded (107.5 shows as 108).
+const medianRaw = median(lags.map((l) => l.days));
+const medianDays = medianRaw === null ? null : Math.round(medianRaw);
+// Which company most of those incidents come from, worked out from the data.
+const lagTop = byCompany(lags.map((l) => l.incident))[0];
+const monthly = perMonth(incidents, todayUTC());
+const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
+const fmt1 = (n: number) => n.toFixed(1);
+const days = (n: number | null) => (n === null ? 'n/a' : String(n));
+const maxOf = (s: Stat[]) => Math.max(1, ...s.map((x) => x.incidents.length));
+const monthMax = Math.max(1, ...monthly.months.map((m) => m.incidents.length));
+const first = monthly.months[0]?.month;
+const last = monthly.months.at(-1)?.month;
+const inc = (i: Incident) => ({ href: incidentPath(base, i.id), id: i.data.incident_id, title: i.data.title, company: companyName(companyLabel(i.data.ai_company)) });
+---
+
+<Base title="Stats" description="The AI Escape Tracker in numbers: escapes by company, method and reach, time to disclosure and escapes per month. Each number links to its incidents.">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">AI Escape Tracker</p>
+      <h1>Escapes in numbers</h1>
+      <p class="lede">
+        Every number comes from the {total} published incidents. Open a number to see the incidents behind it.
+      </p>
+      <p class="lede"><a href={base}>← Back to the tracker</a></p>
+    </div>
+  </section>
+  <div class="wrap stats">
+    <section class="stat-tiles" aria-label="Headline numbers">
+      <a class="stat-tile" href={`${base}list/`} data-stat="total" data-value={total}>
+        <span class="stat-num">{total}</span>
+        <span class="stat-label">incidents in the tracker</span>
+      </a>
+      <a class="stat-tile" href="#others-systems" data-stat="others" data-value={others.length}>
+        <span class="stat-num">{others.length}</span>
+        <span class="stat-label">touched someone else's systems ({pct(others.length)})</span>
+      </a>
+      <a class="stat-tile" href="#disclosure" data-stat="median-days" data-value={medianDays ?? ''}>
+        <span class="stat-num">{days(medianDays)}</span>
+        <span class="stat-label">median days from escape to disclosure ({lags.length} incidents with an exact escape day)</span>
+      </a>
+      <a class="stat-tile" href="#per-month" data-stat="per-month" data-value={fmt1(monthly.rate)}>
+        <span class="stat-num">{fmt1(monthly.rate)}</span>
+        <span class="stat-label">escapes a month since {first && formatDate(first)} ({monthly.total} in {monthly.months.length} months)</span>
+      </a>
+    </section>
+
+    {[
+      { id: 'by-company', title: 'By AI company', rows: companies },
+      { id: 'by-method', title: 'By escape method', rows: methods },
+      { id: 'by-reach', title: 'How far it got', rows: reach },
+    ].map((g) => (
+      <section class="panel" aria-labelledby={g.id}>
+        <h2 id={g.id}>{g.title}</h2>
+        <ul class="bar-list">
+          {g.rows.map((r) => (
+            <li>
+              <details class="stat-row" data-stat={`${g.id}:${r.key}`} data-value={r.incidents.length}>
+                <summary>
+                  <span class="bar-label">{r.label}</span>
+                  <span class="bar-track" aria-hidden="true"><span class="bar" style={`width:${(r.incidents.length / maxOf(g.rows)) * 100}%`} data-zero={r.incidents.length === 0 ? '' : undefined}></span></span>
+                  <span class="bar-value">{r.incidents.length}</span>
+                </summary>
+                {r.incidents.length > 0 ? (
+                  <ul class="stat-incidents">{r.incidents.map((i) => { const x = inc(i); return <li><span class="incident-id">{x.id}</span> <a href={x.href}>{x.title}</a></li>; })}</ul>
+                ) : <p class="stat-none">None yet.</p>}
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <section class="panel" aria-labelledby="others-systems">
+      <h2 id="others-systems">Touched someone else's systems</h2>
+      <p>
+        {others.length} of {total} incidents ({pct(others.length)}) reached a third party's systems: reach 4 or 5 on our{' '}
+        <a href={`${base}methodology/#7-reach`}>reach scale</a>.
+      </p>
+      <details class="stat-row" data-stat="others-list" data-value={others.length}>
+        <summary class="show-link"><span class="bar-label">Show the {others.length} incidents</span></summary>
+        <ul class="stat-incidents">{others.map((i) => { const x = inc(i); return <li><span class="incident-id">{x.id}</span> <a href={x.href}>{x.title}</a> <span class="stat-meta">{x.company}</span></li>; })}</ul>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="disclosure">
+      <h2 id="disclosure">Days from escape to disclosure</h2>
+      <p>
+        Median: <strong>{medianDays === null ? 'n/a' : `${days(medianDays)} days`}</strong>. This counts only the {lags.length}{' '}
+        incidents whose sources give the day of the escape. Disclosure is the date of the first public report.
+      </p>
+      {lagTop && lagTop.incidents.length > lags.length / 2 && (
+        <p data-stat="median-company" data-value={lagTop.incidents.length}>
+          {lagTop.incidents.length} of these {lags.length} are {lagTop.label} incidents, because {lagTop.label}'s reports give exact days.
+        </p>
+      )}
+      <details class="stat-row" data-stat="disclosure-list" data-value={lags.length}>
+        <summary class="show-link"><span class="bar-label">Show the {lags.length} incidents, shortest wait first</span></summary>
+        <table class="stat-table">
+          <thead><tr><th scope="col">ID</th><th scope="col">Incident</th><th scope="col">Escape</th><th scope="col">Disclosed</th><th scope="col">Days</th></tr></thead>
+          <tbody>
+            {lags.map((l) => { const x = inc(l.incident); return (
+              <tr><td class="incident-id">{x.id}</td><td><a href={x.href}>{x.title}</a></td><td class="date">{formatDate(l.incident.data.date_occurred)}</td><td class="date">{formatDate(l.incident.data.date_reported)}</td><td class="num">{l.days}</td></tr>
+            ); })}
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="per-month">
+      <h2 id="per-month">Escapes per month since November 2025</h2>
+      <p>
+        {monthly.total} escapes in the {monthly.months.length} months from {first && formatDate(first)} to {last && formatDate(last)}:
+        {' '}{fmt1(monthly.rate)} a month. Escapes with no known date sit in the month they were disclosed, so some months may be overstated. The count starts in November 2025,
+        where the chart's main axis starts. {last && formatDate(last)} is not over yet.
+      </p>
+      <ul class="bar-list">
+        {monthly.months.map((m) => (
+          <li>
+            <details class="stat-row" data-stat={`month:${m.month}`} data-value={m.incidents.length}>
+              <summary>
+                <span class="bar-label">{formatDate(m.month)}</span>
+                <span class="bar-track" aria-hidden="true"><span class="bar" style={`width:${(m.incidents.length / monthMax) * 100}%`} data-zero={m.incidents.length === 0 ? '' : undefined}></span></span>
+                <span class="bar-value">{m.incidents.length}</span>
+              </summary>
+              {m.incidents.length > 0 ? (
+                <ul class="stat-incidents">{m.incidents.map((i) => { const x = inc(i); return <li><span class="incident-id">{x.id}</span> <a href={x.href}>{x.title}</a> <span class="stat-meta">{x.company}</span></li>; })}</ul>
+              ) : <p class="stat-none">None.</p>}
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>

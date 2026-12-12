@@ -15,6 +15,7 @@ export const GET: APIRoute = async () => {
     { loc: `${SITE_URL}list/`, lastmod: latest },
     { loc: `${SITE_URL}about/` },
     { loc: `${SITE_URL}changelog/`, lastmod: latest },
+    { loc: `${SITE_URL}stats/`, lastmod: latest },
     { loc: `${SITE_URL}methodology/` },
     { loc: `${SITE_URL}excluded/` },
     ...incidents.map((i) => ({ loc: `${SITE_URL}incidents/${i.id}/`, lastmod: lastChange(i.data.incident_id) })),
