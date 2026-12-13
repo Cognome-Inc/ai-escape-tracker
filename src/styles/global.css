@@ -729,6 +729,12 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
 .list-count { margin: 0 0 0 auto; color: #5F6F78; font-size: 0.9375rem; }
 .link-button { border: 0; background: none; padding: 0; font: inherit; color: var(--bright-purple); text-decoration: underline; cursor: pointer; }
 .incident-table td.company { white-space: nowrap; }
+/* Wide screens: "On or before October 9, 2026" wraps after "before", so the status column stays in view. */
+@media (min-width: 721px) {
+  .incident-table td[data-label="Escape"] { white-space: normal; min-width: 9.5em; width: 9.5em; }
+  .incident-table td.statuses { white-space: normal; }
+  .incident-table td.statuses > * { margin-bottom: 4px; }
+}
 
 /* Phones: each incident is a stacked block, not a squeezed table row. */
 @media (max-width: 720px) {
