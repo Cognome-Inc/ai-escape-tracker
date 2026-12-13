@@ -60,7 +60,8 @@ const source = z.strictObject({
   title: text(300),
   url: httpUrl,
   publisher: text(200),
-  date: partialDate,
+  /** The date the page shows. Leave it out when the page shows none: never guess it. */
+  date: partialDate.optional(),
   primary: z.boolean(),
 });
 

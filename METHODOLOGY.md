@@ -28,7 +28,7 @@ The tracker reports facts and links to sources. It does not judge companies or p
 - The AI used credentials, accounts or resources that the boundary did not give it.
 - The AI sent a message through a channel that the boundary did not allow.
 
-**Environment.** Set `environment` to `testing` or `real-world`.
+**Environment.** Each incident records whether it happened in testing or in real-world use.
 
 ## 3. What counts
 

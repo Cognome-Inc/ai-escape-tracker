@@ -5,7 +5,7 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3';
 import { COMPANY_NOT_NAMED, companyColor, companyName } from './companies';
 import { DOT_OUTLINE, METHODS, type MethodKey } from './methods';
-import { chartDate, countingDate, countingNote } from './dates';
+import { chartDate, countingDate, countingNote, escapeDateText } from './dates';
 
 export { COMPANY_NOT_NAMED };
 
@@ -22,15 +22,12 @@ export const REACH_LABELS: Record<number, string> = {
   5: 'Took over or took something',
 };
 
-export const STATUS_LABELS: Record<string, string> = {
-  Escaped: 'Confirmed',
-  Reported: 'Not yet confirmed',
-  Disputed: 'Disputed',
-  Borderline: 'Borderline',
-};
-
-/** All of an incident's statuses as text, for example "Confirmed · Borderline". */
-export const statusText = (status: string[]): string => status.map((s) => STATUS_LABELS[s] ?? s).join(' · ');
+/**
+ * All of an incident's statuses as text, by the names the rest of the site
+ * uses, for example "Escaped · Borderline". Screen readers read it in the dot
+ * labels, so never swap in other words.
+ */
+export const statusText = (status: string[]): string => status.join(' · ');
 
 export interface Point {
   id: string;
@@ -46,7 +43,7 @@ export interface Point {
   month: string;
   /** False when date_occurred is year-only. */
   exact: boolean;
-  /** Date text, for example "May 22, 2025" or "On or before June 2026". */
+  /** Date text (escapeDateText), for example "May 22, 2025" or "On or before June 9, 2026". */
   dateLabel: string;
   /** Sort key inside a company's staircase (chartDate in dates.ts). The list uses it too. */
   sortDate: string;
@@ -83,7 +80,7 @@ export interface PointInput {
   summary: string;
   environment: 'testing' | 'real-world';
   model: string;
-  sources: { title: string; url: string; publisher: string; date: string; primary: boolean }[];
+  sources: { title: string; url: string; publisher: string; date?: string | undefined; primary: boolean }[];
   story?: { callout: string } | undefined;
   story_link?: { incident: string; callout: string; intro: string } | undefined;
 }
@@ -93,11 +90,6 @@ export interface PointInput {
 export function monthLabel(month: string): string {
   const [y, m] = month.split('-');
   return `${MONTHS[Number(m) - 1]} ${y}`;
-}
-
-function dayLabel(date: string): string {
-  const [y, m, d] = date.split('-');
-  return `${MONTHS[Number(m) - 1]} ${Number(d)}, ${y}`;
 }
 
 export function addMonths(month: string, n: number): string {
@@ -124,8 +116,7 @@ export function toPoint(i: PointInput): Point {
   const parts = i.date_occurred.split('-').length;
   const exact = parts > 1;
   const month = exact ? i.date_occurred.slice(0, 7) : i.date_reported.slice(0, 7);
-  const dateLabel = i.date_occurred_label ??
-    (parts === 3 ? dayLabel(i.date_occurred) : parts === 2 ? monthLabel(month) : `On or before ${monthLabel(month)}`);
+  const dateLabel = escapeDateText(i);
   return {
     id: i.id,
     incidentId: i.incident_id,

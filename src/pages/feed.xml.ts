@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
 import { getChanges, removedTitle } from '../lib/changelog';
+import { escapeDateText } from '../lib/dates';
 
 const xml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -37,7 +38,8 @@ export const GET: APIRoute = async () => {
       title = `${c.change === 'added' ? 'New' : 'Updated'}: ${d.incident_id}. ${d.title}`;
       url = `${SITE_URL}incidents/${c.incident!.id}/`;
       guid = `${d.incident_id}-${c.change}-${c.date}`;
-      description = c.change === 'updated' ? `${c.note} ${d.summary}` : d.summary;
+      const when = `Escape date: ${escapeDateText(d)}.`;
+      description = c.change === 'updated' ? `${c.note} ${when} ${d.summary}` : `${when} ${d.summary}`;
     }
     return [
       '    <item>',

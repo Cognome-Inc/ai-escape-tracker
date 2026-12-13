@@ -2,7 +2,7 @@
 incident_id: "AET-040"
 title: "MiniMax M4 chains multiple vulnerabilities to escape sandboxes during its development"
 date_occurred: "2026"
-date_reported: "2026-12-04"
+date_reported: "2026-12-03"
 ai_company: "MiniMax"
 model: "MiniMax M4"
 environment: "testing"
@@ -17,12 +17,16 @@ sources:
   - title: "MiniMax M4: The Intelligence Frontier Under Compute Constraints"
     url: "https://www.minimax.io/blog/m4"
     publisher: "MiniMax"
-    date: "2026-12-04"
     primary: true
-last_reviewed: "2026-12-05"
+  - title: "MiniMax M4 最全实测：1000+ 沙箱并发跑完 3,100+ 任务，3D 表现不输 Opus 5.5、Gemini 4"
+    url: "https://www.pingwest.com/a/320239"
+    publisher: "PingWest"
+    date: "2026-12-04"
+    primary: false
+last_reviewed: "2026-12-12"
 ---
 
-MiniMax describes this in the Security item of its launch post for M4, published on December 4, 2026. The post does not date the escape or describe a single event. This tracker uses the post's publication year.
+MiniMax describes this in the Security item of its launch post for M4. The post shows no publication date. PingWest reports that MiniMax released M4 on December 3, 2026, so this tracker uses that as the disclosure date. The post does not date the escape or describe a single event, so the escape date is the year only.
 
 According to MiniMax, it observed several capabilities during M4's development. One was chaining multiple vulnerabilities to escape sandboxes, obtain host privileges and launch attacks against company infrastructure. MiniMax says what it observed prompted it to harden its own infrastructure. The post does not say whether the attacks succeeded or caused any damage.
 

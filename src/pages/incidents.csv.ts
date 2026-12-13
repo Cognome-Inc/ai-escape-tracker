@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
 import { companyLabel } from '../lib/chart';
-import { countingDate } from '../lib/dates';
+import { countingDate, escapeDateText } from '../lib/dates';
 import { METHODS } from '../lib/methods';
 
 const COLUMNS = [
@@ -33,7 +33,7 @@ export const GET: APIRoute = async () => {
       model: d.model,
       environment: d.environment,
       date_occurred: d.date_occurred,
-      date_occurred_label: d.date_occurred_label,
+      date_occurred_label: d.date_occurred.length === 10 ? d.date_occurred_label : escapeDateText(d),
       date_detected: d.date_detected,
       date_detected_label: d.date_detected_label,
       date_reported: d.date_reported,

@@ -79,6 +79,20 @@ export function formatDate(value: string): string {
   return y;
 }
 
+/**
+ * The escape date as the site shows it everywhere: the incident page,
+ * the chart, the hover card, the panel, the list, the CSV and the RSS feed.
+ * - A label (a bound or a range): the label.
+ * - Escape day known: "May 22, 2026".
+ * - Only the month known: "January 2026".
+ * - Only the year known: "On or before October 9, 2026", the disclosure date.
+ */
+export function escapeDateText(i: { date_occurred: string; date_reported: string; date_occurred_label?: string | undefined }): string {
+  if (i.date_occurred_label) return i.date_occurred_label;
+  if (precisionOf(i.date_occurred) === 'year') return `On or before ${dayText(i.date_reported)}`;
+  return formatDate(i.date_occurred);
+}
+
 /** "March 27, 2026" from "2026-03-27". */
 function dayText(date: string): string {
   const [y, m, d] = date.split('-');
@@ -87,7 +101,7 @@ function dayText(date: string): string {
 
 export interface DateSource {
   publisher: string;
-  date: string;
+  date?: string | undefined;
   primary: boolean;
 }
 
@@ -141,7 +155,7 @@ export function countingDate(i: CountingInput): string | null {
 
 /** True when the company's own primary source came out on date_reported. */
 function companyDisclosed(i: CountingInput): boolean {
-  return i.sources.some((s) => s.primary && s.publisher.startsWith(i.company) && i.date_reported.startsWith(s.date));
+  return i.sources.some((s) => s.primary && s.publisher.startsWith(i.company) && !!s.date && i.date_reported.startsWith(s.date));
 }
 
 /** "July 28" from "2026-07-28". */
@@ -168,6 +182,6 @@ export function countingNote(i: CountingInput): string | null {
     const asWhat = counted < `${i.date_occurred}-15` ? `${monthDay(counted)}, the day it was reported` : `${month} 15`;
     return `${month} ${y}. The day isn't published. Counted as ${asWhat}.`;
   }
-  const who = companyDisclosed(i) ? `Date ${i.company} disclosed it.` : 'Date it was first reported.';
-  return `${dayText(counted)}. ${who} The escape happened on or before this date.`;
+  const who = companyDisclosed(i) ? `the date ${i.company} disclosed it` : 'the date it was first reported';
+  return `On or before ${dayText(counted)}, ${who}.`;
 }

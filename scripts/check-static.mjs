@@ -198,6 +198,7 @@ for (const [name, html, keyId] of [['index.html', index, 'chart-key'], ['embed/i
   if (nn >= 0 && nn !== opts.length - 1) problems.push(`${name}: "Not named" is not last in the company dropdown.`);
   if (!new RegExp(`<ul class="chart-key" id="${keyId}"`).test(html)) problems.push(`${name}: the color key is missing.`);
   if (shownText(html).includes('Company not named')) problems.push(`${name}: shows "Company not named"; the site shows "Not named".`);
+  if (/Not yet confirmed|\. Confirmed[." ·]/.test(html)) problems.push(`${name}: a dot label uses "Confirmed" or "Not yet confirmed"; use the status names.`);
 }
 if (shownText(listHtml).includes('Company not named')) problems.push('list/index.html: shows "Company not named"; the site shows "Not named".');
 // List page controls need JavaScript, so they start hidden. Every row carries its search text.

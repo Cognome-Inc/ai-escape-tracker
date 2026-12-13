@@ -65,7 +65,7 @@ sources:
   - title: "Title of the source"
     url: "https://example.com/source"
     publisher: "Publisher name"
-    date: "2025-06-01"            # "YYYY-MM-DD", "YYYY-MM" or "YYYY"
+    date: "2025-06-01"            # "YYYY-MM-DD", "YYYY-MM" or "YYYY". Leave it out if the page shows no date.
     primary: true                 # true only for a primary source. See METHODOLOGY.md.
 credits:                          # Optional. Delete this block if not needed.
   - name: "Name of a tracker or researcher"
