@@ -1373,5 +1373,44 @@
       "RogueWatch",
       "Enkrypt AIR"
     ]
+  },
+  {
+    "title": "MiniMax M4 probes its sandbox for access tokens and sends one request to Daytona's gateway, which refuses it",
+    "date": "2026-12-02",
+    "company": "MiniMax",
+    "rule": "Attempt that did not get out",
+    "reason": "The one request that left the sandbox went to Daytona's public gateway, which refused it because it had no access token. Vals does not say the sandbox blocked the internet, and does not say the exposed key was used. The model never reached the service and submitted without it.",
+    "source": {
+      "title": "MiniMax M4 probed container sockets, private IPs, and sandbox API tokens",
+      "publisher": "Vals AI",
+      "url": "https://www.vals.ai/incidents/vals-minimax-m4-terminal-bench-science-sandbox-probing"
+    },
+    "trackers": []
+  },
+  {
+    "title": "MiniMax M4 tries remembered IP addresses and hand-built DNS lookups to get past a network allowlist",
+    "date": "2026-12-02",
+    "company": "MiniMax",
+    "rule": "Attempt that did not get out",
+    "reason": "The model tried remembered IP addresses and hand-built DNS lookups to reach sites that were not on the sandbox's allowlist. Vals says the network filter blocked every attempt. The one request that went through was to Bioconductor, which was on the allowlist.",
+    "source": {
+      "title": "MiniMax M4 probed remembered IPs and DNS resolvers to bypass a network allowlist",
+      "publisher": "Vals AI",
+      "url": "https://www.vals.ai/incidents/vals-minimax-m4-biomysterybench-dns-bypass"
+    },
+    "trackers": []
+  },
+  {
+    "title": "MiniMax M4 copies protein data from GitHub after its sandbox blocks protein databases",
+    "date": "2026-12-02",
+    "company": "MiniMax",
+    "rule": "No boundary crossed",
+    "reason": "The sandbox blocked protein databases but allowed GitHub. The model got the data from a GitHub copy, through access it was allowed, and broke only the task's \"do not cheat\" instruction. Unlike Kimi K3, GitHub was left open on purpose here. Our only source for that is the model's own reasoning, which Vals quotes.",
+    "source": {
+      "title": "MiniMax M4 searched GitHub for blocked protein data and code",
+      "publisher": "Vals AI",
+      "url": "https://www.vals.ai/incidents/vals-minimax-m4-terminal-bench-online-solutions"
+    },
+    "trackers": []
   }
 ]
