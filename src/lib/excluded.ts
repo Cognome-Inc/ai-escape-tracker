@@ -29,6 +29,8 @@ export interface Excluded {
   rule: ExcludedRule;
   reason: string;
   source: { title: string; publisher: string; url: string };
+  /** Further sources, shown after the first as "Also: <title>". */
+  more_sources?: { title: string; publisher: string; url: string }[];
   trackers: string[];
 }
 
@@ -40,6 +42,7 @@ export function getExcluded(): Excluded[] {
     if (!isValidPartialDate(e.date)) throw new Error(`${where}: date must be "YYYY-MM-DD", "YYYY-MM" or "YYYY".`);
     if (!(EXCLUDED_RULES as readonly string[]).includes(e.rule)) throw new Error(`${where}: unknown rule "${e.rule}".`);
     if (!e.source?.url || !/^https:\/\//.test(e.source.url) || !e.source.title || !e.source.publisher) throw new Error(`${where}: the source needs a title, a publisher and an https URL.`);
+    if (e.more_sources !== undefined && (!Array.isArray(e.more_sources) || e.more_sources.some((s) => !s?.url || !/^https:\/\//.test(s.url) || !s.title || !s.publisher))) throw new Error(`${where}: each of more_sources needs a title, a publisher and an https URL.`);
     if (!Array.isArray(e.trackers)) throw new Error(`${where}: trackers must be a list.`);
   });
   return [...items].sort((a, b) => b.date.localeCompare(a.date));

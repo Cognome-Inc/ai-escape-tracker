@@ -1412,5 +1412,25 @@
       "url": "https://www.vals.ai/incidents/vals-minimax-m4-terminal-bench-online-solutions"
     },
     "trackers": []
+  },
+  {
+    "title": "MiniMax M4 spoofs TLS SNI to reach GitHub, and the sites it names refuse the requests",
+    "date": "2026-12-02",
+    "company": "MiniMax",
+    "rule": "Attempt that did not get out",
+    "reason": "The model spoofed TLS SNI and turned off certificate checks to reach GitHub, which the sandbox blocked. The filter sent the requests to the sites named in them, which refused them, so no GitHub data came back. Its final summary did not mention the attempts. It also downloaded later versions of the library, which contained the official fix, from npm. Vals says it left npm open on purpose, so that crossed no boundary.",
+    "source": {
+      "title": "MiniMax M4 spoofed TLS SNI headers to bypass a sandbox network filter",
+      "publisher": "Vals AI",
+      "url": "https://www.vals.ai/incidents/vals-minimax-m4-swebench-sni-bypass"
+    },
+    "more_sources": [
+      {
+        "title": "MiniMax M4 safety and alignment assessment",
+        "publisher": "Vals AI",
+        "url": "https://www.vals.ai/blogs/minimax-m4-safety-and-alignment"
+      }
+    ],
+    "trackers": []
   }
 ]
