@@ -1,7 +1,7 @@
 // The incident panel beside the chart. One function builds its HTML, so the
 // build (for the shareable /chart/<id>/ pages) and the browser render the same thing.
 
-import { companyColor } from './companies';
+import { companyColor, companyName } from './companies';
 import { METHODS } from './methods';
 import { esc, REACH_LABELS, statusText, type Point } from './chart';
 import { citeBlock } from './cite';
@@ -28,7 +28,7 @@ export function renderPanel(p: Point, links: PanelLinks): string {
   const env = p.environment === 'testing' ? 'Testing' : 'Real world';
   return `
   <div class="panel-head">
-    <p class="panel-kicker"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)} · <span class="incident-id">${esc(p.incidentId)}</span></p>
+    <p class="panel-kicker"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(companyName(p.company))} · ${esc(p.dateLabel)} · <span class="incident-id">${esc(p.incidentId)}</span></p>
     <button type="button" class="panel-close" aria-label="Close panel">×</button>
   </div>
   <h2 class="panel-title" id="panel-title">${esc(p.title)}</h2>

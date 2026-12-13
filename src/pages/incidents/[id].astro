@@ -1,6 +1,7 @@
 ---
 // Incident page: the incident only. Summary, facts, sources, and, when a story
 // exists, a large "Watch the story" button and the story as text, folded shut.
+import { companyName } from '../../lib/companies';
 import Base from '../../layouts/Base.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { countingNote, formatDate } from '../../lib/dates';
@@ -60,7 +61,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
 <Base title={d.title} description={d.summary} image={image} jsonLd={jsonLd} ogType="article">
   <section class="hero">
     <div class="wrap narrow">
-      <p class="eyebrow">{d.incident_id} · {companyLabel(d.ai_company)} · {occurred}</p>
+      <p class="eyebrow">{d.incident_id} · {companyName(companyLabel(d.ai_company))} · {occurred}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
       {story && <a class="btn-primary btn-large" href={playUrl}>Watch the story</a>}
@@ -90,7 +91,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
         <dt>Date reported</dt>
         <dd>{formatDate(d.date_reported)}</dd>
         <dt>AI company</dt>
-        <dd>{companyLabel(d.ai_company)}</dd>
+        <dd>{companyName(companyLabel(d.ai_company))}</dd>
         <dt>Model</dt>
         <dd>{d.model}</dd>
         <dt>Environment</dt>

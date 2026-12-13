@@ -1,5 +1,5 @@
 ---
-// The embeddable chart: company filters, the two dropdowns, the chart, its
+// The embeddable chart: the company dropdown, the two other dropdowns, the chart, its
 // axis titles, the size key and one credit line. No site header, counter,
 // tour, Cognome message, stories or panel. A dot opens the incident's page on
 // the main site in a new tab.
@@ -13,8 +13,9 @@ import '../../styles/embed.css';
 import { todayUTC } from '../../lib/dates';
 import { getIncidents, LIVE_URL } from '../../lib/incidents';
 import { METHODS, METHOD_KEYS } from '../../lib/methods';
-import { companyColor } from '../../lib/companies';
-import { CHART_START, layoutChart, orderCompanies, renderChartSvg, renderSizeKey, toPoint, type Point } from '../../lib/chart';
+import CompanyPicker from '../../components/CompanyPicker.astro';
+import CompanyKey from '../../components/CompanyKey.astro';
+import { CHART_START, companiesByCount, layoutChart, renderChartSvg, renderSizeKey, toPoint, type Point } from '../../lib/chart';
 
 const today = todayUTC();
 const incidents = await getIncidents();
@@ -27,7 +28,7 @@ const points: Point[] = incidents.map((i) => ({
   callout: null,
   intro: null,
 }));
-const companies = orderCompanies(points.map((p) => p.company));
+const { companies, counts } = companiesByCount(points);
 const layout = layoutChart(points, { width: 1000, height: 400, start: CHART_START, end: today.slice(0, 7) });
 // Without JavaScript the static chart still opens each incident in a new tab.
 const chartSvg = renderChartSvg(layout).replaceAll('<a class="dot', '<a target="_blank" rel="noopener" class="dot');
@@ -36,7 +37,6 @@ const slim = points.map(({ id, url, title, company, method, status, reach, month
   id, url, title, company, method, status, reach, month, exact, dateLabel, sortDate, counted, dateNote, storyId, hasStory, callout, intro, environment, model, summary: '', sources: [],
 }));
 const data = JSON.stringify({ today, start: CHART_START, points: slim }).replace(/</g, '\\u003c');
-const shortName = (c: string) => (c === 'Company not named' ? 'Not named' : c);
 ---
 
 <!doctype html>
@@ -53,22 +53,9 @@ const shortName = (c: string) => (c === 'Company not named' ? 'Not named' : c);
   <body class="embed">
     <div class="em" id="em">
       <div class="em-controls" id="em-controls" hidden>
-        <div class="em-companies" role="group" aria-label="Company">
-          <button type="button" class="cbtn" data-company="" aria-pressed="true">All companies</button>
-          {companies.map((c) => (
-            <button type="button" class="cbtn" data-company={c} aria-pressed="false">
-              <span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c}
-            </button>
-          ))}
-        </div>
         <div class="em-selects">
-          {/* Narrow frames show the companies as a dropdown, with the color key under the chart. */}
-          <label class="select em-select-company"><span class="visually-hidden">Company</span>
-            <select id="e-company">
-              <option value="">All companies</option>
-              {companies.map((c) => <option value={c}>{shortName(c)}</option>)}
-            </select>
-          </label>
+          {/* The same company dropdown as the tracker, with each company's dot and count. */}
+          <CompanyPicker companies={companies} counts={counts} />
           <label class="select"><span class="visually-hidden">Escape method</span>
             <select id="e-method">
               <option value="" data-short="All methods">All escape methods</option>
@@ -93,15 +80,12 @@ const shortName = (c: string) => (c === 'Company not named' ? 'Not named' : c);
         <p class="empty" id="em-empty" hidden>No escapes match these filters.</p>
       </figure>
 
-      <ul class="em-key" id="em-key" aria-label="Company colors">
-        {companies.map((c) => (
-          <li data-company={c}><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{shortName(c)}</li>
-        ))}
-      </ul>
-
+      {/* Under the chart, left-aligned: the color key (a button per company, as on the tracker),
+          the size key on its own line, then the credit line. */}
       <div class="em-foot">
-        <a class="em-credit" href={LIVE_URL} target="_blank" rel="noopener">AI Escape Tracker by Cognome</a>
+        <CompanyKey companies={companies} id="em-key" />
         <span class="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <span>Dot size: how far it got</span></span>
+        <a class="em-credit" href={LIVE_URL} target="_blank" rel="noopener">AI Escape Tracker by Cognome</a>
       </div>
     </div>
 

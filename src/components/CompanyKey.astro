@@ -1,0 +1,19 @@
+---
+// The color key under the chart: a colored dot and each company's name, in the
+// dropdown's order. With JavaScript each company becomes a button that filters
+// the chart (src/scripts/company-key.ts). It wraps onto more lines as companies
+// are added. The tracker and the embed both use it.
+import { companyColor, companyName } from '../lib/companies';
+
+interface Props {
+  companies: string[];
+  id: string;
+}
+const { companies, id } = Astro.props;
+---
+
+<ul class="chart-key" id={id} aria-label="Company colors">
+  {companies.map((c) => (
+    <li data-company={c}><span class="key-item"><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{companyName(c)}</span></li>
+  ))}
+</ul>

@@ -2,6 +2,7 @@
 // Every incident as a list. Without JavaScript the table runs in the chart's
 // order (newest escape first). src/scripts/list.ts adds search, sort and a
 // status filter on top; those controls start hidden.
+import { companyName } from '../lib/companies';
 import Base from '../layouts/Base.astro';
 import StatusBadge from '../components/StatusBadge.astro';
 import { getIncidents, incidentPath, STATUSES } from '../lib/incidents';
@@ -13,7 +14,7 @@ const base = import.meta.env.BASE_URL;
 const incidents = await getIncidents();
 const points = incidents.map((i) => toPoint({ id: i.id, url: incidentPath(base, i.id), ...i.data }));
 const searchText = (i: (typeof incidents)[number]) =>
-  [i.data.incident_id, i.data.title, companyLabel(i.data.ai_company), i.data.model, i.data.summary,
+  [i.data.incident_id, i.data.title, companyName(companyLabel(i.data.ai_company)), i.data.model, i.data.summary,
     METHODS[i.data.escape_method].label, REACH_LABELS[i.data.reach], ...i.data.status]
     .join(' ').toLowerCase().replace(/\s+/g, ' ');
 ---
@@ -70,7 +71,7 @@ const searchText = (i: (typeof incidents)[number]) =>
                   <td class="incident-id">{i.data.incident_id}</td>
                   <td class="date" data-label="Escape">{points[n].dateLabel}</td>
                   <td class="date" data-label="Disclosed">{formatDate(i.data.date_reported)}</td>
-                  <td class="company" data-label="Company">{companyLabel(i.data.ai_company)}</td>
+                  <td class="company" data-label="Company">{companyName(companyLabel(i.data.ai_company))}</td>
                   <td class="title"><a href={incidentPath(base, i.id)}>{i.data.title}</a></td>
                   <td data-label="How far">{i.data.reach}. {REACH_LABELS[i.data.reach]}</td>
                   <td data-label="Method">{METHODS[i.data.escape_method].label}</td>

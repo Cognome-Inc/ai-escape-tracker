@@ -4,7 +4,9 @@
 
 import { easeCubicOut, select } from 'd3';
 import 'd3-transition';
-import { companyColor } from '../lib/companies';
+import { companyColor, companyName } from '../lib/companies';
+import { initCompanyPicker, type CompanyPicker } from './company-picker';
+import { initCompanyKey } from './company-key';
 import { METHODS } from '../lib/methods';
 import { axisSvg, dotAria, esc, layoutChart, REACH_LABELS, statusText, type Node as ChartNode, type Point } from '../lib/chart';
 
@@ -27,7 +29,6 @@ function init(data: Data) {
   const empty = document.getElementById('em-empty')!;
   const controls = document.getElementById('em-controls')!;
   const keyEl = document.getElementById('em-key');
-  const companySelect = document.getElementById('e-company') as HTMLSelectElement;
   const now = new Date().toISOString().slice(0, 10);
   const today = now > data.today ? now : data.today;
   const byId = new Map(data.points.map((p) => [p.id, p]));
@@ -54,10 +55,10 @@ function init(data: Data) {
     const width = Math.max(300, area.clientWidth);
     const height = Math.max(200, area.clientHeight);
     const layout = layoutChart(list, { width, height, start: data.start, end: today.slice(0, 7), compact: narrowMq.matches });
-    if (keyEl) {
-      const shown = new Set(list.map((p) => p.company));
-      keyEl.querySelectorAll<HTMLElement>('li').forEach((li) => { li.hidden = !shown.has(li.dataset.company ?? ''); });
-    }
+    // The key keeps every company with dots under the method and events filters.
+    companyKey?.paint(new Set(data.points
+      .filter((p) => (!state.method || p.method === state.method) && (!state.status || p.status.includes(state.status as Point['status'][number])))
+      .map((p) => p.company)), state.company);
     const t = animate && !reduce ? 650 : 0;
     const tr = (x: any): any => (t ? x.transition().duration(t).ease(easeCubicOut) : x);
     svg.attr('viewBox', `0 0 ${layout.width} ${layout.height}`).attr('width', layout.width).attr('height', layout.height);
@@ -80,15 +81,12 @@ function init(data: Data) {
   }
 
   // ---------- filters ----------
-  const setCompany = (c: string) => {
-    state.company = c;
-    controls.querySelectorAll<HTMLElement>('.cbtn').forEach((x) => x.setAttribute('aria-pressed', (x.dataset.company ?? '') === c ? 'true' : 'false'));
-    companySelect.value = c;
-  };
-  controls.querySelectorAll<HTMLButtonElement>('.cbtn').forEach((b) =>
-    b.addEventListener('click', () => { setCompany(b.dataset.company ?? ''); render(true); }),
-  );
-  companySelect.addEventListener('change', () => { setCompany(companySelect.value); render(true); });
+  // The company dropdown and the color key stay in step, as on the tracker.
+  let picker: CompanyPicker | null = null;
+  const setCompany = (c: string) => { state.company = c; picker?.set(c); };
+  const cpick = document.getElementById('cpick');
+  if (cpick) picker = initCompanyPicker(cpick, (c) => { setCompany(c); render(true); });
+  const companyKey = keyEl ? initCompanyKey(keyEl, (c) => { setCompany(c); render(true); }) : null;
   (document.getElementById('e-method') as HTMLSelectElement).addEventListener('change', (e) => { state.method = (e.target as HTMLSelectElement).value; render(true); });
   (document.getElementById('e-status') as HTMLSelectElement).addEventListener('change', (e) => { state.status = (e.target as HTMLSelectElement).value; render(true); });
   // Narrow frames read "All methods"; wide frames "All escape methods".
@@ -107,7 +105,7 @@ function init(data: Data) {
     if (!p) return;
     card.innerHTML =
       `<p class="hc-title">${esc(p.title)}</p>` +
-      `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)}</p>` +
+      `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(companyName(p.company))} · ${esc(p.dateLabel)}</p>` +
       `<dl><dt>How far</dt><dd>${p.reach} of 5: ${esc(REACH_LABELS[p.reach])}</dd>` +
       `<dt>Method</dt><dd>${esc(METHODS[p.method].label)}</dd>` +
       `<dt>Status</dt><dd>${esc(statusText(p.status))}</dd></dl>`;

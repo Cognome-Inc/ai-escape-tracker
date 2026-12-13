@@ -164,13 +164,23 @@ for (const [name, html, id] of [['index.html', index, 'f-status'], ['embed/index
   const select = new RegExp(`<select id="${id}"[\\s\\S]*?</select>`).exec(html)?.[0] ?? '';
   for (const s of STATUS_NAMES) if (!select.includes(`<option value="${s}">${s}</option>`)) problems.push(`${name}: the status filter has no "${s}" option.`);
 }
-// The company dropdown: every company with its count, most escapes first; the counts add up.
-{
-  const counts = [...index.matchAll(/<li class="cpick-opt"[^>]*data-company="[^"]+"[^>]*>[\s\S]*?\((\d+)\)<\/li>/g)].map((m) => Number(m[1]));
-  if (counts.reduce((s, n) => s + n, 0) !== incidents.length) problems.push(`index.html: the company dropdown counts add up to ${counts.reduce((s, n) => s + n, 0)}, not ${incidents.length}.`);
-  if (counts.some((n, i) => i > 0 && n > counts[i - 1])) problems.push('index.html: the company dropdown is not sorted by escape count.');
-  if (!/<ul class="chart-key" id="chart-key"/.test(index)) problems.push('index.html: the color key is missing.');
+// What a page shows or reads aloud: no script data, no data-company values, no ?company= links.
+const shownText = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/data-company="[^"]*"/g, '').replace(/company=Company[^"&]*/g, '');
+// The company dropdown, on the tracker and the embed: every company with its count, most
+// escapes first, "Not named" last; the counts add up. Both have the clickable color key.
+// The site shows "Not named", never the data value "Company not named".
+for (const [name, html, keyId] of [['index.html', index, 'chart-key'], ['embed/index.html', embedHtml, 'em-key']]) {
+  const opts = [...html.matchAll(/<li class="cpick-opt"[^>]*data-company="([^"]+)"[^>]*>[\s\S]*?\((\d+)\)<\/li>/g)].map((m) => ({ company: m[1], n: Number(m[2]) }));
+  const total = opts.reduce((s, o) => s + o.n, 0);
+  if (total !== incidents.length) problems.push(`${name}: the company dropdown counts add up to ${total}, not ${incidents.length}.`);
+  const named = opts.filter((o) => o.company !== 'Company not named');
+  if (named.some((o, i) => i > 0 && o.n > named[i - 1].n)) problems.push(`${name}: the company dropdown is not sorted by escape count.`);
+  const nn = opts.findIndex((o) => o.company === 'Company not named');
+  if (nn >= 0 && nn !== opts.length - 1) problems.push(`${name}: "Not named" is not last in the company dropdown.`);
+  if (!new RegExp(`<ul class="chart-key" id="${keyId}"`).test(html)) problems.push(`${name}: the color key is missing.`);
+  if (shownText(html).includes('Company not named')) problems.push(`${name}: shows "Company not named"; the site shows "Not named".`);
 }
+if (shownText(listHtml).includes('Company not named')) problems.push('list/index.html: shows "Company not named"; the site shows "Not named".');
 // List page controls need JavaScript, so they start hidden. Every row carries its search text.
 if (!/<form class="list-controls" id="list-controls"[^>]*\bhidden\b/.test(listHtml)) problems.push('list/index.html: the search and sort controls must start hidden.');
 if ((tbody.match(/<tr data-search="/g) || []).length !== incidents.length) problems.push('list/index.html: a row has no search text.');

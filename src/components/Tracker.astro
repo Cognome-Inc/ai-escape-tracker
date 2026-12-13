@@ -6,14 +6,15 @@
 import { todayUTC } from '../lib/dates';
 import { getIncidents, incidentPath, LIVE_URL } from '../lib/incidents';
 import { METHODS, METHOD_KEYS } from '../lib/methods';
-import { companyColor } from '../lib/companies';
+import CompanyPicker from './CompanyPicker.astro';
+import CompanyKey from './CompanyKey.astro';
 import {
   CHART_START,
   chartPath,
   daysSinceLastEscape,
   lastCounted,
   layoutChart,
-  orderCompanies,
+  companiesByCount,
   renderChartSvg,
   renderSizeKey,
   toPoint,
@@ -42,11 +43,9 @@ for (const p of points) {
 
 const days = daysSinceLastEscape(points, today);
 const digits = days === null ? '--' : String(days).padStart(2, '0');
-const companies = orderCompanies(points.map((p) => p.company));
-// The company dropdown and the color key list companies by escape count, most first.
-const counts = new Map<string, number>();
-for (const p of points) counts.set(p.company, (counts.get(p.company) ?? 0) + 1);
-const byCount = [...companies].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || companies.indexOf(a) - companies.indexOf(b));
+// The company dropdown and the color key list companies by escape count, most first,
+// with "Not named" last.
+const { companies: byCount, counts } = companiesByCount(points);
 const end = today.slice(0, 7);
 const layout = points.length ? layoutChart(points, { width: 1000, height: 440, start: CHART_START, end }) : null;
 const hrefOf = (p: Point) => chartPath(base, p.id);
@@ -82,18 +81,7 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
     <div class="controls" id="controls" hidden>
       {/* The company filter: a dropdown with each company's color dot and escape count
           (src/scripts/company-picker.ts). A native <select> cannot show the dots. */}
-      <div class="cpick" id="cpick">
-        <span class="visually-hidden" id="cpick-label">Company</span>
-        <button type="button" class="cpick-btn" id="cpick-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="cpick-list" aria-labelledby="cpick-label cpick-value">
-          <span class="cpick-value" id="cpick-value">All companies</span>
-        </button>
-        <ul class="cpick-list" id="cpick-list" role="listbox" aria-labelledby="cpick-label" hidden>
-          <li class="cpick-opt" role="option" tabindex="-1" data-company="" aria-selected="true"><span class="cdot cdot-none" aria-hidden="true"></span>All companies</li>
-          {byCount.map((c) => (
-            <li class="cpick-opt" role="option" tabindex="-1" data-company={c} aria-selected="false"><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c} ({counts.get(c)})</li>
-          ))}
-        </ul>
-      </div>
+      <CompanyPicker companies={byCount} counts={counts} />
       <label class="select"><span class="visually-hidden">Escape method</span>
         <select id="f-method">
           <option value="" data-short="All methods">All escape methods</option>
@@ -133,20 +121,12 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
     </aside>
   </div>
 
+  {/* Under the chart, left-aligned on every screen: the color key; the size key on its own
+      line; on phones the tap prompt and the Cognome message; then the links row. */}
   <div class="chart-foot">
-    {/* The color key. With JavaScript each company becomes a button that filters the
-        chart, as the dropdown does. It wraps onto more lines as companies are added. */}
-    {points.length > 0 && (
-      <ul class="chart-key" id="chart-key" aria-label="Company colors">
-        {byCount.map((c) => (
-          <li data-company={c}><span class="key-item"><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{c === 'Company not named' ? 'Not named' : c}</span></li>
-        ))}
-      </ul>
-    )}
-    <div class="tap-row">
-      <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Tap any dot to see what happened.</span>
-      <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <a class="size-key-link" href={`${base}methodology/#7-reach`}>Dot size: how far it got</a></span>
-    </div>
+    {points.length > 0 && <CompanyKey companies={byCount} id="chart-key" />}
+    <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <a class="size-key-link" href={`${base}methodology/#7-reach`}>Dot size: how far it got</a></span>
+    <span class="chart-prompt-foot" id="chart-prompt-foot" hidden={!!sel}>Tap any dot to see what happened.</span>
     {/* On phones the Cognome message sits here, under the tap row. */}
     <div class="sales-line-slot" id="sales-line-slot"></div>
     <div class="foot-links">

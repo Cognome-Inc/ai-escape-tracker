@@ -3,7 +3,7 @@
 // and the browser script uses the same layout to redraw it with filters.
 
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3';
-import { COMPANY_NOT_NAMED, companyColor } from './companies';
+import { COMPANY_NOT_NAMED, companyColor, companyName } from './companies';
 import { DOT_OUTLINE, METHODS, type MethodKey } from './methods';
 import { chartDate, countingDate, countingNote } from './dates';
 
@@ -171,6 +171,22 @@ export function orderCompanies(companies: Iterable<string>): string[] {
     if (b === COMPANY_NOT_NAMED) return -1;
     return a.localeCompare(b);
   });
+}
+
+/**
+ * Companies by escape count, most first, with their counts. Ties keep
+ * orderCompanies' order. "Company not named" always comes last.
+ */
+export function companiesByCount(points: { company: string }[]): { companies: string[]; counts: Map<string, number> } {
+  const order = orderCompanies(points.map((p) => p.company));
+  const counts = new Map<string, number>();
+  for (const p of points) counts.set(p.company, (counts.get(p.company) ?? 0) + 1);
+  const companies = [...order].sort((a, b) => {
+    if (a === COMPANY_NOT_NAMED) return 1;
+    if (b === COMPANY_NOT_NAMED) return -1;
+    return (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || order.indexOf(a) - order.indexOf(b);
+  });
+  return { companies, counts };
 }
 
 export function esc(s: string): string {
@@ -411,7 +427,7 @@ const GRID = '#E4E3DE';
 const MUTED = '#6B6B66';
 
 export function dotAria(p: Point): string {
-  return `${p.title}. ${p.company}. ${p.dateLabel}. ${REACH_LABELS[p.reach]}. ${METHODS[p.method].label}. ${statusText(p.status)}.${p.hasStory ? ' Full story available.' : ''}`;
+  return `${p.title}. ${companyName(p.company)}. ${p.dateLabel}. ${REACH_LABELS[p.reach]}. ${METHODS[p.method].label}. ${statusText(p.status)}.${p.hasStory ? ' Full story available.' : ''}`;
 }
 
 /** Year labels at each January and at the first month. */

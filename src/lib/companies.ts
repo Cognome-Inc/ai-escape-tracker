@@ -21,6 +21,16 @@
 
 export const COMPANY_NOT_NAMED = 'Company not named';
 
+/**
+ * The name the site shows for a company. The data keeps "Company not named";
+ * the site shows "Not named" everywhere (James Green, 2026-12-12). The data
+ * files, ?company= links and the CSV and JSON keep the data value.
+ */
+export const NOT_NAMED_LABEL = 'Not named';
+export function companyName(company: string): string {
+  return company === COMPANY_NOT_NAMED ? NOT_NAMED_LABEL : company;
+}
+
 export const COMPANY_COLORS: Record<string, string> = {
   OpenAI: '#111111',
   Anthropic: '#EB6834',

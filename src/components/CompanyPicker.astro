@@ -1,0 +1,27 @@
+---
+// The company filter: a button that opens a listbox (src/scripts/company-picker.ts).
+// Each option shows the company's color dot and its escape count, most escapes
+// first, "Not named" last. A native <select> cannot show the dots. The tracker
+// and the embed both use it. It starts inside a hidden controls row: it needs
+// JavaScript.
+import { companyColor, companyName } from '../lib/companies';
+
+interface Props {
+  companies: string[];
+  counts: Map<string, number>;
+}
+const { companies, counts } = Astro.props;
+---
+
+<div class="cpick" id="cpick">
+  <span class="visually-hidden" id="cpick-label">Company</span>
+  <button type="button" class="cpick-btn" id="cpick-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="cpick-list" aria-labelledby="cpick-label cpick-value">
+    <span class="cpick-value" id="cpick-value">All companies</span>
+  </button>
+  <ul class="cpick-list" id="cpick-list" role="listbox" aria-labelledby="cpick-label" hidden>
+    <li class="cpick-opt" role="option" tabindex="-1" data-company="" aria-selected="true"><span class="cdot cdot-none" aria-hidden="true"></span>All companies</li>
+    {companies.map((c) => (
+      <li class="cpick-opt" role="option" tabindex="-1" data-company={c} aria-selected="false"><span class="cdot" style={`background:${companyColor(c)}`} aria-hidden="true"></span>{companyName(c)} ({counts.get(c)})</li>
+    ))}
+  </ul>
+</div>

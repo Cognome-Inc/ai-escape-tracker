@@ -5,7 +5,7 @@
 import { easeCubicOut, select } from 'd3';
 // Registers selection.transition(); the bundler would otherwise drop it.
 import 'd3-transition';
-import { companyColor } from '../lib/companies';
+import { companyColor, companyName } from '../lib/companies';
 import { METHODS } from '../lib/methods';
 import {
   chartPath,
@@ -25,6 +25,7 @@ import { renderPanel } from '../lib/panel';
 import { copyCite, fillCites } from './cite';
 import { embedCode } from '../lib/embed';
 import { initCompanyPicker, type CompanyPicker } from './company-picker';
+import { initCompanyKey } from './company-key';
 import { todayUTC } from '../lib/dates';
 
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,29 +264,14 @@ function initTracker(data: Data) {
   // Pressing the picked company again shows all companies. A company with no
   // dots under the method and events filters leaves the key.
   const keyEl = document.getElementById('chart-key');
-  const keyBtns: HTMLButtonElement[] = [];
-  keyEl?.querySelectorAll<HTMLLIElement>('li').forEach((li) => {
-    const item = li.querySelector('.key-item');
-    if (!item) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'key-btn';
-    b.dataset.company = li.dataset.company ?? '';
-    b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = item.innerHTML;
-    item.replaceWith(b);
-    keyBtns.push(b);
-  });
+  const companyKey = keyEl ? initCompanyKey(keyEl, (c) => { setCompany(c); nextLine(); applyFilters(); }) : null;
   function paintKey(_list: Point[]) {
-    if (!keyEl) return;
     const shown = new Set(
       data.points
         .filter((p) => (!state.method || p.method === state.method) && (!state.status || p.status.includes(state.status as Point['status'][number])))
         .map((p) => p.company),
     );
-    keyEl.querySelectorAll<HTMLElement>('li').forEach((li) => { li.hidden = !shown.has(li.dataset.company ?? ''); });
-    keyEl.classList.toggle('has-pick', !!state.company);
-    keyBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.company === state.company ? 'true' : 'false'));
+    companyKey?.paint(shown, state.company);
   }
   let tourHook: (() => void) | null = null;
 
@@ -576,9 +562,6 @@ function initTracker(data: Data) {
   };
   const cpick = document.getElementById('cpick');
   if (cpick) picker = initCompanyPicker(cpick, (c) => { setCompany(c); nextLine(); applyFilters(); });
-  keyBtns.forEach((b) =>
-    b.addEventListener('click', () => { setCompany(state.company === b.dataset.company ? '' : b.dataset.company ?? ''); nextLine(); applyFilters(); }),
-  );
   // Phones read "All methods"; wide screens "All escape methods".
   const methodAll = document.querySelector<HTMLOptionElement>('#f-method option[data-short]');
   const methodLong = methodAll?.textContent ?? '';
@@ -599,7 +582,7 @@ function initTracker(data: Data) {
     if (!p) return;
     card.innerHTML =
       `<p class="hc-title">${esc(p.title)}</p>` +
-      `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(p.company)} · ${esc(p.dateLabel)}</p>` +
+      `<p class="hc-company"><span class="cdot" style="background:${companyColor(p.company)}"></span>${esc(companyName(p.company))} · ${esc(p.dateLabel)}</p>` +
       `<dl><dt>How far</dt><dd>${p.reach} of 5: ${esc(REACH_LABELS[p.reach])}</dd>` +
       `<dt>Method</dt><dd>${esc(METHODS[p.method].label)}</dd>` +
       `<dt>Status</dt><dd>${esc(statusText(p.status))}</dd></dl>`;
@@ -645,7 +628,7 @@ function initTracker(data: Data) {
     try { ({ startStory } = await import('./story')); } catch { return false; }
     hideCard();
     const info = data.stories[p.storyId];
-    const company = byId.get(p.storyId)?.company ?? p.company;
+    const company = companyName(byId.get(p.storyId)?.company ?? p.company);
     const frame = params.get('frame') ? Number(params.get('frame')) : undefined;
     const handle = startStory(document.getElementById('story')!, {
       id: p.storyId,

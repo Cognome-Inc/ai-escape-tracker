@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import sharp from 'sharp';
 import { formatDate } from '../../../lib/dates';
 import { getIncidents, type Incident } from '../../../lib/incidents';
-import { companyColor } from '../../../lib/companies';
+import { companyColor, companyName } from '../../../lib/companies';
 import { companyLabel, REACH_LABELS } from '../../../lib/chart';
 
 export async function getStaticPaths() {
@@ -26,7 +26,7 @@ function wrap(text: string, max: number): string[] {
 
 export const GET: APIRoute = async ({ props }) => {
   const d = (props as { incident: Incident }).incident.data;
-  const company = companyLabel(d.ai_company);
+  const company = companyName(companyLabel(d.ai_company));
   const lines = wrap(d.title, 34).slice(0, 4);
   const kicker = d.story || d.story_link ? 'THE STORY' : 'INCIDENT';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
