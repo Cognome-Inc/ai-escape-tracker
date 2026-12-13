@@ -1,28 +1,38 @@
 ---
-// Changelog: every incident added to or changed on the site, newest first.
+// Changelog: every change to the site's incidents and rules, newest first.
 // Built from src/data/changelog.json. DRAFT copy: James to review.
 import Base from '../layouts/Base.astro';
 import { getIncidents, incidentPath } from '../lib/incidents';
-import { getChanges } from '../lib/changelog';
+import { CHANGE_KINDS, CHANGE_LABEL, getChanges, type Change } from '../lib/changelog';
 import { formatDate } from '../lib/dates';
 
 const base = import.meta.env.BASE_URL;
 const incidents = await getIncidents();
 const changes = getChanges(incidents);
+const order = (c: Change) => CHANGE_KINDS.indexOf(c.change);
 const days = [...new Set(changes.map((c) => c.date))].map((date) => ({
   date,
   items: changes.filter((c) => c.date === date).sort((a, b) =>
-    a.change === b.change ? b.id.localeCompare(a.id) : a.change === 'added' ? -1 : 1),
+    order(a) === order(b) ? (b.id ?? '').localeCompare(a.id ?? '') : order(a) - order(b)),
 }));
+const countLine = (items: Change[]) => {
+  const n = (k: Change['change']) => items.filter((c) => c.change === k).length;
+  return [
+    n('added') && `${n('added')} added`,
+    n('updated') && `${n('updated')} updated`,
+    n('removed') && `${n('removed')} removed`,
+    n('methodology') && `${n('methodology') === 1 ? '1 methodology change' : `${n('methodology')} methodology changes`}`,
+  ].filter(Boolean).join(', ');
+};
 ---
 
-<Base title="Changelog" description="Every incident added to or changed on the AI Escape Tracker, with the date of the change.">
+<Base title="Changelog" description="Every incident added to, changed on or removed from the AI Escape Tracker, and every change to its rules, with the date of the change.">
   <section class="hero">
     <div class="wrap">
       <p class="eyebrow">AI Escape Tracker</p>
       <h1>Changelog</h1>
       <p class="lede">
-        Every incident we add or change, with the date the change went on the site. The newest changes come first.
+        Every incident we add, change or remove, and every change to our rules, with the date the change went on the site. The newest changes come first.
         These dates are when the tracker changed, not when the escapes happened.
       </p>
       <p class="lede"><a href={`${base}feed.xml`}>Follow the same list by RSS</a> · <a href={base}>Back to the tracker</a></p>
@@ -32,19 +42,44 @@ const days = [...new Set(changes.map((c) => c.date))].map((date) => ({
     {days.map((d) => (
       <section class="panel" aria-labelledby={`d-${d.date}`}>
         <h2 id={`d-${d.date}`}><time datetime={d.date}>{formatDate(d.date)}</time></h2>
-        <p class="changelog-count">
-          {[
-            d.items.filter((c) => c.change === 'added').length && `${d.items.filter((c) => c.change === 'added').length} added`,
-            d.items.filter((c) => c.change === 'updated').length && `${d.items.filter((c) => c.change === 'updated').length} updated`,
-          ].filter(Boolean).join(', ')}
-        </p>
+        {countLine(d.items) && <p class="changelog-count">{countLine(d.items)}</p>}
         <ul class="changelog-list">
           {d.items.map((c) => (
-            <li data-change-id={c.id} data-change={c.change}>
-              <span class="change-meta"><span class={`change-kind change-${c.change}`}>{c.change === 'added' ? 'Added' : 'Updated'}</span> · <span class="incident-id">{c.id}</span></span>
-              <a href={incidentPath(base, c.incident.id)}>{c.incident.data.title}</a>
-              {c.note && <span class="change-note">{c.note}</span>}
-            </li>
+            c.change === 'launched' ? (
+              <li data-change="launched" data-launch-count={c.ids!.length}>
+                <span class="change-meta"><span class="change-kind change-launched">Launched</span></span>
+                <span class="change-text">The tracker launched with {c.ids!.length} incidents.</span>
+                {c.note && <span class="change-note">{c.note}</span>}
+                <details class="change-launch-list">
+                  <summary>See the {c.ids!.length} incidents</summary>
+                  <ul>
+                    {c.incidents!.map((i) => (
+                      <li><span class="incident-id">{i.data.incident_id}</span> <a href={incidentPath(base, i.id)}>{i.data.title}</a></li>
+                    ))}
+                    {c.ids!.filter((id) => !c.incidents!.some((i) => i.data.incident_id === id)).map((id) => (
+                      <li><span class="incident-id">{id}</span> Removed later. See below.</li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ) : c.change === 'methodology' ? (
+              <li data-change="methodology">
+                <span class="change-meta"><span class="change-kind change-methodology">Methodology</span></span>
+                <a href={`${base}methodology/`}>{c.note}</a>
+              </li>
+            ) : c.change === 'removed' ? (
+              <li data-change-id={c.id} data-change="removed">
+                <span class="change-meta"><span class="change-kind change-removed">Removed</span> · <span class="incident-id">{c.id}</span></span>
+                <span class="change-text">{c.title}</span>
+                <span class="change-note">{c.note}</span>
+              </li>
+            ) : (
+              <li data-change-id={c.id} data-change={c.change}>
+                <span class="change-meta"><span class={`change-kind change-${c.change}`}>{CHANGE_LABEL[c.change]}</span> · <span class="incident-id">{c.id}</span></span>
+                <a href={incidentPath(base, c.incident!.id)}>{c.incident!.data.title}</a>
+                {c.note && <span class="change-note">{c.note}</span>}
+              </li>
+            )
           ))}
         </ul>
       </section>

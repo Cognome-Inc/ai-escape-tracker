@@ -2,14 +2,14 @@
 // views of the tracker are left out: each incident has its own page.
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
-import { getChanges } from '../lib/changelog';
+import { changeIds, getChanges } from '../lib/changelog';
 
 export const GET: APIRoute = async () => {
   const incidents = await getIncidents();
   const changes = getChanges(incidents);
   const latest = changes[0]?.date;
   // Changes run newest first, so the first match is the incident's latest change.
-  const lastChange = (id: string) => changes.find((c) => c.id === id)?.date;
+  const lastChange = (id: string) => changes.find((c) => changeIds(c).includes(id))?.date;
   const pages: { loc: string; lastmod?: string }[] = [
     { loc: SITE_URL, lastmod: latest },
     { loc: `${SITE_URL}list/`, lastmod: latest },

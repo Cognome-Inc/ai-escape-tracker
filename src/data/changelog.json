@@ -42,178 +42,44 @@
     "change": "added"
   },
   {
-    "date": "2026-12-05",
-    "id": "AET-040",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-039",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-038",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-037",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-036",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-034",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-032",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-031",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-030",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-029",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-027",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-026",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-025",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-024",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-023",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-022",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-021",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-020",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-018",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-017",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-016",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-015",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-014",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-013",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-012",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-011",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-010",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-008",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-007",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-006",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-005",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-004",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-003",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-002",
-    "change": "added"
-  },
-  {
-    "date": "2026-11-29",
-    "id": "AET-001",
-    "change": "added"
+    "date": "2026-12-08",
+    "change": "launched",
+    "ids": [
+      "AET-001",
+      "AET-002",
+      "AET-003",
+      "AET-004",
+      "AET-005",
+      "AET-006",
+      "AET-007",
+      "AET-008",
+      "AET-010",
+      "AET-011",
+      "AET-012",
+      "AET-013",
+      "AET-014",
+      "AET-015",
+      "AET-016",
+      "AET-017",
+      "AET-018",
+      "AET-020",
+      "AET-021",
+      "AET-022",
+      "AET-023",
+      "AET-024",
+      "AET-025",
+      "AET-026",
+      "AET-027",
+      "AET-029",
+      "AET-030",
+      "AET-031",
+      "AET-032",
+      "AET-034",
+      "AET-036",
+      "AET-037",
+      "AET-038",
+      "AET-039",
+      "AET-040"
+    ]
   }
 ]

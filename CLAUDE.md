@@ -246,8 +246,14 @@ Motion:
 ## Data files and feeds
 
 - `/incidents.json` and `/incidents.csv` hold every incident, newest first, in the chart's order. The CSV has one row per incident; lists are joined with "; ". It starts with a byte order mark, so spreadsheet programs read it as UTF-8.
-- `/feed.xml` is an RSS feed of new and updated incidents. `/sitemap.xml` lists the home page, the list, About, the Changelog and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
-- `src/data/changelog.json` records every incident added to or changed on the site: `date`, `id` (the incident ID), `change` (`added` or `updated`) and `note` (required with `updated`). Add an entry in the same pull request as the change. Use the day the change is merged. `getChanges` (`src/lib/changelog.ts`) fails the build if an entry names an unknown ID, if an incident has no single `added` entry, or if a date is malformed or in the future. The RSS feed, the sitemap, the structured data, the "Updated" line and the Changelog page (`/changelog/`, linked from both footers) read it.
+- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
+- `src/data/changelog.json` records every change to the incidents and the rules. Each entry has a `date` and a `change` type:
+  - `launched`: `ids`, the incidents the site launched with on December 8, 2026. James Green replaced the November 29 and December 5 entries with this one on 2026-12-12: the live site showed no incidents before the launch.
+  - `added`: `id`.
+  - `updated`: `id` and `note`, which says what changed.
+  - `removed`: `id`, `title` (the incident's title) and `note`, the reason. The ID is retired. Never reuse it.
+  - `methodology`: `note`, a change to the rules in METHODOLOGY.md.
+- Add an entry in the same pull request as the change. Use the day the change is merged. `getChanges` (`src/lib/changelog.ts`) fails the build if an entry is malformed, names an unknown ID, if a removed ID is published again, if an incident is not added exactly once (by the launch or an `added` entry), or if a date is malformed or in the future. The RSS feed, the sitemap, the structured data, the "Updated" line and the Changelog page (`/changelog/`, linked from both footers) read it.
 - The home page carries schema.org `Dataset` markup (`src/lib/structured-data.ts`). Incident pages carry `Article` markup.
 - `check:static` fails if the CSV, the feed, the sitemap or llms.txt is missing an incident, if the Changelog page does not show every changelog entry, if the "Updated" line is missing or shows the wrong date or count, or if an incident page or `/chart/<id>/` page has no "Cite this" box.
 

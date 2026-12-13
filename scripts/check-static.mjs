@@ -125,9 +125,19 @@ const changelogFile = path.join(site, 'changelog', 'index.html');
 if (!existsSync(changelogFile)) problems.push('changelog/index.html: missing.');
 else {
   const page = readFileSync(changelogFile, 'utf8');
-  const shown = (page.match(/data-change-id="AET-\d{3,}"/g) || []).length;
+  const shown = (page.match(/<li data-change(?:-id="[^"]+")?(?: data-change)?="/g) || []).length;
   if (shown !== changelog.length) problems.push(`changelog/index.html: shows ${shown} changes, not the ${changelog.length} in changelog.json.`);
-  for (const c of changelog) if (!page.includes(`data-change-id="${c.id}" data-change="${c.change}"`)) problems.push(`changelog/index.html: no ${c.change} line for ${c.id}.`);
+  for (const c of changelog) {
+    if (c.change === 'launched') {
+      if (!page.includes(`data-change="launched" data-launch-count="${c.ids.length}"`)) problems.push(`changelog/index.html: no launch line with ${c.ids.length} incidents.`);
+    } else if (c.change === 'methodology') {
+      if (!page.includes('data-change="methodology"')) problems.push('changelog/index.html: no methodology line.');
+    } else if (!page.includes(`data-change-id="${c.id}" data-change="${c.change}"`)) problems.push(`changelog/index.html: no ${c.change} line for ${c.id}.`);
+  }
+  // A removed ID is retired for good.
+  for (const c of changelog.filter((x) => x.change === 'removed')) {
+    if (incidents.some((i) => i.incident_id === c.id)) problems.push(`${c.id} was removed, but a published incident uses it again. Never reuse a removed ID.`);
+  }
 }
 for (const page of [['index.html'], ['list', 'index.html'], ['about', 'index.html'], ['changelog', 'index.html']]) {
   const file = path.join(site, ...page);

@@ -660,3 +660,8 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
 .change-meta { display: block; font-size: 0.875rem; color: #5F6F78; }
 .change-kind { font-family: var(--font-label); font-weight: 600; color: var(--text); }
 .change-note { display: block; margin-top: 2px; color: #5F6F78; font-size: 0.9375rem; }
+.change-text { display: block; }
+.change-launch-list { margin-top: 6px; font-size: 0.9375rem; }
+.change-launch-list summary { cursor: pointer; }
+.change-launch-list ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.change-launch-list li { padding: 3px 0; border: 0; }

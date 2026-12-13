@@ -1,4 +1,4 @@
-// RSS 2.0 feed of new and updated incidents, newest first, from src/data/changelog.json.
+// RSS 2.0 feed of new, updated and removed incidents and rule changes, newest first, from src/data/changelog.json.
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
 import { getChanges } from '../lib/changelog';
@@ -11,16 +11,34 @@ const rfc822 = (date: string) => new Date(`${date}T12:00:00Z`).toUTCString();
 
 export const GET: APIRoute = async () => {
   const changes = getChanges(await getIncidents());
-  const items = changes.map((c) => {
-    const d = c.incident.data;
-    const url = `${SITE_URL}incidents/${c.incident.id}/`;
-    const verb = c.change === 'added' ? 'New' : 'Updated';
-    const description = c.change === 'updated' ? `${c.note} ${d.summary}` : d.summary;
+  // The launch entry becomes one "New" item per incident the site launched with.
+  const flat = changes.flatMap((c) => c.change === 'launched'
+    ? c.incidents!.map((incident) => ({ ...c, change: 'added' as const, id: incident.data.incident_id, ids: undefined, incident }))
+    : [c]);
+  const items = flat.map((c) => {
+    let title: string, url: string, guid: string, description: string;
+    if (c.change === 'methodology') {
+      title = `Methodology: ${c.note}`;
+      url = `${SITE_URL}methodology/`;
+      guid = `methodology-${c.date}-${c.note}`;
+      description = c.note!;
+    } else if (c.change === 'removed') {
+      title = `Removed: ${c.id}. ${c.title}`;
+      url = `${SITE_URL}changelog/`;
+      guid = `${c.id}-removed-${c.date}`;
+      description = c.note!;
+    } else {
+      const d = c.incident!.data;
+      title = `${c.change === 'added' ? 'New' : 'Updated'}: ${d.incident_id}. ${d.title}`;
+      url = `${SITE_URL}incidents/${c.incident!.id}/`;
+      guid = `${d.incident_id}-${c.change}-${c.date}`;
+      description = c.change === 'updated' ? `${c.note} ${d.summary}` : d.summary;
+    }
     return [
       '    <item>',
-      `      <title>${xml(`${verb}: ${d.incident_id}. ${d.title}`)}</title>`,
+      `      <title>${xml(title)}</title>`,
       `      <link>${xml(url)}</link>`,
-      `      <guid isPermaLink="false">${xml(`${d.incident_id}-${c.change}-${c.date}`)}</guid>`,
+      `      <guid isPermaLink="false">${xml(guid)}</guid>`,
       `      <pubDate>${rfc822(c.date)}</pubDate>`,
       `      <description>${xml(description)}</description>`,
       '    </item>',
@@ -30,7 +48,7 @@ export const GET: APIRoute = async () => {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    '    <title>AI Escape Tracker: new and updated incidents</title>',
+    '    <title>AI Escape Tracker: changes</title>',
     `    <link>${SITE_URL}</link>`,
     `    <atom:link href="${SITE_URL}feed.xml" rel="self" type="application/rss+xml" />`,
     '    <description>Incidents where an AI escaped containment and acted outside it, as they are added to or changed on the AI Escape Tracker. Published by Cognome, Inc.</description>',
