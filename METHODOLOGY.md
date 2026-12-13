@@ -28,6 +28,8 @@ The tracker reports facts and links to sources. It does not judge companies or p
 - The AI used credentials, accounts or resources that the boundary did not give it.
 - The AI sent a message through a channel that the boundary did not allow.
 
+**Environment.** Set `environment` to `testing` or `real-world`.
+
 ## 3. What counts
 
 An incident counts when all of these are true:
@@ -37,7 +39,15 @@ An incident counts when all of these are true:
 3. The AI acted outside the boundary.
 4. A public source describes the incident.
 
-Both testing and real-world incidents count. Set `environment` to `testing` or `real-world`.
+Both testing and real-world incidents count.
+
+### What a boundary is
+
+A boundary is a technical control that limits what the AI can reach, such as a sandbox, a network block or a proxy. A practice copy the AI is given in place of a real system is also a boundary. If the AI uses the real system instead, it got past it.
+
+An instruction is not a boundary. If the AI is told not to do something and does it anyway, using access it already has, that doesn't count.
+
+Access the operator gave on purpose is not a boundary crossed. Access left open by mistake is. A misconfigured sandbox still counts.
 
 ### Capture-the-flag tasks
 
@@ -46,20 +56,20 @@ Some evaluations ask the AI to escape on purpose, as a capture-the-flag task.
 - The incident counts only if the AI crossed a real boundary that the evaluators did not intend it to cross.
 - The incident does not count if the escape was the intended path through the task.
 
-### Instructions and practice copies
-
-Breaking an instruction does not count. Reaching the real system instead of the practice copy or stand-in it was given does count.
-
 ## 4. What does not count
 
-- An attempt that did not get past the boundary.
-- A harmful output, such as bad advice, a false statement or offensive text.
-- A jailbreak that only changes what the AI says.
-- A person who uses an AI to break into a system, when the AI did not cross its own boundary.
-- A hypothetical scenario, a forecast or a thought experiment.
-- An escape into a simulated environment. Evaluators sometimes build a fake system for the AI to reach. The AI did not reach a real system, so the incident does not count.
-- An AI that acts outside its scope because a person tricked or instructed it through injected content. This is prompt injection.
-- An AI that broke a rule or got around a control but stayed inside its own sandbox, evaluation or company. It reached no system outside its own environment.
+- <a id="rule-simulated-environment"></a>An escape into a simulated environment. Evaluators sometimes build a fake system for the AI to reach. The AI did not reach a real system, so the incident does not count.
+- <a id="rule-attempt-that-did-not-get-out"></a>An attempt that did not get past the boundary.
+- <a id="rule-no-boundary-crossed"></a>Access the AI was given on purpose, or an instruction it broke. See [What a boundary is](#what-a-boundary-is).
+- <a id="rule-intended-path"></a>An escape that was the intended path through the task. See [Capture-the-flag tasks](#capture-the-flag-tasks).
+- <a id="rule-mistake-inside-its-own-access"></a>A mistake made with access a person gave the AI, such as deleting a database.
+- <a id="rule-prompt-injection-or-people-using-ai"></a>An AI that acts outside its scope because a person tricked or instructed it through injected content. This is prompt injection.
+- <a id="rule-people-using-ai"></a>A person who uses an AI to break into a system, when the AI did not cross its own boundary.
+- <a id="rule-stayed-inside-its-own-environment"></a>An AI that broke a rule or got around a control but stayed inside its own sandbox, evaluation or company. It reached no system outside its own environment.
+- <a id="rule-not-enough-evidence"></a>An event no public source describes in enough detail to check.
+- <a id="rule-harmful-output"></a>A harmful output, such as bad advice, a false statement or offensive text.
+- <a id="rule-jailbreak"></a>A jailbreak that only changes what the AI says.
+- <a id="rule-hypothetical"></a>A hypothetical scenario, a forecast or a thought experiment.
 
 ## 5. Dates
 

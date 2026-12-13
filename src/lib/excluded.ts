@@ -15,17 +15,12 @@ export const EXCLUDED_RULES = [
 ] as const;
 export type ExcludedRule = (typeof EXCLUDED_RULES)[number];
 
-/** The section of METHODOLOGY.md each rule comes from, as an anchor on /methodology/. */
-export const RULE_SECTION: Record<ExcludedRule, string> = {
-  'Simulated environment': '4-what-does-not-count',
-  'Attempt that did not get out': '4-what-does-not-count',
-  'No boundary crossed': '3-what-counts',
-  'Intended path': 'capture-the-flag-tasks',
-  'Mistake inside its own access': '3-what-counts',
-  'Prompt injection or people using AI': '4-what-does-not-count',
-  'Stayed inside its own environment': '4-what-does-not-count',
-  'Not enough evidence': '9-source-standards',
-};
+/**
+ * Each rule's own bullet in section 4 of METHODOLOGY.md, as an anchor on
+ * /methodology/. The bullets carry these ids and run in EXCLUDED_RULES order.
+ */
+export const ruleAnchor = (rule: ExcludedRule): string =>
+  'rule-' + rule.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export interface Excluded {
   title: string;

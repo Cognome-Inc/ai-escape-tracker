@@ -3,7 +3,7 @@
 // source and the reason. Built from src/data/excluded.json. James Green wrote
 // the intro on 2026-12-12; the number comes from the data.
 import Base from '../layouts/Base.astro';
-import { getExcluded, EXCLUDED_RULES, RULE_SECTION } from '../lib/excluded';
+import { getExcluded, EXCLUDED_RULES, ruleAnchor } from '../lib/excluded';
 import { formatDate } from '../lib/dates';
 
 const base = import.meta.env.BASE_URL;
@@ -35,7 +35,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
     {groups.map((g) => (
       <section class="panel" aria-labelledby={slug(g.rule)}>
         <h2 id={slug(g.rule)}>{g.rule} <span class="nc-count">{g.items.length}</span></h2>
-        <p class="nc-rule"><a href={`${base}methodology/#${RULE_SECTION[g.rule]}`}>The rule in the methodology</a></p>
+        <p class="nc-rule"><a href={`${base}methodology/#${ruleAnchor(g.rule)}`}>The rule in the methodology</a></p>
         <ul class="nc-list">
           {g.items.map((i) => (
             <li data-excluded>

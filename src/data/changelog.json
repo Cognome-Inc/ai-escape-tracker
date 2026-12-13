@@ -1,6 +1,11 @@
 [
   {
     "date": "2026-12-12",
+    "change": "methodology",
+    "note": "Added a definition of a boundary."
+  },
+  {
+    "date": "2026-12-12",
     "id": "AET-037",
     "change": "updated",
     "note": "Added Trajectory Labs' own report as a source. It names the model."

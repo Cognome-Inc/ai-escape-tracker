@@ -21,6 +21,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - An escape into a simulated environment does not count. If evaluators built the fake system that the AI reached, the AI did not reach a real system.
 - Prompt injection does not count. If a person tricked or instructed the AI through injected content and it then acted outside its scope, leave the incident out.
 - A capture-the-flag escape counts only if the AI crossed a real boundary that the evaluators did not intend it to cross. It does not count if the escape was the intended path through the task.
+- A boundary is a technical control, such as a sandbox, a network block or a proxy, or a practice copy the AI is given in place of a real system. An instruction is not a boundary. Access the operator gave on purpose is not a boundary crossed; access left open by mistake is. METHODOLOGY.md section 3, "What a boundary is", holds the text James Green approved on 2026-12-12.
 - METHODOLOGY.md holds the full rules. James Green decided every open question and approved it on 2026-12-05.
 
 ## Contact
@@ -247,10 +248,11 @@ Motion:
 
 - `/methodology/` renders METHODOLOGY.md at build time (`src/pages/methodology.astro`). Do not copy its text into the page: change METHODOLOGY.md. Links in METHODOLOGY.md must be absolute URLs, because the page renders them as they are. A quick-reference box above it shows the statuses and the reach scale with the dot sizes.
 - About, both footers and the dot-size key on the tracker link to it. The key links to `#7-reach`. Keep the section headings in METHODOLOGY.md as they are: the anchors come from them.
+- Section 4 of METHODOLOGY.md has one bullet for each heading on the excluded page, in the same order, each with its own anchor (`<a id="rule-…">`, built by `ruleAnchor` in `src/lib/excluded.ts`). Each heading's "The rule in the methodology" link points at its bullet. Bullets for things the excluded page does not list (harmful output, jailbreak, hypothetical) come after them. When you add a rule to `EXCLUDED_RULES`, add its bullet in the same place.
 - `/excluded/` ("What we excluded") lists the events we looked at and did not count, one line each, with the date, company, trackers that list it, the reason and a source link. The data lives in `src/data/excluded.json`. `getExcluded` (`src/lib/excluded.ts`) fails the build on a malformed entry. Each entry has one `rule` from `EXCLUDED_RULES`, which groups the page. James Green wrote the intro on 2026-12-12; the number in it comes from the data.
 - Moving an event between the excluded list and the candidates is James Green's call. Bring it to him; do not move it yourself.
 - When James Green excludes a candidate or a tracker entry, add it to `excluded.json` with a source you opened.
-- `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, if the excluded page does not show every entry or its intro has the wrong number, or if the home page's line under the chart or either footer does not link to it.
+- `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, if the excluded page does not show every entry or its intro has the wrong number, if a section 4 bullet is missing or out of order, if an excluded heading does not link to its own bullet, or if the home page's line under the chart or either footer does not link to it.
 
 ## Data files and feeds
 

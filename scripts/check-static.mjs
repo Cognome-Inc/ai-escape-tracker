@@ -125,6 +125,18 @@ else {
   const page = readFileSync(methodFile, 'utf8');
   for (const id of ['7-reach', '8-statuses']) if (!page.includes(`id="${id}"`)) problems.push(`methodology/index.html: no section #${id}.`);
   for (const s of ['Escaped', 'Reported', 'Disputed', 'Borderline']) if (!page.includes(`>${s}<`)) problems.push(`methodology/index.html: the status ${s} is missing.`);
+  // Section 4 has one bullet per excluded-page heading, each with its own anchor, in the same order.
+  if (!page.includes('id="what-a-boundary-is"')) problems.push('methodology/index.html: no "What a boundary is" section.');
+  const rules = [...readFileSync(path.join(root, 'src', 'lib', 'excluded.ts'), 'utf8').matchAll(/^  '([^']+)',$/gm)].map((m) => m[1]);
+  const anchor = (r) => 'rule-' + r.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const at = rules.map((r) => page.indexOf(`id="${anchor(r)}"`));
+  rules.forEach((r, n) => { if (at[n] < 0) problems.push(`methodology/index.html: no bullet with id="${anchor(r)}" for "${r}".`); });
+  if (at.every((x) => x >= 0) && at.some((x, n) => n && x < at[n - 1])) problems.push('methodology/index.html: the section 4 bullets are not in the order of the excluded page headings.');
+  const ex = path.join(site, 'excluded', 'index.html');
+  if (existsSync(ex)) {
+    const exPage = readFileSync(ex, 'utf8');
+    for (const r of rules) if (exPage.includes(`<h2 id="${anchor(r).slice(5)}"`) && !exPage.includes(`methodology/#${anchor(r)}"`)) problems.push(`excluded/index.html: the "${r}" heading does not link to its own bullet.`);
+  }
 }
 if (!/class="size-key-link" href="[^"]*\/methodology\/#7-reach"/.test(index)) problems.push('index.html: the dot-size key does not link to the reach scale.');
 const aboutPage = readFileSync(path.join(site, 'about', 'index.html'), 'utf8');
