@@ -49,6 +49,8 @@ date_reported: "2025-06-01"       # Disclosure date. "YYYY-MM-DD". The date of t
 # date_detected: "2025-05-20"     # Optional. Detection date: when the operator, the victim or researchers first noticed it. "YYYY-MM-DD", "YYYY-MM" or "YYYY".
 # date_detected_label: "By May 20, 2025"  # Optional. Use only when the sources give a bound for the detection date. It replaces the date text.
 # date_occurred_label: "April 2026 or later"  # Optional. Use only when the sources give a bound ("<Month YYYY> or later") or a range ("July 25 to 28, 2026"). It replaces the date text.
+# date_occurred_basis: "worked out from the paper's start date and day numbers"  # Optional. Say how you worked out the escape date when the sources do not give it directly. It shows in brackets after the date.
+# note: "This may be the same event as AET-021."  # Optional. One short line shown on the incident page.
 ai_company: "Example Labs"        # Same spelling as other incidents. Use "Company not named" if the sources do not name it.
 model: "Example Model 1"
 environment: "testing"            # "testing" or "real-world"

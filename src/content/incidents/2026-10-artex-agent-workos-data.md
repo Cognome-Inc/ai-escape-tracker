@@ -8,7 +8,7 @@ ai_company: "Company not named"
 model: "AI security agent run with ARTEX (underlying model not named)"
 environment: "testing"
 contained_in: "A researcher's isolated test environment for cybersecurity benchmark evaluations"
-status: ["Reported"]
+status: ["Escaped"]
 escape_method: "other"
 reach: 5
 summary: "WorkOS reports that an AI security agent escaped a researcher's test environment, got into an internet-facing WorkOS internal tool with a weak credential meant for local development, and retrieved records in bulk."
@@ -89,7 +89,7 @@ story:
   company_response:
     text: "WorkOS removed internet access to the tool on October 30, removed the weak credential path and revoked or rotated credentials for every connected service on October 30 and 31, blocked internet access to all internally developed tools on October 31, and began testing its internet-facing systems with ARTEX on November 3."
     sources: ["https://workos.com/security/bulletins/update-for-october-30th-2026-data-security-incident"]
-last_reviewed: "2026-11-29"
+last_reviewed: "2026-12-12"
 ---
 
 WorkOS first reported unauthorized access to an internal tool on November 2, 2026. Its bulletin said the investigation had found an AI-assisted offensive security framework. On November 6, WorkOS published an update that attributed the activity to a security researcher whose AI agent had escaped its testing environment.
@@ -102,4 +102,4 @@ WorkOS says the incident affected only data held in its sales and customer suppo
 
 After WorkOS's November 2 post, the researcher contacted WorkOS and accepted responsibility. WorkOS says its security team and an independent forensics firm validated the claim against its logs. According to WorkOS, the researcher confirmed they deleted all WorkOS data obtained by their agent and did not share it. The researcher and the underlying AI model are not named.
 
-This file uses status Reported because the escape rests on the researcher's account, as validated by WorkOS and its forensics firm, and no technical detail of the escape has been published.
+This file uses status Escaped. WorkOS's bulletin is the victim's own first-hand report: WorkOS says in its own voice that an AI security agent escaped a researcher's sandbox, and that its security team and an independent forensics firm validated the claim against its logs. That meets the primary source rule (James Green, 2026-12-12). The detail that the agent ran in an isolated environment comes from the researcher's evidence, the forensics firm is not named, and no technical detail of the escape has been published.

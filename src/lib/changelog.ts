@@ -35,6 +35,10 @@ export interface Change extends ChangeEntry {
 }
 
 /** Every incident ID a change touches. */
+/** The title a removed incident had, from its "removed" entry. */
+export const removedTitle = (id: string): string | undefined =>
+  (changelog as ChangeEntry[]).find((e) => e.change === 'removed' && e.id === id)?.title;
+
 export const changeIds = (c: ChangeEntry): string[] => c.ids ?? (c.id ? [c.id] : []);
 
 /** IDs that were removed. They are retired: no incident may use them again. */

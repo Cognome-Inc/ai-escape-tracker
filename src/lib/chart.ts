@@ -78,6 +78,7 @@ export interface PointInput {
   reach: number;
   date_occurred: string;
   date_occurred_label?: string | undefined;
+  date_occurred_basis?: string | undefined;
   date_reported: string;
   summary: string;
   environment: 'testing' | 'real-world';

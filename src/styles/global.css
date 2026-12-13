@@ -792,3 +792,4 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
   .stat-table td.date:nth-child(4)::before { content: "Disclosed: "; }
   .stat-table td.num::after { content: " days"; }
 }
+.incident-note { margin: 0 0 16px; padding: 10px 14px; border-left: 2px solid var(--deep-purple); background: var(--lilac); color: var(--text); font-size: 0.9375rem; }

@@ -1,7 +1,7 @@
 // RSS 2.0 feed of new, updated and removed incidents and rule changes, newest first, from src/data/changelog.json.
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
-import { getChanges } from '../lib/changelog';
+import { getChanges, removedTitle } from '../lib/changelog';
 
 const xml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -27,6 +27,11 @@ export const GET: APIRoute = async () => {
       url = `${SITE_URL}changelog/`;
       guid = `${c.id}-removed-${c.date}`;
       description = c.note!;
+    } else if (!c.incident) {
+      title = `${c.change === 'added' ? 'New' : 'Updated'}: ${c.id}. ${removedTitle(c.id!)}`;
+      url = `${SITE_URL}changelog/`;
+      guid = `${c.id}-${c.change}-${c.date}`;
+      description = `${c.note ? c.note + ' ' : ''}Removed later.`;
     } else {
       const d = c.incident!.data;
       title = `${c.change === 'added' ? 'New' : 'Updated'}: ${d.incident_id}. ${d.title}`;

@@ -153,6 +153,10 @@ export const incidentSchema = z
     date_occurred: partialDate,
     /** Replaces the date text everywhere when the sources give only a bound, for example "April 2026 or later". */
     date_occurred_label: text(60).optional(),
+    /** How the escape date was worked out, when the sources do not give it directly, for example "worked out from the paper's start date and day numbers". Shown in brackets after the date. */
+    date_occurred_basis: text(120).optional(),
+    /** One short line for the incident page, for example a possible overlap with another incident. */
+    note: text(300).optional(),
     date_reported: fullDate,
     /** When the operator, the victim or researchers first noticed the escape. Only when the sources give it. */
     date_detected: partialDate.optional(),

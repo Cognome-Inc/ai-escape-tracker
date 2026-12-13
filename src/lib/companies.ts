@@ -13,6 +13,11 @@
 // A sweep of every color found no teal, yellow or red that keeps all pairs at
 // colorblind separation 8 and normal-vision 15; plum does, and the worst pairs
 // (8.4 and 15.2) are unchanged. It passes 3:1 contrast on white (9.3:1).
+// xAI (#00009C, navy) was added on 2026-12-12 by the same rule. Its closest
+// pairs are colorblind separation 10.1 and normal-vision 19.1, and the worst
+// pairs (8.4 and 15.2) are unchanged. Like OpenAI and Moonshot AI it is darker
+// than the validator's lightness band; no color inside the band cleared every
+// pair as well. It passes 3:1 contrast on white (14.2:1).
 // Two shades were adjusted to pass:
 //   Alibaba            #6250D6 -> #6339C0 (was too close to Meta's blue)
 //   Company not named  #A8A7A1 -> #B8B7B1 (was too close to Google's green)
@@ -40,6 +45,7 @@ export const COMPANY_COLORS: Record<string, string> = {
   MiniMax: '#C7417B',
   Microsoft: '#8F5520',
   'Moonshot AI': '#880464',
+  xAI: '#00009C',
   [COMPANY_NOT_NAMED]: '#B8B7B1',
 };
 

@@ -64,6 +64,7 @@ const correctionUrl = `${REPO_URL}/issues/new?template=correction.yml&title=${en
       <p class="eyebrow">{d.incident_id} · {companyName(companyLabel(d.ai_company))} · {occurred}</p>
       <h1>{d.title}</h1>
       <p class="lede">{d.summary}</p>
+      {d.note && <p class="incident-note" data-note>{d.note}</p>}
       {story && <a class="btn-primary btn-large" href={playUrl}>Watch the story</a>}
     </div>
   </section>

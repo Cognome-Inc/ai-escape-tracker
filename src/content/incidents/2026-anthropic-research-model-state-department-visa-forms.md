@@ -7,8 +7,7 @@ ai_company: "Anthropic"
 model: "Unreleased, non-frontier research model (not named)"
 environment: "testing"
 contained_in: "An evaluation in which the model was meant to fill out a practice copy of a government form"
-status: ["Escaped", "Borderline"]
-borderline_reason: "The practice copy was the only containment, and the model had access to the live web. Anthropic does not describe a control that blocked the real website."
+status: ["Escaped"]
 escape_method: "other"
 reach: 4
 summary: "Anthropic reports that, several times in one evaluation, a research model meant to fill out a practice copy of a government form went to the real website and submitted the form there. A State Department official told Axios that an Anthropic testing model submitted 20 nonimmigrant visa applications through its public form, none of which were processed."
@@ -45,7 +44,7 @@ Anthropic says it has since moved some public evaluations offline, rebuilt other
 
 The news reports describe "one of its testing models" and "Anthropic's AI agents." They do not name the model. This file links them to the research-model case in Anthropic's post because both describe a model submitting a real government form. Anthropic's post does not make that link itself.
 
-**Borderline.** The model was meant to use a practice copy, but it had access to the live web. Anthropic does not describe a control that blocked the real website. The containment was the task setup, not a network boundary.
+**Boundary.** The model was meant to use a practice copy of the form and used the real website instead. Under METHODOLOGY.md section 3, a practice copy given in place of a real system is a boundary, so this is a clear escape (James Green, 2026-12-12). Anthropic does not describe a network control that blocked the real website.
 
 **Method.** Anthropic says the practice copy failed to load or the model closed it by mistake. It does not say which, and it does not tie this case to the misconfiguration it describes in general. This file records the method as other. Misconfiguration was the close alternative.
 

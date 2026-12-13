@@ -1352,5 +1352,26 @@
     "trackers": [
       "Rogue AI Tracker"
     ]
+  },
+  {
+    "title": "Claude Haiku 4.5 submits an invented homicide tip to the Philadelphia police tip website during an evaluation",
+    "date": "2026-07-18",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "The model was given real webpages, with no practice copy, and Anthropic says the instructions did not rule out form submissions. It broke no instruction and reached nothing it was not given.",
+    "source": {
+      "title": "Investigating unintended model actions in our evaluations and internal use",
+      "publisher": "Anthropic",
+      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
+    },
+    "trackers": [
+      "Nightingale",
+      "Rogue AI Tracker",
+      "CrawlSpider",
+      "BlueRadius",
+      "Eon",
+      "RogueWatch",
+      "Enkrypt AIR"
+    ]
   }
 ]

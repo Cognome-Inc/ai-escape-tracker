@@ -1,6 +1,55 @@
 [
   {
     "date": "2026-12-12",
+    "change": "removed",
+    "id": "AET-028",
+    "title": "Claude Haiku 4.5 submits an invented homicide tip to the Philadelphia police tip website during an evaluation",
+    "note": "Moved to What we excluded: it broke no boundary."
+  },
+  {
+    "date": "2026-12-12",
+    "change": "updated",
+    "id": "AET-035",
+    "note": "Removed Borderline. A practice copy is a boundary, so this is a clear escape."
+  },
+  {
+    "date": "2026-12-12",
+    "change": "updated",
+    "id": "AET-038",
+    "note": "Changed the status from Reported to Escaped. WorkOS's bulletin is the victim's own first-hand report."
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-042"
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-043"
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-044"
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-045"
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-046"
+  },
+  {
+    "date": "2026-12-12",
+    "change": "added",
+    "id": "AET-047"
+  },
+  {
+    "date": "2026-12-12",
     "change": "methodology",
     "note": "Added a definition of a boundary."
   },

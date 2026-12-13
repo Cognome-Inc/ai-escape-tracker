@@ -95,6 +95,8 @@ export interface CountingInput {
   date_occurred: string;
   date_reported: string;
   date_occurred_label?: string | undefined;
+  /** How the escape date was worked out, shown in brackets after the date. */
+  date_occurred_basis?: string | undefined;
   /** Company name as shown on the site, for example "Anthropic". */
   company: string;
   sources: DateSource[];
@@ -152,8 +154,8 @@ const monthDay = (date: string) => dayText(date).replace(/, \d{4}$/, '');
 export function countingNote(i: CountingInput): string | null {
   const counted = countingDate(i);
   if (!counted) return null;
-  const label = i.date_occurred_label;
-  if (label && isBound(label)) {
+  const label = i.date_occurred_label && i.date_occurred_basis ? `${i.date_occurred_label} (${i.date_occurred_basis})` : i.date_occurred_label;
+  if (label && isBound(i.date_occurred_label!)) {
     const who = companyDisclosed(i) ? `the date ${i.company} disclosed it` : 'the date it was first reported';
     return `${label}. Counted from ${dayText(counted)}, ${who}.`;
   }

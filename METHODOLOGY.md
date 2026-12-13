@@ -91,7 +91,7 @@ Do not guess a day or a month. Put every date in quotes.
 
 If the sources give no date of occurrence, use the earliest date that the sources support. For example, a system card can say that a test ran "before release." Use the release year. Explain the choice in the full account.
 
-Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". When the sources give a range of days, `date_occurred_label` gives the range, for example "July 25 to 28, 2026". The label replaces the date text on the chart, the list, the panel and the incident page.
+Sometimes the sources give only a bound. For example, they say the earliest of several incidents dates to April, without dating each one. Then `date_occurred` holds the bound, at the precision the sources give, and `date_occurred_label` says what it is, for example "April 2026 or later". When the sources give a range of days, `date_occurred_label` gives the range, for example "July 25 to 28, 2026". The label replaces the date text on the chart, the list, the panel and the incident page. When the sources give day numbers instead of dates, `date_occurred_basis` says how the date was worked out, for example "worked out from the paper's start date and day numbers".
 
 How the timeline places each incident:
 
