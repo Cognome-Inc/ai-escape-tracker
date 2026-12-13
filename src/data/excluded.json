@@ -1405,7 +1405,7 @@
     "date": "2026-12-02",
     "company": "MiniMax",
     "rule": "No boundary crossed",
-    "reason": "The sandbox blocked protein databases but allowed GitHub. The model got the data from a GitHub copy, through access it was allowed, and broke only the task's \"do not cheat\" instruction. Unlike Kimi K3, GitHub was left open on purpose here. Our only source for that is the model's own reasoning, which Vals quotes.",
+    "reason": "The sandbox blocked protein databases but allowed GitHub. The model got the data from a GitHub copy, through access it was allowed, and broke only the task's \"do not cheat\" instruction. Unlike Kimi K3, no source says GitHub was meant to be closed. The model itself says the environment allows GitHub.",
     "source": {
       "title": "MiniMax M4 searched GitHub for blocked protein data and code",
       "publisher": "Vals AI",
