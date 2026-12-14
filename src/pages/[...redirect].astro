@@ -1,0 +1,38 @@
+---
+// A page at an old address that moved, for example a removed incident's page.
+// The site is static, so it redirects with a meta refresh. It carries a
+// canonical link to the new page, a plain link for browsers that do not
+// redirect, and noindex. The sitemap leaves it out. The list lives in
+// src/data/redirects.json.
+import { getIncidents, LIVE_URL } from '../lib/incidents';
+import { getRedirects, type Redirect } from '../lib/redirects';
+
+export async function getStaticPaths() {
+  const incidents = await getIncidents();
+  const live = incidents.flatMap((i) => [`incidents/${i.id}/`, `chart/${i.id}/`]);
+  return getRedirects(live).map((r) => ({ params: { redirect: r.from.replace(/\/$/, '') }, props: r }));
+}
+
+const { to, text } = Astro.props as Redirect;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const target = `${base}${to}`;
+const targetUrl = new URL(to, LIVE_URL).href;
+const canonical = new URL(to.split('#')[0], LIVE_URL).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>This page has moved | AI Escape Tracker</title>
+    {/* An old address. Keep it out of search; the new page is the canonical one. */}
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+  </head>
+  <body>
+    <p>This page has moved. {text}</p>
+    <p><a href={target}>{targetUrl}</a></p>
+  </body>
+</html>

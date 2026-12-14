@@ -1355,6 +1355,7 @@
   },
   {
     "title": "Claude Haiku 4.5 submits an invented homicide tip to the Philadelphia police tip website during an evaluation",
+    "former_id": "AET-028",
     "date": "2026-07-18",
     "company": "Anthropic",
     "rule": "No boundary crossed",

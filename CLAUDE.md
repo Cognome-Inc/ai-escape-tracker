@@ -62,6 +62,7 @@ This file gives the rules for AI coding sessions in this repository. Follow ever
 - Remove an incident only when new information shows that it never met the definition. For example, a source was wrong, or the AI never got out.
 - Put the removal and the reason in the commit message.
 - Do not remove an incident because the AI was contained later. That incident still counts and stays.
+- Keep the removed incident's old page address working. Articles may link to it. When the event moves to What we excluded, give its `excluded.json` entry `former_id` (the retired ID). The entry then gets its own anchor, for example `/excluded/#aet-028`, and shows "Formerly AET-028". Add the old address to `src/data/redirects.json` (see "Redirect pages"). James Green asked for this on 2026-12-14, for AET-028.
 
 ## Review rules
 
@@ -146,7 +147,7 @@ Embeddable chart (`/embed/`: `src/pages/embed/index.astro`, `src/scripts/embed.t
 - It uses the tracker's company dropdown (`src/components/CompanyPicker.astro`) and clickable color key (`src/components/CompanyKey.astro`, `src/scripts/company-key.ts`) at every frame width (James Green, 2026-12-12). Under the chart, left-aligned: the color key, the size key, the credit line.
 - The embed uses its own class names (`em-…`). Do not reuse the tracker's layout classes: a short, wide frame matches the sideways-phone media rules.
 - It must fit with no scrolling at `EMBED_HEIGHT` (520 px, `src/lib/embed.ts`) at frame widths of 400, 600, 800 and 1000. Check all four with `tests/embed/frame-test.html` before you change the embed or the height.
-- It is the only page with a `noindex` tag, and its canonical link points at the tracker. Keep both.
+- It carries a `noindex` tag, and its canonical link points at the tracker. Keep both. The redirect pages are the only other pages with `noindex`.
 
 Incident pages show only the incident: summary, facts, sources, a large "Watch the story" button when a story exists, and the story as text in a section folded shut ("Read the story as text").
 
@@ -230,7 +231,7 @@ Motion:
 - Load scripts only from the site itself. Do not load anything from outside hosts. Do not write inline scripts: the security policy blocks them. Put data in `<script type="application/json">` or `application/ld+json`.
 - `src/lib/chart.ts` lays out and draws the chart, and `src/lib/panel.ts` builds the incident panel, for both the build and the browser.
 - Controls that need JavaScript start with the `hidden` attribute. The script removes it.
-- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the list page or `incidents.json` is out of the chart's order, if the sign does not show the real number or has no `data-from` date, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, if any page except `/embed/` can be framed, or if any page except `/embed/` has a `noindex` tag.
+- `npm run check:static` fails if a script comes from outside the site, if an inline script would run, if the static home page is missing any incident (as a dot or in the earliest note), if the list page is missing a row, if the list page or `incidents.json` is out of the chart's order, if the sign does not show the real number or has no `data-from` date, if the embed is missing a dot, its new-tab links, its `noindex`, its canonical link or its credit line, if any page except `/embed/` can be framed, or if any page except `/embed/` and the redirect pages has a `noindex` tag.
 - The site uses `base: '/ai-escape-tracker'`. Build every internal link from `import.meta.env.BASE_URL`.
 - Use Node.js 24 (see `.nvmrc`). Astro 7 needs Node.js 22.23.4 or later.
 
@@ -246,7 +247,15 @@ Motion:
 - The Static Web App is not linked to GitHub through Azure. Do not link it.
 - `.github/workflows/preview.yml` deploys each pull request from a branch of this repository to its own preview URL, after `npm run validate` passes, and removes it when the pull request closes. Pull requests from forks get no preview: they have no access to the token. The Free plan allows 3 previews at a time.
 - Share links and preview tags (`og:url`, `og:image`, `canonical`) use `LIVE_URL` (`src/lib/incidents.ts`), the address the site is served at today. `deploy.yml` and `preview.yml` set it with `PUBLIC_SITE_URL`: the Azure address for production, each pull request's own preview address for previews. `SITE_URL` (www.cognome.com) stays for credit lines, the JSON feed and structured data. A build with `PUBLIC_SITE_URL` unset uses `SITE_URL` for these too. Build the files for www.cognome.com that way.
-- Search engines index the site at www.cognome.com/ai-escape-tracker/. Do not add a `noindex` tag to any page except the embed page (`/embed/`), which keeps its own.
+- Search engines index the site at www.cognome.com/ai-escape-tracker/. Do not add a `noindex` tag to any page except the embed page (`/embed/`) and the redirect pages, which keep their own.
+
+## Redirect pages
+
+- An old address that moved keeps a small page, so links from articles still work. `src/data/redirects.json` lists them: `from` (the old path, for example `incidents/2026-07-anthropic-haiku-4-5-police-tip-form/`), `to` (the new path, for example `excluded/#aet-028`) and `text` (one or two sentences for visitors whose browsers do not redirect). Paths are relative to the base.
+- `src/pages/[...redirect].astro` builds each page. The site is static, so the page uses a meta refresh. It has a canonical link to the new page (without the anchor), a plain link to the new address and a `noindex` tag. It loads no script and no style.
+- `getRedirects` (`src/lib/redirects.ts`) fails the build on a malformed entry, on an old path that a live incident page or `/chart/<id>/` page uses again, and on an `excluded/#…` anchor that no `former_id` gives.
+- The sitemap leaves the redirect pages out.
+- `check:static` fails if a redirect page is missing, has no meta refresh, `noindex`, canonical link or plain link to its target, if the target page or its anchor is missing, or if the sitemap lists a redirect page.
 - The Azure copy stays out of search: every response from Azure carries `X-Robots-Tag: noindex` (`azure/staticwebapp.config.json`). Keep that header. The header does not reach www.cognome.com, which serves the built files. The Azure fallback page (`azure/index.html`) also keeps its `noindex` tag. It sits outside `dist/ai-escape-tracker/`, so www.cognome.com does not get it.
 - Still to do: `PUBLIC_SITE_URL` in `deploy.yml` still points at the Azure address. Change it to `https://www.cognome.com/ai-escape-tracker/` only after www.cognome.com/ai-escape-tracker/ is confirmed live.
 
@@ -257,7 +266,7 @@ Motion:
 - Section 4 of METHODOLOGY.md has one bullet for each heading on the excluded page, in the same order, each with its own anchor (`<a id="rule-…">`, built by `ruleAnchor` in `src/lib/excluded.ts`). Each heading's "The rule in the methodology" link points at its bullet. Bullets for things the excluded page does not list (harmful output, jailbreak, hypothetical) come after them. When you add a rule to `EXCLUDED_RULES`, add its bullet in the same place.
 - `/excluded/` ("What we excluded") lists the events we looked at and did not count, one line each, with the date, company, trackers that list it, the reason and a source link. The data lives in `src/data/excluded.json`. `getExcluded` (`src/lib/excluded.ts`) fails the build on a malformed entry. Each entry has one `rule` from `EXCLUDED_RULES`, which groups the page. James Green wrote the intro on 2026-12-12; the number in it comes from the data.
 - Moving an event between the excluded list and the candidates is James Green's call. Bring it to him; do not move it yourself.
-- When James Green excludes a candidate or a tracker entry, add it to `excluded.json` with a source you opened. An entry has one `source`. `more_sources` (optional) lists further sources, shown after it as "Also: <title>".
+- When James Green excludes a candidate or a tracker entry, add it to `excluded.json` with a source you opened. An entry has one `source`. `more_sources` (optional) lists further sources, shown after it as "Also: <title>". `former_id` (optional) is the retired ID of an incident that was published and then removed. It gives the entry its own anchor (`excludedAnchor`, for example `#aet-028`) and shows "Formerly <ID>" in the entry's top line. The entry is highlighted when the address opens it.
 - `check:static` fails if either page is missing, if the Methodology page has no statuses or reach section, if About, the footer or the dot-size key does not link to it, if the excluded page does not show every entry or its intro has the wrong number, if a section 4 bullet is missing or out of order, if an excluded heading does not link to its own bullet, or if the home page's line under the chart or either footer does not link to it.
 
 ## Stats page
@@ -275,7 +284,7 @@ Motion:
 ## Data files and feeds
 
 - `/incidents.json` and `/incidents.csv` hold every incident, newest first, in the chart's order. The CSV has one row per incident; lists are joined with "; ". It starts with a byte order mark, so spreadsheet programs read it as UTF-8.
-- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, Stats, the Methodology, What we excluded, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, and not `/embed/`). `/llms.txt` explains the data, the definition and how to cite.
+- `/feed.xml` is an RSS feed of the changelog: new, updated and removed incidents, the launch and rule changes. `/sitemap.xml` lists the home page, the list, About, the Changelog, Stats, the Methodology, What we excluded, and every incident page (not `/chart/<id>/`, which points its canonical link at the incident page, not `/embed/` and not the redirect pages). `/llms.txt` explains the data, the definition and how to cite.
 - `src/data/changelog.json` records every change to the incidents and the rules. Each entry has a `date` and a `change` type:
   - `launched`: `ids`, the incidents the site launched with on December 8, 2026. James Green replaced the November 29 and December 5 entries with this one on 2026-12-12: the live site showed no incidents before the launch.
   - `added`: `id`.

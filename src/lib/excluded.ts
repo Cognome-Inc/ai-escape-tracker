@@ -22,8 +22,16 @@ export type ExcludedRule = (typeof EXCLUDED_RULES)[number];
 export const ruleAnchor = (rule: ExcludedRule): string =>
   'rule-' + rule.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/**
+ * The anchor of an excluded entry that was once a published incident, on
+ * /excluded/: its retired ID in lower case, for example "aet-028".
+ */
+export const excludedAnchor = (formerId: string): string => formerId.toLowerCase();
+
 export interface Excluded {
   title: string;
+  /** The retired incident ID, when the event was published and then removed. */
+  former_id?: string;
   date: string;
   company: string;
   rule: ExcludedRule;
@@ -43,7 +51,11 @@ export function getExcluded(): Excluded[] {
     if (!(EXCLUDED_RULES as readonly string[]).includes(e.rule)) throw new Error(`${where}: unknown rule "${e.rule}".`);
     if (!e.source?.url || !/^https:\/\//.test(e.source.url) || !e.source.title || !e.source.publisher) throw new Error(`${where}: the source needs a title, a publisher and an https URL.`);
     if (e.more_sources !== undefined && (!Array.isArray(e.more_sources) || e.more_sources.some((s) => !s?.url || !/^https:\/\//.test(s.url) || !s.title || !s.publisher))) throw new Error(`${where}: each of more_sources needs a title, a publisher and an https URL.`);
+    if (e.former_id !== undefined && !/^AET-\d{3,}$/.test(e.former_id)) throw new Error(`${where}: former_id must be an incident ID such as "AET-028".`);
     if (!Array.isArray(e.trackers)) throw new Error(`${where}: trackers must be a list.`);
   });
+  const formerIds = items.flatMap((e) => (e.former_id ? [e.former_id] : []));
+  const twice = formerIds.find((id, n) => formerIds.indexOf(id) !== n);
+  if (twice) throw new Error(`src/data/excluded.json: two entries give former_id ${twice}.`);
   return [...items].sort((a, b) => b.date.localeCompare(a.date));
 }

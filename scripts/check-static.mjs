@@ -6,8 +6,11 @@
 //    The list and the JSON feed run newest first, in the chart's order.
 // 3. The embed page (embed/) has every incident, opens incident pages in a new
 //    tab, carries noindex and a canonical link, and only it may be framed.
-// 4. No other page in dist/ai-escape-tracker/ carries a noindex tag. Search
-//    engines index the site on www.cognome.com.
+// 4. No other page in dist/ai-escape-tracker/ carries a noindex tag, except the
+//    redirect pages at old addresses (src/data/redirects.json). Search engines
+//    index the site on www.cognome.com.
+// 5. Each redirect page sends visitors to its new address with a meta refresh,
+//    a canonical link and a plain link, and the sitemap leaves it out.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +35,8 @@ if (!existsSync(site)) {
 
 const problems = [];
 const files = walk(dist);
+const redirects = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'redirects.json'), 'utf8'));
+const redirectFiles = redirects.map((r) => path.join('ai-escape-tracker', ...r.from.split('/').filter(Boolean), 'index.html'));
 
 for (const file of files) {
   const rel = path.relative(dist, file);
@@ -42,8 +47,9 @@ for (const file of files) {
   const html = readFileSync(file, 'utf8');
   // The site folder only. azure/index.html (the Azure fallback at the top of dist/) keeps its noindex.
   const inSite = rel.startsWith(path.join('ai-escape-tracker') + path.sep);
-  if (inSite && rel !== path.join('ai-escape-tracker', 'embed', 'index.html') && /<meta name="robots"[^>]*noindex/i.test(html)) {
-    problems.push(`${rel}: noindex tag. Only the embed page may keep search engines out.`);
+  const mayNoindex = rel === path.join('ai-escape-tracker', 'embed', 'index.html') || redirectFiles.includes(rel);
+  if (inSite && !mayNoindex && /<meta name="robots"[^>]*noindex/i.test(html)) {
+    problems.push(`${rel}: noindex tag. Only the embed page and the redirect pages may keep search engines out.`);
   }
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const attrs = m[1];
@@ -115,7 +121,24 @@ else {
   const sitemap = readFileSync(sitemapFile, 'utf8');
   for (const i of incidents) if (!sitemap.includes(`/incidents/${i.id}/</loc>`)) problems.push(`sitemap.xml: ${i.id} is missing.`);
   if (sitemap.includes('/embed/')) problems.push('sitemap.xml: lists the embed page, which carries noindex.');
+  for (const r of redirects) if (sitemap.includes(`/${r.from}</loc>`)) problems.push(`sitemap.xml: lists the redirect page ${r.from}, which carries noindex.`);
 }
+// Redirect pages: each old address sends visitors to its new page.
+const escapeAttr = (s) => s.replace(/&/g, '&amp;');
+redirects.forEach((r, n) => {
+  const file = path.join(dist, redirectFiles[n]);
+  if (!existsSync(file)) { problems.push(`${r.from}: the redirect page is missing.`); return; }
+  const html = readFileSync(file, 'utf8');
+  const target = `${BASE}${r.to}`;
+  const [page, hash] = r.to.split('#');
+  if (!html.includes(`<meta http-equiv="refresh" content="0; url=${escapeAttr(target)}"`)) problems.push(`${r.from}: no meta refresh to ${target}.`);
+  if (!/<meta name="robots" content="noindex"/.test(html)) problems.push(`${r.from}: noindex is missing.`);
+  if (!new RegExp(`<link rel="canonical" href="https?://[^"]*${BASE}${page}"`).test(html)) problems.push(`${r.from}: the canonical link does not point at ${BASE}${page}.`);
+  if (!html.includes(`<a href="${escapeAttr(target)}"`)) problems.push(`${r.from}: no plain link to ${target}.`);
+  const targetFile = path.join(site, ...page.split('/').filter(Boolean), 'index.html');
+  if (!existsSync(targetFile)) problems.push(`${r.from}: the target page ${page} is missing.`);
+  else if (hash && !readFileSync(targetFile, 'utf8').includes(`id="${hash}"`)) problems.push(`${r.from}: ${page} has no #${hash}.`);
+});
 if (!existsSync(path.join(site, 'llms.txt'))) problems.push('llms.txt: missing.');
 // Methodology and "What we excluded": the pages exist, cover the statuses and the
 // reach scale, and are linked from About, the footer and the line under the chart.
@@ -285,4 +308,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page and the embed show all ${incidents.length} incidents without JavaScript. Only embed/ may be framed or carry noindex.`);
+console.log(`PASS: ${pages} HTML pages. Scripts load only from the site. The home page and the embed show all ${incidents.length} incidents without JavaScript. Only embed/ may be framed. Only embed/ and the redirect pages (${redirects.length}) carry noindex.`);

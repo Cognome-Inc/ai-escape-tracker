@@ -3,7 +3,7 @@
 // source and the reason. Built from src/data/excluded.json. James Green wrote
 // the intro on 2026-12-12; the number comes from the data.
 import Base from '../layouts/Base.astro';
-import { getExcluded, EXCLUDED_RULES, ruleAnchor } from '../lib/excluded';
+import { getExcluded, EXCLUDED_RULES, ruleAnchor, excludedAnchor } from '../lib/excluded';
 import { formatDate } from '../lib/dates';
 
 const base = import.meta.env.BASE_URL;
@@ -38,8 +38,8 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
         <p class="nc-rule"><a href={`${base}methodology/#${ruleAnchor(g.rule)}`}>The rule in the methodology</a></p>
         <ul class="nc-list">
           {g.items.map((i) => (
-            <li data-excluded>
-              <span class="nc-meta"><time datetime={i.date}>{formatDate(i.date)}</time> · {i.company}{i.trackers.length > 0 && <> · Listed by {i.trackers.join(', ')}</>}</span>
+            <li data-excluded id={i.former_id ? excludedAnchor(i.former_id) : undefined}>
+              <span class="nc-meta"><time datetime={i.date}>{formatDate(i.date)}</time> · {i.company}{i.trackers.length > 0 && <> · Listed by {i.trackers.join(', ')}</>}{i.former_id && <> · Formerly {i.former_id}</>}</span>
               <span class="nc-title">{i.title}.</span> {i.reason}{' '}
               <a href={i.source.url} rel="noopener">Source: {i.source.publisher}</a>
               {i.more_sources?.map((s) => <>{' · '}<a href={s.url} rel="noopener">Also: {s.title}</a></>)}

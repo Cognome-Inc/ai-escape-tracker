@@ -1,5 +1,7 @@
 // Sitemap of every indexable page. The embed page (noindex) and the /chart/<id>/
-// views of the tracker are left out: each incident has its own page.
+// views of the tracker are left out: each incident has its own page. The
+// redirect pages at old addresses (src/data/redirects.json, noindex) are left
+// out too: nothing here lists them.
 import type { APIRoute } from 'astro';
 import { getIncidents, SITE_URL } from '../lib/incidents';
 import { changeIds, getChanges } from '../lib/changelog';

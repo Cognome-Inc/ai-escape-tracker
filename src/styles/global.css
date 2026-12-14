@@ -717,6 +717,9 @@ html.tour-last #panel .panel-head { position: sticky; top: -8px; z-index: 1; bac
 .nc-list { list-style: none; margin: 0; padding: 0; }
 .nc-list li { padding: 10px 0; border-top: 1px solid var(--line); }
 .nc-list li:first-child { border-top: 0; }
+/* An entry opened by its own anchor, such as a retired incident's old page redirecting to #aet-028. */
+.nc-list li[id] { scroll-margin-top: 16px; }
+.nc-list li:target { background: var(--lilac); margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: 8px; }
 .nc-meta { display: block; font-size: 0.875rem; color: #5F6F78; }
 .nc-title { font-weight: 600; }
 /* List page: search, sort and status filter (src/scripts/list.ts). */
