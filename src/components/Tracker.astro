@@ -122,7 +122,8 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
   </div>
 
   {/* Under the chart, left-aligned on every screen: the color key; the size key on its own
-      line; on phones the tap prompt and the Cognome message; then the links row. */}
+      line; on phones the tap prompt and the Cognome message; then the links row, which
+      ends with the email signup line. */}
   <div class="chart-foot">
     {points.length > 0 && <CompanyKey companies={byCount} id="chart-key" />}
     <span class="size-key" id="size-key"><Fragment set:html={renderSizeKey(0.85)} /> <a class="size-key-link" href={`${base}methodology/#7-reach`}>Dot size: how far it got</a></span>
@@ -142,6 +143,8 @@ const data = JSON.stringify({ today, start: CHART_START, base, points, stories, 
           <button type="button" class="btn-primary embed-copy" id="embed-copy" hidden>Copy</button>
         </div>
       </details>
+      {/* Email signup: a plain link to the HubSpot form. No embed script: the security policy blocks outside scripts. */}
+      <p class="signup-line" id="signup-line">Get an email when the next AI escapes. <a href="https://share.hsforms.com/1jFKQ6xrEQPGPZQlKZCU_pgnidof" target="_blank" rel="noopener">Notify me →</a></p>
     </div>
   </div>
 

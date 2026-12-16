@@ -293,6 +293,8 @@ a.dot:hover circle.mark { stroke: var(--text); stroke-width: 1; }
 .btn-large { font-size: 1rem; padding: 14px 26px; margin-top: 16px; }
 /* Under the chart: the list link and "Embed this chart", side by side. */
 .foot-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
+.signup-line { margin: 0; color: var(--text); }
+.signup-line a { font-weight: 600; white-space: nowrap; }
 .embed-box { position: relative; }
 .embed-box summary { list-style: none; cursor: pointer; color: var(--bright-purple); text-decoration: underline; }
 .embed-box summary::-webkit-details-marker { display: none; }
@@ -482,6 +484,16 @@ td.date, td.incident-id { white-space: nowrap; }
   .facts dd { margin-bottom: 12px; }
 }
 
+/* Upright phones: the chart never gets shorter than 220 px, the least home.ts draws. When the
+   rest does not fit under it, the page scrolls. The walkthrough keeps the fixed page. */
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
+  html:not(.touring) body.fit { height: auto; min-height: 100vh; min-height: 100svh; overflow: visible; }
+  html:not(.touring) .stage-row { min-height: 220px; }
+  /* The drawing fills its area and never sets its height, so the chart can shrink back to fit. */
+  html:not(.touring) .chart-area { position: relative; }
+  html:not(.touring) .chart-area svg { position: absolute; inset: 0; }
+}
+
 /* ---------- Phones, sideways ---------- */
 /* No logo, footnote, Cognome message or tap line. The compact counter and the
    dropdowns share the top row; the chart fills the rest; the color key and
@@ -528,7 +540,7 @@ td.date, td.incident-id { white-space: nowrap; }
 
 /* ---------- First-visit walkthrough ---------- */
 /* The bar sits at the bottom; the page above it shrinks to make room. */
-html.touring .site-footer { display: none; }
+html.touring .site-footer, html.touring .signup-line { display: none; }
 html.touring body.fit main { padding-bottom: var(--tour-h, 0px); }
 html.touring .site-header nav, html.touring .nav-menu { visibility: hidden; }
 .tracker.tour-on .controls, .tracker.tour-on .chart-key, .tracker.tour-on .chart-prompt, .tracker.tour-on .chart-prompt-foot,
