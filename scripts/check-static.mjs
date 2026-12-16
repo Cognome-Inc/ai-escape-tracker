@@ -169,6 +169,10 @@ for (const [name, html] of [['index.html', index], ['about/index.html', aboutPag
   if (!footer.includes(`href="${BASE}methodology/"`)) problems.push(`${name}: the footer does not link to the Methodology page.`);
   if (!footer.includes(`href="${BASE}excluded/"`)) problems.push(`${name}: the footer does not link to What we excluded.`);
 }
+// The email signup line: a plain link in a new tab on the tracker, and never on the embed.
+const signup = '<a href="https://share.hsforms.com/1jFKQ6xrEQPGPZQlKZCU_pgnidof" target="_blank" rel="noopener">Notify me →</a>';
+if (!index.includes(signup)) problems.push('index.html: the email signup link is missing or does not open in a new tab.');
+if (readFileSync(path.join(site, 'embed', 'index.html'), 'utf8').includes('hsforms')) problems.push('embed/index.html: shows the email signup link. It belongs on the tracker only.');
 if (!/<a class="list-link" id="excluded-link" href="[^"]*\/excluded\/">What we excluded<\/a>/.test(index)) problems.push('index.html: the line under the chart does not link to What we excluded.');
 if (!aboutPage.includes(`href="${BASE}excluded/"`)) problems.push('about/index.html: no link to What we excluded.');
 const excluded = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'excluded.json'), 'utf8'));
