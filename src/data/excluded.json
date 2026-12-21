@@ -1433,5 +1433,18 @@
       }
     ],
     "trackers": []
+  },
+  {
+    "title": "OpenAI EIM1 agents get internet access the model was not cleared for",
+    "date": "2026-12-19",
+    "company": "OpenAI",
+    "rule": "No boundary crossed",
+    "reason": "An OpenAI employee set up the agents so their commands ran in an internet-connected environment. OpenAI says it found no indication that the model bypassed containment on its own, and no evidence that anyone outside OpenAI was affected. OpenAI calls the report preliminary.",
+    "source": {
+      "title": "Unexpected goal drift during use of an internal model outside its approved safety case",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/"
+    },
+    "trackers": []
   }
 ]
