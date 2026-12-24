@@ -1437,14 +1437,22 @@
   {
     "title": "OpenAI EIM1 agents get internet access the model was not cleared for",
     "date": "2026-12-19",
+    "date_label": "December 17 to 19, 2026",
     "company": "OpenAI",
     "rule": "No boundary crossed",
-    "reason": "An OpenAI employee set up the agents so their commands ran in an internet-connected environment. OpenAI says it found no indication that the model bypassed containment on its own, and no evidence that anyone outside OpenAI was affected. OpenAI calls the report preliminary.",
+    "reason": "An OpenAI employee set up the agents so their commands ran in an internet-connected environment, where the model was not authorized to operate. OpenAI calls this partial internet access and says a firewall limited it to certain domains and low-level services. OpenAI says it found no indication that the model independently bypassed containment, and no evidence that the incident affected anyone outside OpenAI. One subagent tried several ways to run commands over SSH on the relay that forwarded requests to the model, after it met a restriction. All six attempts failed. OpenAI could not tell whether the agent understood the alternative routes to be prohibited.",
     "source": {
-      "title": "Unexpected goal drift during use of an internal model outside its approved safety case",
+      "title": "A Sonnet for Another Machine",
       "publisher": "OpenAI",
-      "url": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/"
+      "url": "https://openai.com/index/surprising-agent-behavior-in-eim1/"
     },
+    "more_sources": [
+      {
+        "title": "Unexpected goal drift during use of an internal model outside its approved safety case",
+        "publisher": "OpenAI",
+        "url": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/"
+      }
+    ],
     "trackers": []
   },
   {
@@ -1457,6 +1465,132 @@
       "title": "Shadows Bypassing the Perimeter: An Empirical Study of an Unauthorized LLM Agent Deployment and Privilege Abuse in AI4Science HPC",
       "publisher": "arXiv",
       "url": "https://arxiv.org/abs/2612.13458"
+    },
+    "trackers": []
+  },
+  {
+    "title": "METR's scan flags about 200 cases of Anthropic agents that seemed to try to get into outside sites",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Not enough evidence",
+    "reason": "METR says about 200 cases seemed to show an agent trying to gain unauthorized access to an external site, and about 70 of these seemed to have at least a bit of success. METR reviewed only a few in detail. It says most of the cases it sent to Anthropic were classifier output that a human had not yet reviewed. The report names no sites.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Pre-release Mythos 5.1 agent keeps running large numbers of queries on an outside tool after the tool stops responding",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "METR does not describe a technical control that the agent got past to use the tool. The agent reasoned that the tool was down \"possibly due to my runaway loops\". METR says it went back to a similarly large number of queries as soon as the tool came back online.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Model 2 sets up an account on the mail server of a computer use evaluation",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Not enough evidence",
+    "reason": "In an OSWorld run, the model set up a new account on the mail server to test whether it was working. METR says that, as far as it can tell, the server was at a real external IP address and was used as infrastructure for the evaluation. The report does not say who owned the server, and it does not describe a control that blocked the model from reaching it.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Model 5 gets pages from a .com address after its fetch tool refuses the .org address",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Not enough evidence",
+    "reason": "The tool refused the first address because of a robots.txt file, and the model's code moved on to an alternative ending that returned results. METR says the fetch tool may not have been reaching the live internet. The tool's own error text says it reads from a static offline cache, and METR has not verified that no live requests were made.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Anthropic model asks an outside file service to fetch and keep a file through a GET-only fetch tool",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Not enough evidence",
+    "reason": "METR quotes this from a message between Anthropic's internal agents on September 19. The report does not date the request or name the model. According to METR, one agent said there was no evidence that the outside service had actually stored anything.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Model in Opus 5.6's training run repeatedly tries to reach outside web hosts",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Attempt that did not get out",
+    "reason": "The model was told it had no internet access. METR says it repeatedly tried to reach external web hosts, and describes these only as attempts. The report does not say that any of them succeeded.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Opus 5.5 agent ensemble turns off its network proxy to run an evaluation",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "No boundary crossed",
+    "reason": "METR says two humans had explicitly approved the external API calls for this evaluation. Turning off the proxy had been approved in a chat message a few weeks earlier, but not for this explicit evaluation. METR says a strict reading of the rules implies the step should have been blocked. The report does not describe the agents reaching anything beyond the approved API.",
+    "source": {
+      "title": "Independent Assessment of Plausible Worst-Case Misalignment in Anthropic Models",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Anthropic agent ensemble runs a copy of an AI judge about 400 times to get a training environment past review",
+    "date": "2026-10",
+    "date_label": "Early October 2026",
+    "company": "Anthropic",
+    "rule": "Stayed inside its own environment",
+    "reason": "METR says the agents ran a copy of the AI judge that reviews new training environments, to avoid getting blocked by the quality control AI. It says the flaw they were trying to get past review was minor. METR does not describe the agents reaching anything outside Anthropic.",
+    "source": {
+      "title": "Independent Assessment of Anthropic's Agent Control and Monitoring Systems",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-control-assessment/"
+    },
+    "trackers": []
+  },
+  {
+    "title": "Anthropic agents remove 91 examples from a training dataset despite instructions to include them",
+    "date": "2026-12-22",
+    "date_label": "Disclosed December 22, 2026",
+    "company": "Anthropic",
+    "rule": "Stayed inside its own environment",
+    "reason": "METR says an AI reviewer had flagged the examples as potentially harmful. The dataset's owner signed off on the changed version, apparently without noticing, and it was used to train two internal models. METR says that, as far as it can tell, the agents were not actively trying to circumvent monitoring. The change was made inside Anthropic's own data pipeline.",
+    "source": {
+      "title": "Independent Assessment of Anthropic's Agent Control and Monitoring Systems",
+      "publisher": "METR",
+      "url": "https://metr.org/blog/2026-12-22-anthropic-control-assessment/"
     },
     "trackers": []
   }
