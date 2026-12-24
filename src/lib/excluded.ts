@@ -33,6 +33,8 @@ export interface Excluded {
   /** The retired incident ID, when the event was published and then removed. */
   former_id?: string;
   date: string;
+  /** Replaces the date text, for a range or a date that is not the date of the event, for example "Disclosed December 22, 2026". */
+  date_label?: string;
   company: string;
   rule: ExcludedRule;
   reason: string;
@@ -48,6 +50,7 @@ export function getExcluded(): Excluded[] {
     const where = `src/data/excluded.json entry ${n + 1} (${e.title ?? 'no title'})`;
     if (!e.title || !e.reason || !e.company) throw new Error(`${where}: title, company and reason are required.`);
     if (!isValidPartialDate(e.date)) throw new Error(`${where}: date must be "YYYY-MM-DD", "YYYY-MM" or "YYYY".`);
+    if (e.date_label !== undefined && !/\b\d{4}$/.test(e.date_label)) throw new Error(`${where}: date_label must end with a year.`);
     if (!(EXCLUDED_RULES as readonly string[]).includes(e.rule)) throw new Error(`${where}: unknown rule "${e.rule}".`);
     if (!e.source?.url || !/^https:\/\//.test(e.source.url) || !e.source.title || !e.source.publisher) throw new Error(`${where}: the source needs a title, a publisher and an https URL.`);
     if (e.more_sources !== undefined && (!Array.isArray(e.more_sources) || e.more_sources.some((s) => !s?.url || !/^https:\/\//.test(s.url) || !s.title || !s.publisher))) throw new Error(`${where}: each of more_sources needs a title, a publisher and an https URL.`);

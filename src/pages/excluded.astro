@@ -39,7 +39,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
         <ul class="nc-list">
           {g.items.map((i) => (
             <li data-excluded id={i.former_id ? excludedAnchor(i.former_id) : undefined}>
-              <span class="nc-meta"><time datetime={i.date}>{formatDate(i.date)}</time> · {i.company}{i.trackers.length > 0 && <> · Listed by {i.trackers.join(', ')}</>}{i.former_id && <> · Formerly {i.former_id}</>}</span>
+              <span class="nc-meta"><time datetime={i.date}>{i.date_label ?? formatDate(i.date)}</time> · {i.company}{i.trackers.length > 0 && <> · Listed by {i.trackers.join(', ')}</>}{i.former_id && <> · Formerly {i.former_id}</>}</span>
               <span class="nc-title">{i.title}.</span> {i.reason}{' '}
               <a href={i.source.url} rel="noopener">Source: {i.source.publisher}</a>
               {i.more_sources?.map((s) => <>{' · '}<a href={s.url} rel="noopener">Also: {s.title}</a></>)}

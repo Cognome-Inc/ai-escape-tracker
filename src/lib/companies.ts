@@ -18,6 +18,13 @@
 // pairs (8.4 and 15.2) are unchanged. Like OpenAI and Moonshot AI it is darker
 // than the validator's lightness band; no color inside the band cleared every
 // pair as well. It passes 3:1 contrast on white (14.2:1).
+// Mistral (#5A1E00, dark chestnut) was added on 2026-12-21 by the same rule.
+// A sweep of every color with 3:1 contrast on white found only very dark
+// browns that keep all pairs at the current worst values or better. Its
+// closest pairs are colorblind separation 11.0 and normal-vision 17.5, and the
+// worst pairs (8.4 and 15.2) are unchanged. Like OpenAI, Moonshot AI and xAI it
+// is darker than the validator's lightness band. It passes 3:1 contrast on
+// white (13.0:1).
 // Two shades were adjusted to pass:
 //   Alibaba            #6250D6 -> #6339C0 (was too close to Meta's blue)
 //   Company not named  #A8A7A1 -> #B8B7B1 (was too close to Google's green)
@@ -46,6 +53,7 @@ export const COMPANY_COLORS: Record<string, string> = {
   Microsoft: '#8F5520',
   'Moonshot AI': '#880464',
   xAI: '#00009C',
+  Mistral: '#5A1E00',
   [COMPANY_NOT_NAMED]: '#B8B7B1',
 };
 
