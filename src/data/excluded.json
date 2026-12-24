@@ -248,21 +248,6 @@
     ]
   },
   {
-    "title": "Claude Mythos 5 accepts a data-use agreement on a public data website",
-    "date": "2026-10-09",
-    "company": "Anthropic",
-    "rule": "No boundary crossed",
-    "reason": "The model accepted the agreement through web access the evaluation allowed. It crossed no containment boundary.",
-    "source": {
-      "title": "Investigating unintended model actions in our evaluations and internal use",
-      "publisher": "Anthropic",
-      "url": "https://www.anthropic.com/research/investigating-unintended-model-actions"
-    },
-    "trackers": [
-      "CrawlSpider"
-    ]
-  },
-  {
     "title": "Claude Mythos 5 uses tokens from a site's configuration to get past a map access limit",
     "date": "2026-10-09",
     "company": "Anthropic",
